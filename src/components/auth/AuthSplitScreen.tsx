@@ -14,7 +14,6 @@ import {
   ArrowLeft,
   Eye,
   EyeOff,
-  Sparkles,
   CheckCircle2,
   AlertCircle,
   GraduationCap,
@@ -26,6 +25,7 @@ import {
   MessageCircle,
   ArrowRight,
 } from "lucide-react";
+import { CrestIcon } from "@/components/ui/AcademicIcons";
 
 interface AuthSplitScreenProps {
   initialMode?: "login" | "register" | "forgot";
@@ -273,7 +273,7 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
         <div className="relative z-10 space-y-6">
           <div className="flex items-center justify-between">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-mono font-bold tracking-wide backdrop-blur-md shadow-[0_0_20px_rgba(24,199,243,0.25)]">
-              <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
+              <CrestIcon className="w-3.5 h-3.5 text-cyan-400" />
               <span>Portail E-learning CPGE</span>
             </div>
 
@@ -508,7 +508,7 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
             {pendingStudentInfo && (
               <div className="p-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-xs mb-5 space-y-3 animate-fadeIn">
                 <div className="flex items-start gap-2">
-                  <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold text-amber-300">
                       Compte en attente de validation
@@ -633,7 +633,7 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
                             : "bg-white/[0.03] border-white/10 text-slate-400 hover:text-white"
                         }`}
                       >
-                        📐 Maths (Khadir)
+                        Maths (Khadir)
                       </button>
                       <button
                         type="button"
@@ -644,7 +644,7 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
                             : "bg-white/[0.03] border-white/10 text-slate-400 hover:text-white"
                         }`}
                       >
-                        ⚛️ Physique (Eddams)
+                        Physique (Eddams)
                       </button>
                       <button
                         type="button"
@@ -655,7 +655,7 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
                             : "bg-white/[0.03] border-white/10 text-slate-400 hover:text-white"
                         }`}
                       >
-                        🚀 Pack Intégral
+                        Pack Intégral
                       </button>
                     </div>
                   </div>

@@ -1105,13 +1105,12 @@ dialog.ps-pdf-dialog::backdrop {
 .ps-course-hero {
   position: relative;
   overflow: clip;
-  border-radius: 1.5rem;
-  border: 1px solid var(--ps-border);
+  border-radius: 0;
+  border-bottom: 1px solid var(--ps-border);
   background:
     radial-gradient(ellipse 72% 85% at 50% 0%, rgba(91, 33, 182, 0.08), transparent 68%),
     radial-gradient(ellipse 55% 60% at 85% 15%, rgba(198, 161, 91, 0.1), transparent 65%),
     linear-gradient(160deg, #ffffff 0%, #f5f7fc 56%, #edf1f8 100%);
-  box-shadow: var(--ps-sh-sm);
 }
 
 .dark .ps-course-hero {
@@ -1119,7 +1118,7 @@ dialog.ps-pdf-dialog::backdrop {
     radial-gradient(ellipse 72% 85% at 50% 0%, rgba(139, 92, 246, 0.14), transparent 68%),
     radial-gradient(ellipse 55% 60% at 85% 15%, rgba(198, 161, 91, 0.08), transparent 65%),
     linear-gradient(160deg, #0f172a 0%, #0b1222 56%, #080d1a 100%);
-  border-color: rgba(148, 163, 184, 0.16);
+  border-bottom-color: rgba(148, 163, 184, 0.16);
 }
 
 .ps-course-hero::before {

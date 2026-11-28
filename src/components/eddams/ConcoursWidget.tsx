@@ -25,7 +25,6 @@ import {
   CheckCircle2,
   Play,
   Trophy,
-  Sparkles,
   Edit2,
   Trash2,
   PlusCircle,
@@ -33,6 +32,7 @@ import {
   SlidersHorizontal,
   RotateCcw,
 } from "lucide-react";
+import { LaurelAwardIcon } from "@/components/ui/AcademicIcons";
 import { useAuth } from "@/context/AuthContext";
 import {
   getConcoursDB,
@@ -495,7 +495,7 @@ export function ConcoursWidget({
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto font-sans space-y-4">
+    <div className="w-full max-w-[1460px] mx-auto font-sans space-y-4">
       {/* 1. Bandeau compact & prestigieux avec compteurs discrets sur une seule ligne */}
       <div className="rounded-2xl bg-white/85 dark:bg-[#0d1322]/85 border border-purple-200/70 dark:border-purple-500/25 px-5 py-3.5 sm:px-6 sm:py-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -538,7 +538,7 @@ export function ConcoursWidget({
         <div className="p-4 rounded-2xl bg-gradient-to-r from-purple-900/90 via-indigo-900/90 to-purple-950/90 text-white border border-purple-500/30 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-400/40 flex items-center justify-center text-purple-200">
-              <Sparkles className="w-5 h-5 text-purple-300 animate-pulse" />
+              <LaurelAwardIcon className="w-5 h-5 text-[#E3C789]" />
             </div>
             <div>
               <div className="flex items-center gap-2">

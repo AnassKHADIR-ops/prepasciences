@@ -128,7 +128,7 @@ export default function Navbar() {
           : "bg-[#F6F7FA]/80 backdrop-blur-md border-b border-slate-200/60 py-3.5"
       }`}
     >
-      <div className="max-w-7xl mx-auto flex items-center justify-between px-4 sm:px-6 lg:px-8 relative w-full">
+      <div className="max-w-[1440px] mx-auto flex items-center justify-between px-4 sm:px-6 lg:px-8 relative w-full">
         {/* LOGO GAUCHE : NOUVEAU LOGO OFFICIEL PRÉPASCIENCES */}
         <Link
           href="/"

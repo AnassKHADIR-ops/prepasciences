@@ -55,7 +55,7 @@ export function EddamsNavbar({
           : "bg-[#F6F7FA]/90 border-slate-200/85 shadow-[0_1px_10px_rgba(15,23,42,0.04)] text-slate-800"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-[1460px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* ── Gauche : Logo Officiel Physique-Chimie & Titre ── */}
         <div className="flex items-center gap-2 sm:gap-6 min-w-0">
           <Link

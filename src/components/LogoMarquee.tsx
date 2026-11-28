@@ -42,7 +42,7 @@ export default function LogoMarquee({ variant = "light" }: LogoMarqueeProps) {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-40px" }}
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 sm:mb-8 text-center relative z-10"
+        className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 mb-6 sm:mb-8 text-center relative z-10"
       >
         <h2 
           className={`font-display text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-3 ${

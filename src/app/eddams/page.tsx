@@ -239,7 +239,13 @@ function EddamsPortal() {
 
       {/* CAS B : Contenu de la section sélectionnée (Historique navigateur natif) */}
       {activeSection !== null && (
-        <main className="relative z-10 flex-1 px-4 sm:px-6 py-4 sm:py-5 animate-fadeIn">
+        <main
+          className={`relative z-10 flex-1 animate-fadeIn ${
+            activeSection === "cours"
+              ? "pb-10"
+              : "px-4 sm:px-6 lg:px-8 py-5"
+          }`}
+        >
           {activeSection === "concours" && (
             <ConcoursWidget
               onOpenPdf={handleOpenPdf}

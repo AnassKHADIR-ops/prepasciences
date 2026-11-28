@@ -8,6 +8,7 @@ import {
   Search,
   X,
   ChevronDown,
+  ChevronUp,
   FileText,
   CheckCircle2,
   PlayCircle,
@@ -15,13 +16,11 @@ import {
   Trash2,
   Lock,
   Layers,
-  BookOpen,
   Edit2,
   Atom,
   ChevronLeft,
   ChevronRight,
   ArrowRight,
-  Sparkles,
   GripVertical,
   RotateCcw,
   Eye,
@@ -32,10 +31,18 @@ import {
   LayoutGrid,
   List,
   Trophy,
-  PenTool,
   Film,
-  Bookmark,
 } from "lucide-react";
+import {
+  CrestIcon,
+  FolioDocIcon,
+  SummarySheetIcon,
+  LaurelAwardIcon,
+  QuillSheetIcon,
+  LecturePlayIcon,
+  CompassAcademyIcon,
+  PillarsAcademyIcon,
+} from "@/components/ui/AcademicIcons";
 import { getDriveImageUrls, extractDriveFileId, getYoutubeThumbnailCandidates } from "@/lib/driveUtils";
 import { useCourses } from "@/context/CoursesContext";
 import { useAuth } from "@/context/AuthContext";
@@ -487,62 +494,229 @@ export function getChapterConcoursVideos(
   return finalResult;
 }
 
-// ── BANDEAU MINIMALISTE : POLYCOPIÉ DE COURS OFFICIEL (EN HAUT DU CHAPITRE) ──
-function ChapterOfficialPdfBanner({
-  pdf,
-  chapterTitre,
-  selectedFiliere,
-  onOpenPdf,
+// ── CARTE PRÉVISUALISÉE A4 UNIFIÉE (POLYCOPIÉ DE COURS À GAUCHE & FICHES RÉSUMÉ À DROITE) ──
+function ChapterDocumentPreviewCard({
+  variant,
+  titre,
+  sous,
+  url,
+  thumbnail,
+  chapTitre,
+  badgeText,
+  footnote,
+  onOpen,
+  isTeacherView,
+  onEdit,
+  onDelete,
 }: {
-  pdf: { url: string; titre: string; sous: string };
-  chapterTitre: string;
-  selectedFiliere: FiliereCPGE | "ALL";
-  onOpenPdf: (url: string, title: string, docs?: PdfDocOption[], initialIndex?: number) => void;
+  variant: "cours" | "resume";
+  titre: string;
+  sous?: string;
+  url: string;
+  thumbnail?: string;
+  chapTitre: string;
+  badgeText: string;
+  footnote?: string;
+  onOpen: () => void;
+  isTeacherView?: boolean;
+  onEdit?: () => void;
+  onDelete?: () => void;
 }) {
+  const isActif = Boolean(url && url.trim() !== "");
+  const isCours = variant === "cours";
+
+  const srcs = useMemo(() => {
+    if (thumbnail && thumbnail.trim()) return getDriveImageUrls(thumbnail);
+    if (url && extractDriveFileId(url)) return getDriveImageUrls(url);
+    return [];
+  }, [thumbnail, url]);
+
+  const [imgIdx, setImgIdx] = useState(0);
+  const [imgFailed, setImgFailed] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+
+  const handleImgError = () => {
+    if (imgIdx + 1 < srcs.length) setImgIdx((p) => p + 1);
+    else setImgFailed(true);
+  };
+
   return (
-    <div className="group relative rounded-2xl bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 hover:border-[#162A4A]/35 dark:hover:border-purple-500/40 px-4 py-3.5 sm:px-5 sm:py-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5">
-        {/* Côté Gauche : Icône sobre + Titre + Repères filières */}
-        <div className="flex items-start gap-3.5 flex-1 min-w-0">
-          <div className="w-11 h-11 rounded-xl bg-[#162A4A] dark:bg-purple-900/70 text-white flex items-center justify-center shrink-0 shadow-xs">
-            <BookOpen className="w-5 h-5" />
-          </div>
+    <article
+      role={isActif ? "button" : undefined}
+      tabIndex={isActif ? 0 : undefined}
+      onClick={() => isActif && onOpen()}
+      onKeyDown={(e) => {
+        if (isActif && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+      className={`group relative h-full bg-white dark:bg-[#0E1525] rounded-2xl border overflow-hidden flex flex-col transition-all duration-200 ${
+        isActif ? "cursor-pointer hover:-translate-y-0.5" : "opacity-75"
+      } ${
+        isCours
+          ? "border-slate-200/90 dark:border-slate-800 hover:border-[#162A4A]/50 dark:hover:border-purple-400/50 shadow-[0_2px_10px_rgba(15,23,42,0.04)] hover:shadow-[0_14px_30px_rgba(22,42,74,0.11)]"
+          : "border-[#C6A15B]/35 dark:border-slate-800 hover:border-[#9A7828]/70 dark:hover:border-amber-400/50 shadow-[0_2px_10px_rgba(15,23,42,0.04)] hover:shadow-[0_14px_30px_rgba(154,120,40,0.11)]"
+      }`}
+    >
+      {/* Boutons d'édition & suppression enseignant */}
+      {isTeacherView && (onEdit || onDelete) && (
+        <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1 bg-slate-950/85 backdrop-blur-md p-1 rounded-lg border border-white/10">
+          {onEdit && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit();
+              }}
+              className="p-1 rounded-md text-[#E3C789] hover:text-white hover:bg-[#9A7828] transition-colors cursor-pointer"
+              title="Modifier ce document"
+            >
+              <Edit2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (confirm(`Supprimer "${titre}" ?`)) onDelete();
+              }}
+              className="p-1 rounded-md text-red-400 hover:text-white hover:bg-red-600 transition-colors cursor-pointer"
+              title="Supprimer ce document"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
 
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap mb-1">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#EBF1F8] dark:bg-blue-950/60 text-[#162A4A] dark:text-blue-200 border border-[#162A4A]/10 dark:border-blue-500/25">
-                Polycopié Officiel · Pr. H. Eddams
-              </span>
-              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                Repères {selectedFiliere === "ALL" ? "MP · PSI · PC · TSI" : `filière ${selectedFiliere}`} inclus
-              </span>
+      {/* Aperçu réel A4 du document PDF (Google Drive) */}
+      <div
+        className={`relative w-full h-[215px] overflow-hidden border-b flex items-center justify-center py-3 px-4 ${
+          isCours
+            ? "bg-[#EEF1F7] dark:bg-[#0B1222] border-slate-200/80 dark:border-slate-800"
+            : "bg-[#F8F3E6]/75 dark:bg-[#12131F] border-[#C6A15B]/20 dark:border-slate-800"
+        }`}
+      >
+        {/* Feuille A4 encadrée avec ombre papier réaliste */}
+        <div className="relative h-full aspect-[210/297] rounded-md overflow-hidden bg-white dark:bg-slate-900 border border-slate-300/85 dark:border-slate-700 shadow-[0_6px_18px_rgba(15,23,42,0.12)] group-hover:scale-[1.03] transition-transform duration-300">
+          {srcs.length > 0 && !imgFailed ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={srcs[imgIdx]}
+              alt={`Aperçu : ${titre}`}
+              referrerPolicy="no-referrer"
+              loading="eager"
+              onLoad={() => setImgLoaded(true)}
+              onError={handleImgError}
+              className={`w-full h-full object-cover object-top transition-opacity duration-300 ${
+                imgLoaded ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          ) : null}
+
+          {/* Couverture académique élégante en secours si l'aperçu Drive n'est pas disponible */}
+          {(!imgLoaded || imgFailed || srcs.length === 0) && (
+            <div
+              className={`absolute inset-0 flex flex-col justify-between p-2.5 text-left ${
+                isCours
+                  ? "bg-gradient-to-b from-white via-[#F7F9FC] to-[#EBF1F8] dark:from-[#0F172A] dark:to-[#162A4A]"
+                  : "bg-gradient-to-b from-white via-[#FCF9F2] to-[#F4EBD4] dark:from-[#171520] dark:to-[#221D14]"
+              }`}
+            >
+              <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-700/80 pb-1.5">
+                <span
+                  className={`w-5 h-5 rounded flex items-center justify-center ${
+                    isCours
+                      ? "bg-[#162A4A] text-white"
+                      : "bg-[#9A7828] text-white"
+                  }`}
+                >
+                  {isCours ? (
+                    <FolioDocIcon className="w-3 h-3" />
+                  ) : (
+                    <SummarySheetIcon className="w-3 h-3" />
+                  )}
+                </span>
+                <span className="text-[6.5px] font-mono font-semibold uppercase tracking-widest text-slate-400">
+                  CPGE · PDF
+                </span>
+              </div>
+
+              <div className="space-y-1.5 my-auto py-1">
+                <div
+                  className={`h-0.5 w-6 rounded-full ${
+                    isCours ? "bg-[#162A4A]" : "bg-[#C6A15B]"
+                  }`}
+                />
+                <div className="font-display text-[9.5px] font-bold text-slate-800 dark:text-slate-100 line-clamp-3 leading-snug">
+                  {titre}
+                </div>
+                <div className="space-y-1 pt-1 opacity-45" aria-hidden="true">
+                  <div className="h-[2.5px] w-full rounded-full bg-slate-300 dark:bg-slate-600" />
+                  <div className="h-[2.5px] w-4/5 rounded-full bg-slate-300 dark:bg-slate-600" />
+                  <div className="h-[2.5px] w-3/5 rounded-full bg-slate-300 dark:bg-slate-600" />
+                </div>
+              </div>
+
+              <div className="text-[7px] font-mono text-slate-500 dark:text-slate-400 truncate border-t border-slate-200/80 dark:border-slate-700 pt-1">
+                Pr. H. Eddams
+              </div>
             </div>
-
-            <h4 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">
-              {pdf.titre}
-            </h4>
-
-            {pdf.sous && (
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
-                {pdf.sous}
-              </p>
-            )}
-          </div>
+          )}
         </div>
 
-        {/* Côté Droit : Bouton PDF sobre & net */}
-        <div className="flex items-center justify-end shrink-0">
-          <button
-            type="button"
-            onClick={() => onOpenPdf(pdf.url, `${pdf.titre} — ${chapterTitre}`)}
-            className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[#162A4A] hover:bg-[#5B21B6] dark:bg-purple-600 dark:hover:bg-purple-500 text-white font-semibold text-xs shadow-xs transition-colors cursor-pointer"
+        {/* Badge discret en haut à gauche */}
+        <span
+          className={`absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9.5px] font-bold uppercase tracking-wider border backdrop-blur-xs ${
+            isCours
+              ? "bg-white/92 dark:bg-slate-950/85 text-[#162A4A] dark:text-blue-200 border-[#162A4A]/15 dark:border-blue-500/30"
+              : "bg-white/92 dark:bg-slate-950/85 text-[#7D601E] dark:text-[#E3C789] border-[#C6A15B]/35 dark:border-amber-500/30"
+          }`}
+        >
+          {isCours ? (
+            <FolioDocIcon className="w-3 h-3" />
+          ) : (
+            <SummarySheetIcon className="w-3 h-3" />
+          )}
+          <span>{badgeText}</span>
+        </span>
+
+        {/* Pastille discrète d'ouverture au survol */}
+        {isActif && (
+          <span className="absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-[#162A4A]/92 dark:bg-purple-600/95 text-white shadow-sm opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all">
+            <Eye className="w-3 h-3" />
+            <span>Lire PDF</span>
+          </span>
+        )}
+      </div>
+
+      {/* Métadonnées propres sous l'aperçu A4 */}
+      <div className="p-3.5 flex-1 flex flex-col justify-between gap-1.5">
+        <div>
+          <h4 className="font-display text-[13.5px] font-bold text-slate-900 dark:text-white leading-snug line-clamp-2 group-hover:text-[#162A4A] dark:group-hover:text-purple-200 transition-colors">
+            {titre}
+          </h4>
+          {sous && (
+            <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2 leading-relaxed">
+              {sous}
+            </p>
+          )}
+        </div>
+
+        <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[10.5px] text-slate-500 dark:text-slate-400">
+          <span className="truncate">{footnote || chapTitre}</span>
+          <span
+            className={`font-semibold shrink-0 ${
+              isCours ? "text-[#162A4A] dark:text-purple-300" : "text-[#9A7828] dark:text-[#E3C789]"
+            }`}
           >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Consulter le polycopié</span>
-          </button>
+            Ouvrir →
+          </span>
         </div>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -1689,11 +1863,13 @@ function CourseSessionCard({
   );
 }
 
-// ── 2. Carte Fiche de Synthèse (Étagère Horizontale Minimaliste) ──
+// ── 2. Carte Fiche de Synthèse (délègue à ChapterDocumentPreviewCard pour symétrie totale avec le Cours) ──
 function CourseFicheCard({
   fiche,
   chapTitre,
   onOpenPdf,
+  docBundle,
+  docIndex,
   isTeacherView,
   onEdit,
   onDelete,
@@ -1701,100 +1877,33 @@ function CourseFicheCard({
   fiche: CourseFiche;
   chapTitre: string;
   onOpenPdf: (url: string, title: string, docs?: PdfDocOption[], initialIndex?: number) => void;
+  docBundle?: PdfDocOption[];
+  docIndex?: number;
   isTeacherView?: boolean;
   onEdit?: () => void;
   onDelete?: () => void;
 }) {
-  const { titre, sous, url, thumbnail } = fiche;
-  const isActif = Boolean(url && url.trim() !== "");
-
-  const srcs = useMemo(() => {
-    if (thumbnail) return getDriveImageUrls(thumbnail);
-    if (url && extractDriveFileId(url)) return getDriveImageUrls(url);
-    return [];
-  }, [thumbnail, url]);
-
-  const [imgIdx, setImgIdx] = useState(0);
-  const [imgFailed, setImgFailed] = useState(false);
-  const [imgLoaded, setImgLoaded] = useState(false);
-
-  const handleImgError = () => {
-    if (imgIdx + 1 < srcs.length) setImgIdx((p) => p + 1);
-    else setImgFailed(true);
-  };
-
   return (
-    <article
-      className="group relative bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 hover:border-[#C6A15B] dark:hover:border-amber-500/45 rounded-xl p-2.5 flex items-center gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:shadow-[0_8px_20px_rgba(15,23,42,0.07)] transition-all cursor-pointer"
-      onClick={() => isActif && onOpenPdf(url, `${titre} — ${chapTitre}`)}
-    >
-      {/* Boutons d'édition & suppression enseignant */}
-      {isTeacherView && (
-        <div className="absolute top-1.5 right-1.5 z-20 flex items-center gap-1">
-          {onEdit && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit();
-              }}
-              className="p-1 rounded-md bg-[#9A7828] hover:bg-[#7D601E] text-white shadow-xs transition-all cursor-pointer"
-              title="Modifier cette fiche"
-            >
-              <Edit2 className="w-3 h-3" />
-            </button>
-          )}
-          {onDelete && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (confirm(`Supprimer la fiche "${titre}" ?`)) onDelete();
-              }}
-              className="p-1 rounded-md bg-red-600/90 hover:bg-red-700 text-white shadow-xs transition-all cursor-pointer"
-              title="Supprimer cette fiche"
-            >
-              <Trash2 className="w-3 h-3" />
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Mini aperçu A4 */}
-      <div className="relative w-12 h-16 bg-[#F8F3E6] dark:bg-slate-900 rounded-lg overflow-hidden border border-[#C6A15B]/35 dark:border-slate-700 flex items-center justify-center shrink-0">
-        {srcs.length > 0 && !imgFailed ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            className={`w-full h-full object-cover transition-opacity duration-300 ${
-              imgLoaded ? "opacity-100" : "opacity-0"
-            }`}
-            src={srcs[imgIdx]}
-            alt=""
-            referrerPolicy="no-referrer"
-            loading="lazy"
-            onLoad={() => setImgLoaded(true)}
-            onError={handleImgError}
-          />
-        ) : (
-          <Bookmark className="w-5 h-5 text-[#9A7828] dark:text-[#D4B26A]" />
-        )}
-      </div>
-
-      {/* Titre & Sous-titre */}
-      <div className="min-w-0 flex-1 pr-2">
-        <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#9A7828] dark:text-[#D4B26A]">
-          Fiche synthèse
-        </span>
-        <h5 className="font-display text-xs font-bold text-slate-900 dark:text-white leading-snug line-clamp-2 group-hover:text-[#162A4A] dark:group-hover:text-purple-200 transition-colors">
-          {titre}
-        </h5>
-        {sous && (
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
-            {sous}
-          </p>
-        )}
-      </div>
-    </article>
+    <ChapterDocumentPreviewCard
+      variant="resume"
+      titre={fiche.titre}
+      sous={fiche.sous || "Fiche de résumé & formulaire"}
+      url={fiche.url}
+      thumbnail={fiche.thumbnail}
+      chapTitre={chapTitre}
+      badgeText="Fiche Résumé"
+      footnote="Synthèse & méthodes"
+      onOpen={() => {
+        if (docBundle && docBundle.length > 1 && docIndex !== undefined) {
+          onOpenPdf(fiche.url, `${chapTitre}`, docBundle, docIndex);
+        } else {
+          onOpenPdf(fiche.url, `${fiche.titre} — ${chapTitre}`);
+        }
+      }}
+      isTeacherView={isTeacherView}
+      onEdit={onEdit}
+      onDelete={onDelete}
+    />
   );
 }
 
@@ -2002,6 +2111,7 @@ export function CoursesWidget({
 }: CoursesWidgetProps) {
   const {
     courses,
+    chapterOrderByLevel,
     cloudSync,
     syncWithCloud,
     createSession,
@@ -2018,6 +2128,7 @@ export function CoursesWidget({
     deleteFiche,
     createChapter,
     removeChapter,
+    reorderChapters,
     createModule,
     editModule,
     removeModule,
@@ -2363,7 +2474,7 @@ export function CoursesWidget({
     return base.filter((m) => m.niveau === selectedNiveau);
   }, [courses, selectedNiveau]);
 
-  // Aplatir tous les chapitres avec le nom du module associé
+  // Aplatir tous les chapitres avec le nom du module associé et appliquer l'ordre personnalisé du professeur
   const allChapters = useMemo(() => {
     const list: (ChapitreItem & { moduleIcon: string; moduleTitre: string; moduleId: string })[] = [];
     activeCoursesData.forEach((module) => {
@@ -2376,17 +2487,19 @@ export function CoursesWidget({
         });
       });
     });
-    return list;
-  }, [activeCoursesData]);
 
-  const toggleChapter = (id: string) => {
-    setOpenChapterIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
+    const customOrder = selectedNiveau ? chapterOrderByLevel?.[selectedNiveau] : undefined;
+    if (customOrder && customOrder.length > 0) {
+      const posMap = new Map(customOrder.map((id, idx) => [id, idx]));
+      list.sort((a, b) => {
+        const pa = posMap.has(a.id) ? posMap.get(a.id)! : 9999;
+        const pb = posMap.has(b.id) ? posMap.get(b.id)! : 9999;
+        return pa - pb;
+      });
+    }
+
+    return list;
+  }, [activeCoursesData, chapterOrderByLevel, selectedNiveau]);
 
   // Filtrage par module et recherche textuelle
   const filteredChapters = useMemo(() => {
@@ -2402,6 +2515,76 @@ export function CoursesWidget({
       return matchesMod && matchesSearch;
     });
   }, [allChapters, activeModule, searchQuery]);
+
+  // Glisser-déposer (Drag & Drop) des chapitres pour réorganisation libre par le professeur
+  const [draggedChapterId, setDraggedChapterId] = useState<string | null>(null);
+  const [dragOverChapterId, setDragOverChapterId] = useState<string | null>(null);
+
+  const handleChapterDragStart = (chapterId: string, e: React.DragEvent) => {
+    if (!isTeacherView) return;
+    e.stopPropagation();
+    e.dataTransfer.setData("application/x-prepasciences-chapter", chapterId);
+    e.dataTransfer.setData("text/plain", chapterId);
+    e.dataTransfer.effectAllowed = "move";
+    setDraggedChapterId(chapterId);
+  };
+
+  const handleChapterDragOver = (targetChapterId: string, e: React.DragEvent) => {
+    if (!draggedChapterId || draggedChapterId === targetChapterId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = "move";
+    if (dragOverChapterId !== targetChapterId) {
+      setDragOverChapterId(targetChapterId);
+    }
+  };
+
+  const handleChapterDragEnd = () => {
+    setDraggedChapterId(null);
+    setDragOverChapterId(null);
+  };
+
+  const commitChapterReorder = (sourceId: string, targetId: string) => {
+    if (!selectedNiveau || sourceId === targetId) return;
+    const ids = allChapters.map((c) => c.id);
+    const fromIdx = ids.indexOf(sourceId);
+    const toIdx = ids.indexOf(targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const nextIds = [...ids];
+    const [moved] = nextIds.splice(fromIdx, 1);
+    nextIds.splice(toIdx, 0, moved);
+    const ok = reorderChapters(selectedNiveau, nextIds);
+    if (ok) {
+      setToastMessage("Ordre des chapitres mis à jour et synchronisé.");
+    }
+  };
+
+  const handleChapterDrop = (targetChapterId: string, e: React.DragEvent) => {
+    if (!draggedChapterId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    commitChapterReorder(draggedChapterId, targetChapterId);
+    setDraggedChapterId(null);
+    setDragOverChapterId(null);
+  };
+
+  const handleMoveChapter = (chapterId: string, direction: "up" | "down") => {
+    if (!selectedNiveau) return;
+    const visibleIds = filteredChapters.map((c) => c.id);
+    const visIdx = visibleIds.indexOf(chapterId);
+    const targetVisIdx = direction === "up" ? visIdx - 1 : visIdx + 1;
+    if (visIdx === -1 || targetVisIdx < 0 || targetVisIdx >= visibleIds.length) return;
+    commitChapterReorder(chapterId, visibleIds[targetVisIdx]);
+  };
+
+  const toggleChapter = (id: string) => {
+    setOpenChapterIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   // États UI minimalistes inspirés de #cours-mp-w : onglets internes & bascule Grille/Liste
   type ChapterTabId = "all" | "fiches" | "videos" | "concours" | "td";
@@ -2713,10 +2896,11 @@ export function CoursesWidget({
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto my-4 font-sans">
+    <div className="w-full font-sans">
       {/* Bandeau Mode Édition Enseignant & Administrateur */}
       {(activeIsTeacher || activeIsAdmin) && (
-        <div className="mb-6 p-4 rounded-2xl bg-purple-950/60 border border-purple-500/40 backdrop-blur-md space-y-2.5 animate-fadeIn">
+        <div className="max-w-[1460px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
+          <div className="p-4 rounded-2xl bg-[#162A4A] dark:bg-purple-950/60 border border-slate-700/60 dark:border-purple-500/40 backdrop-blur-md space-y-2.5 animate-fadeIn">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span className={`w-2.5 h-2.5 rounded-full ${isTeacherView ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`} />
@@ -2897,6 +3081,7 @@ export function CoursesWidget({
               </button>
             </div>
           )}
+          </div>
         </div>
       )}
 
@@ -2904,162 +3089,164 @@ export function CoursesWidget({
       {/* CAS 1 : PAS DE NIVEAU SÉLECTIONNÉ => CHOIX SUP / SPÉ MINIMALISTE  */}
       {/* ================================================================= */}
       {selectedNiveau === null ? (
-        <div className="space-y-6 animate-fadeIn">
-          {/* En-tête académique minimaliste */}
-          <div className="ps-course-hero px-6 py-8 sm:px-10 sm:py-10 text-center">
-            <div className="relative z-10 max-w-2xl mx-auto">
-              <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[11px] font-display font-bold uppercase tracking-[0.14em] text-[#7D601E] dark:text-[#E3C789] bg-white/85 dark:bg-slate-900/80 border border-[#C6A15B]/35 mb-3">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#C6A15B]" />
+        <div className="space-y-8 animate-fadeIn">
+          {/* En-tête académique pleine largeur (zéro vide latéral) */}
+          <div className="ps-course-hero px-4 sm:px-6 lg:px-8 py-9 sm:py-12 text-center">
+            <div className="relative z-10 max-w-3xl mx-auto">
+              <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[11px] font-display font-bold uppercase tracking-[0.14em] text-[#7D601E] dark:text-[#E3C789] bg-white/90 dark:bg-slate-900/80 border border-[#C6A15B]/35 mb-3">
+                <CrestIcon className="w-3.5 h-3.5 text-[#9A7828] dark:text-[#E3C789]" />
                 CPGE Physique-Chimie · Pr. Hassan Eddams
               </span>
               <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                 Cours, Synthèses &amp;{" "}
                 <span className="text-[#5B21B6] dark:text-purple-400">Travaux Dirigés</span>
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-2 max-w-lg mx-auto">
-                Sélectionnez votre année CPGE pour explorer les polycopiés officiels, fiches de synthèse, replays vidéo et TD corrigés.
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-2 max-w-xl mx-auto">
+                Sélectionnez votre année CPGE pour explorer les polycopiés officiels, fiches de résumé, replays vidéo et TD corrigés.
               </p>
             </div>
           </div>
 
           {/* Les Deux Cartes : 1ère Année SUP & 2ème Année SPÉ */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
-            {/* ── CARTE 1 : SUP (MPSI / PCSI / TSI) ── */}
-            <div
-              onClick={() => handleLevelChange("sup")}
-              className="group relative cursor-pointer rounded-3xl bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 hover:border-[#162A4A]/45 dark:hover:border-purple-500/50 p-6 sm:p-8 flex flex-col justify-between transition-all duration-300 shadow-[0_2px_12px_rgba(15,23,42,0.04)] hover:shadow-[0_20px_44px_rgba(15,23,42,0.1)] hover:-translate-y-1 overflow-hidden text-left"
-            >
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-[#162A4A] to-transparent opacity-80" />
+          <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+              {/* ── CARTE 1 : SUP (MPSI / PCSI / TSI) ── */}
+              <div
+                onClick={() => handleLevelChange("sup")}
+                className="group relative cursor-pointer rounded-3xl bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 hover:border-[#162A4A]/45 dark:hover:border-purple-500/50 p-6 sm:p-8 flex flex-col justify-between transition-all duration-300 shadow-[0_2px_12px_rgba(15,23,42,0.04)] hover:shadow-[0_20px_44px_rgba(15,23,42,0.1)] hover:-translate-y-1 overflow-hidden text-left"
+              >
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-[#162A4A] to-transparent opacity-80" />
 
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-5">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#EBF1F8] dark:bg-blue-950/60 text-[#162A4A] dark:text-blue-200 border border-[#162A4A]/15 dark:border-blue-500/30">
-                    1ère Année · SUP
-                  </span>
-                  <span className="text-[11px] font-mono font-semibold text-slate-500 dark:text-slate-400">
-                    5 Modules · 22 Chapitres
-                  </span>
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-5">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#EBF1F8] dark:bg-blue-950/60 text-[#162A4A] dark:text-blue-200 border border-[#162A4A]/15 dark:border-blue-500/30">
+                      1ère Année · SUP
+                    </span>
+                    <span className="text-[11px] font-mono font-semibold text-slate-500 dark:text-slate-400">
+                      5 Modules · 22 Chapitres
+                    </span>
+                  </div>
+
+                  <div className="flex items-start gap-4 mb-4">
+                    <div className="w-12 h-12 rounded-2xl bg-[#162A4A] text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <PillarsAcademyIcon className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight group-hover:text-[#162A4A] dark:group-hover:text-blue-300 transition-colors">
+                        MPSI / PCSI / TSI
+                      </h3>
+                      <p className="text-xs sm:text-sm font-semibold text-[#5B21B6] dark:text-purple-300">
+                        Fondements &amp; Consolidation Méthodologique
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-6">
+                    Programme officiel de Sup : Électronique dans l&apos;ARQS, Thermodynamique, Mécanique du Point, Optique Géométrique, Électrostatique &amp; Magnétostatique.
+                  </p>
+
+                  <ul className="space-y-2 mb-6 text-xs text-slate-700 dark:text-slate-300">
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-[#1E6B47] dark:text-emerald-400 shrink-0" />
+                      <span>Polycopiés de cours officiels rédigés par Pr. H. Eddams</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-[#1E6B47] dark:text-emerald-400 shrink-0" />
+                      <span>Séries de TD complètes avec corrigés rédigés détaillés</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-[#1E6B47] dark:text-emerald-400 shrink-0" />
+                      <span>Fiches de résumé &amp; formulaires synthétiques CPGE</span>
+                    </li>
+                  </ul>
                 </div>
 
-                <div className="flex items-start gap-4 mb-4">
-                  <div className="w-12 h-12 rounded-2xl bg-[#162A4A] text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <Atom className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight group-hover:text-[#162A4A] dark:group-hover:text-blue-300 transition-colors">
-                      MPSI / PCSI / TSI
-                    </h3>
-                    <p className="text-xs sm:text-sm font-semibold text-[#5B21B6] dark:text-purple-300">
-                      Fondements &amp; Consolidation Méthodologique
-                    </p>
-                  </div>
+                <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80">
+                  <button
+                    type="button"
+                    className="w-full py-3 px-4 rounded-full font-semibold text-xs sm:text-sm bg-[#162A4A] hover:bg-[#5B21B6] text-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <span>Accéder aux cours Sup</span>
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                  </button>
                 </div>
-
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-6">
-                  Programme officiel de Sup : Électronique dans l&apos;ARQS, Thermodynamique, Mécanique du Point, Optique Géométrique, Électrostatique &amp; Magnétostatique.
-                </p>
-
-                <ul className="space-y-2 mb-6 text-xs text-slate-700 dark:text-slate-300">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#1E6B47] dark:text-emerald-400 shrink-0" />
-                    <span>Polycopiés de cours officiels rédigés par Pr. H. Eddams</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#1E6B47] dark:text-emerald-400 shrink-0" />
-                    <span>Séries de TD complètes avec corrigés rédigés détaillés</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#1E6B47] dark:text-emerald-400 shrink-0" />
-                    <span>Fiches méthodologiques &amp; formulaires synthétiques CPGE</span>
-                  </li>
-                </ul>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80">
-                <button
-                  type="button"
-                  className="w-full py-3 px-4 rounded-full font-semibold text-xs sm:text-sm bg-[#162A4A] hover:bg-[#5B21B6] text-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <span>Accéder aux cours Sup</span>
-                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                </button>
-              </div>
-            </div>
+              {/* ── CARTE 2 : SPÉ (MP / PSI / TSI) ── */}
+              <div
+                onClick={() => handleLevelChange("spe")}
+                className="group relative cursor-pointer rounded-3xl bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 hover:border-[#5B21B6]/50 dark:hover:border-purple-500/50 p-6 sm:p-8 flex flex-col justify-between transition-all duration-300 shadow-[0_2px_12px_rgba(15,23,42,0.04)] hover:shadow-[0_20px_44px_rgba(91,33,182,0.12)] hover:-translate-y-1 overflow-hidden text-left"
+              >
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-[#5B21B6] to-transparent opacity-90" />
 
-            {/* ── CARTE 2 : SPÉ (MP / PSI / TSI) ── */}
-            <div
-              onClick={() => handleLevelChange("spe")}
-              className="group relative cursor-pointer rounded-3xl bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 hover:border-[#5B21B6]/50 dark:hover:border-purple-500/50 p-6 sm:p-8 flex flex-col justify-between transition-all duration-300 shadow-[0_2px_12px_rgba(15,23,42,0.04)] hover:shadow-[0_20px_44px_rgba(91,33,182,0.12)] hover:-translate-y-1 overflow-hidden text-left"
-            >
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-[#5B21B6] to-transparent opacity-90" />
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-5">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#F3EEFD] dark:bg-purple-950/60 text-[#4C1D95] dark:text-purple-200 border border-[#5B21B6]/15 dark:border-purple-500/30">
+                      2ème Année · SPÉ
+                    </span>
+                    <span className="text-[11px] font-mono font-semibold text-slate-500 dark:text-slate-400">
+                      6 Modules · Séances &amp; Vidéos
+                    </span>
+                  </div>
 
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-5">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#F3EEFD] dark:bg-purple-950/60 text-[#4C1D95] dark:text-purple-200 border border-[#5B21B6]/15 dark:border-purple-500/30">
-                    2ème Année · SPÉ
-                  </span>
-                  <span className="text-[11px] font-mono font-semibold text-slate-500 dark:text-slate-400">
-                    6 Modules · Séances &amp; Vidéos
-                  </span>
+                  <div className="flex items-start gap-4 mb-4">
+                    <div className="w-12 h-12 rounded-2xl bg-[#5B21B6] text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <CompassAcademyIcon className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight group-hover:text-[#5B21B6] dark:group-hover:text-purple-300 transition-colors">
+                        MP / PSI / TSI
+                      </h3>
+                      <p className="text-xs sm:text-sm font-semibold text-[#9A7828] dark:text-[#D4B26A]">
+                        Approfondissement &amp; Préparation Concours
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-6">
+                    Programme officiel de Spé : Électronique &amp; Numérisation, Électromagnétisme &amp; Ondes, Thermodynamique &amp; Diffusion, Optique Ondulatoire, Physique Quantique.
+                  </p>
+
+                  <ul className="space-y-2 mb-6 text-xs text-slate-700 dark:text-slate-300">
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-[#1E6B47] dark:text-emerald-400 shrink-0" />
+                      <span>Séances de cours interactives avec Replays Vidéo HD</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-[#1E6B47] dark:text-emerald-400 shrink-0" />
+                      <span>Polycopiés de cours officiels rédigés par Pr. H. Eddams</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-[#1E6B47] dark:text-emerald-400 shrink-0" />
+                      <span>Préparation ciblée : CNC, CCINP, Mines, Centrale, X-ENS</span>
+                    </li>
+                  </ul>
                 </div>
 
-                <div className="flex items-start gap-4 mb-4">
-                  <div className="w-12 h-12 rounded-2xl bg-[#5B21B6] text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <Sparkles className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight group-hover:text-[#5B21B6] dark:group-hover:text-purple-300 transition-colors">
-                      MP / PSI / TSI
-                    </h3>
-                    <p className="text-xs sm:text-sm font-semibold text-[#9A7828] dark:text-[#D4B26A]">
-                      Approfondissement &amp; Préparation Concours
-                    </p>
-                  </div>
+                <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80">
+                  <button
+                    type="button"
+                    className="w-full py-3 px-4 rounded-full font-semibold text-xs sm:text-sm bg-[#5B21B6] hover:bg-[#4C1D95] text-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <span>Accéder aux cours Spé</span>
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                  </button>
                 </div>
-
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-6">
-                  Programme officiel de Spé : Électronique &amp; Numérisation, Électromagnétisme &amp; Ondes, Thermodynamique &amp; Diffusion, Optique Ondulatoire, Physique Quantique.
-                </p>
-
-                <ul className="space-y-2 mb-6 text-xs text-slate-700 dark:text-slate-300">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#1E6B47] dark:text-emerald-400 shrink-0" />
-                    <span>Séances de cours interactives avec Replays Vidéo HD</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#1E6B47] dark:text-emerald-400 shrink-0" />
-                    <span>Polycopiés de cours officiels rédigés par Pr. H. Eddams</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#1E6B47] dark:text-emerald-400 shrink-0" />
-                    <span>Préparation ciblée : CNC, CCINP, Mines, Centrale, X-ENS</span>
-                  </li>
-                </ul>
-              </div>
-
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80">
-                <button
-                  type="button"
-                  className="w-full py-3 px-4 rounded-full font-semibold text-xs sm:text-sm bg-[#5B21B6] hover:bg-[#4C1D95] text-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <span>Accéder aux cours Spé</span>
-                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                </button>
               </div>
             </div>
           </div>
         </div>
       ) : (
         /* ================================================================= */
-        /* CAS 2 : EXPLORATEUR DE COURS MINIMALISTE PREMIUM (STYLE #cours-mp-w) */
+        /* CAS 2 : EXPLORATEUR DE COURS PLEINE LARGEUR (STYLE #cours-mp-w)   */
         /* ================================================================= */
-        <div className="space-y-5 animate-fadeIn">
-          {/* 1. HERO ACADÉMIQUE + BASCULES INTÉGRÉES */}
+        <div className="animate-fadeIn">
+          {/* 1. HERO ACADÉMIQUE PLEINE LARGEUR (BORD À BORD) */}
           <section className="relative">
-            <div className="ps-course-hero px-5 pt-7 pb-11 sm:px-8 sm:pt-9 sm:pb-12 text-center">
+            <div className="ps-course-hero px-4 sm:px-6 lg:px-8 pt-7 pb-12 sm:pt-9 sm:pb-14 text-center">
               <div className="relative z-10 max-w-3xl mx-auto">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[11px] font-display font-bold uppercase tracking-[0.14em] text-[#7D601E] dark:text-[#E3C789] bg-white/85 dark:bg-slate-900/80 border border-[#C6A15B]/35 mb-3 shadow-2xs">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#C6A15B]" />
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[11px] font-display font-bold uppercase tracking-[0.14em] text-[#7D601E] dark:text-[#E3C789] bg-white/90 dark:bg-slate-900/85 border border-[#C6A15B]/35 mb-3 shadow-2xs">
+                  <CrestIcon className="w-3.5 h-3.5 text-[#9A7828] dark:text-[#E3C789]" />
                   <span>
                     {selectedNiveau === "sup"
                       ? "CPGE 1ère Année · MPSI / PCSI / TSI"
@@ -3067,21 +3254,21 @@ export function CoursesWidget({
                   </span>
                 </div>
 
-                <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-tight">
-                  Cours, Synthèses &amp;{" "}
+                <h1 className="font-display text-2xl sm:text-4xl lg:text-[42px] font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-tight">
+                  Cours, Résumés &amp;{" "}
                   <span className="text-[#5B21B6] dark:text-purple-400">TD Corrigés</span>
                 </h1>
 
-                <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xl mx-auto leading-relaxed">
-                  Polycopiés officiels rédigés par <strong className="font-semibold text-slate-800 dark:text-slate-200">Pr. Hassan Eddams</strong>, fiches de synthèse, séances vidéo et extraits de concours classés par chapitre.
+                <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed">
+                  Polycopiés officiels rédigés par <strong className="font-semibold text-slate-800 dark:text-slate-200">Pr. Hassan Eddams</strong>, fiches de résumé, séances vidéo et extraits de concours classés par chapitre.
                 </p>
 
-                {/* Sélecteur de Filière + Vue Par Chapitre / Vidéothèque intégrés sobrement */}
+                {/* Sélecteur de Filière + Vue Par Chapitre / Vidéothèque */}
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                   <div
                     role="group"
                     aria-label="Filtrer par filière CPGE"
-                    className="inline-flex items-center flex-wrap gap-1 p-1 rounded-full bg-white/90 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-700 shadow-2xs"
+                    className="inline-flex items-center flex-wrap gap-1 p-1 rounded-full bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-700 shadow-2xs"
                   >
                     {(["PSI", "MP", "PC", "TSI", "ALL"] as const).map((fil) => {
                       const isSel = selectedFiliere === fil;
@@ -3107,7 +3294,7 @@ export function CoursesWidget({
                   <div
                     role="group"
                     aria-label="Mode d'affichage"
-                    className="inline-flex items-center gap-1 p-1 rounded-full bg-white/90 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-700 shadow-2xs"
+                    className="inline-flex items-center gap-1 p-1 rounded-full bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-700 shadow-2xs"
                   >
                     <button
                       type="button"
@@ -3119,7 +3306,7 @@ export function CoursesWidget({
                           : "text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
                       }`}
                     >
-                      <BookOpen className="w-3.5 h-3.5" />
+                      <FolioDocIcon className="w-3.5 h-3.5" />
                       <span>Par chapitre</span>
                     </button>
                     <button
@@ -3132,7 +3319,7 @@ export function CoursesWidget({
                           : "text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
                       }`}
                     >
-                      <PlayCircle className="w-3.5 h-3.5" />
+                      <LecturePlayIcon className="w-3.5 h-3.5" />
                       <span>Vidéothèque</span>
                     </button>
                   </div>
@@ -3140,55 +3327,57 @@ export function CoursesWidget({
               </div>
             </div>
 
-            {/* 2. BARRE DE STATISTIQUES FLOTTANTE (6 KPI LIVE) */}
+            {/* 2. BARRE DE STATISTIQUES FLOTTANTE (6 KPI LIVE) DANS SHELL 1460PX */}
             {courseViewMode === "chapitres" && (
-              <div className="ps-stats-bar -mt-6 mx-2 sm:mx-6">
-                <div className="ps-stat-cell">
-                  <div className="font-display text-lg sm:text-xl font-extrabold text-[#162A4A] dark:text-white tabular-nums leading-none">
-                    {heroStats.chapters}
+              <div className="max-w-[1460px] mx-auto px-4 sm:px-6 lg:px-8 -mt-7">
+                <div className="ps-stats-bar">
+                  <div className="ps-stat-cell">
+                    <div className="font-display text-lg sm:text-xl font-extrabold text-[#162A4A] dark:text-white tabular-nums leading-none">
+                      {heroStats.chapters}
+                    </div>
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">
+                      Chapitres
+                    </div>
                   </div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">
-                    Chapitres
+                  <div className="ps-stat-cell">
+                    <div className="font-display text-lg sm:text-xl font-extrabold text-[#5B21B6] dark:text-purple-300 tabular-nums leading-none">
+                      {heroStats.polyAndCours}
+                    </div>
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">
+                      Polycopiés
+                    </div>
                   </div>
-                </div>
-                <div className="ps-stat-cell">
-                  <div className="font-display text-lg sm:text-xl font-extrabold text-[#5B21B6] dark:text-purple-300 tabular-nums leading-none">
-                    {heroStats.polyAndCours}
+                  <div className="ps-stat-cell">
+                    <div className="font-display text-lg sm:text-xl font-extrabold text-[#9A7828] dark:text-[#E3C789] tabular-nums leading-none">
+                      {heroStats.fiches}
+                    </div>
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">
+                      Résumés
+                    </div>
                   </div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">
-                    Polycopiés
+                  <div className="ps-stat-cell">
+                    <div className="font-display text-lg sm:text-xl font-extrabold text-[#B82924] dark:text-rose-400 tabular-nums leading-none">
+                      {heroStats.videos}
+                    </div>
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">
+                      Replays
+                    </div>
                   </div>
-                </div>
-                <div className="ps-stat-cell">
-                  <div className="font-display text-lg sm:text-xl font-extrabold text-[#9A7828] dark:text-[#E3C789] tabular-nums leading-none">
-                    {heroStats.fiches}
+                  <div className="ps-stat-cell">
+                    <div className="font-display text-lg sm:text-xl font-extrabold text-[#7D601E] dark:text-amber-300 tabular-nums leading-none">
+                      {heroStats.concours}
+                    </div>
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">
+                      Concours
+                    </div>
                   </div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">
-                    Fiches
-                  </div>
-                </div>
-                <div className="ps-stat-cell">
-                  <div className="font-display text-lg sm:text-xl font-extrabold text-[#B82924] dark:text-rose-400 tabular-nums leading-none">
-                    {heroStats.videos}
-                  </div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">
-                    Replays
-                  </div>
-                </div>
-                <div className="ps-stat-cell">
-                  <div className="font-display text-lg sm:text-xl font-extrabold text-[#7D601E] dark:text-amber-300 tabular-nums leading-none">
-                    {heroStats.concours}
-                  </div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">
-                    Concours
-                  </div>
-                </div>
-                <div className="ps-stat-cell">
-                  <div className="font-display text-lg sm:text-xl font-extrabold text-[#1E6B47] dark:text-emerald-400 tabular-nums leading-none">
-                    {heroStats.tds}
-                  </div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">
-                    TD &amp; DL
+                  <div className="ps-stat-cell">
+                    <div className="font-display text-lg sm:text-xl font-extrabold text-[#1E6B47] dark:text-emerald-400 tabular-nums leading-none">
+                      {heroStats.tds}
+                    </div>
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">
+                      TD &amp; DL
+                    </div>
                   </div>
                 </div>
               </div>
@@ -3202,7 +3391,7 @@ export function CoursesWidget({
               initialFiliere={selectedFiliere}
             />
           ) : (
-            <>
+            <div className="max-w-[1460px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
               {/* 3. BARRE DE FILTRES MODULES (PILLS HORIZONTALES) & RECHERCHE */}
               <div className="space-y-3 pt-1">
                 {/* Pilules de Modules — 1 clic, sans menu déroulant lourd */}
@@ -3323,9 +3512,20 @@ export function CoursesWidget({
                 </div>
               </div>
 
-              {/* 4. LISTE DES CHAPITRES ACCORDÉON MINIMALISTE (STYLE #cours-mp-w) */}
+              {/* 4. LISTE DES CHAPITRES ACCORDÉON MINIMALISTE + DRAG & DROP ENSEIGNANT */}
+              {isTeacherView && filteredChapters.length > 1 && (
+                <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
+                  <span className="inline-flex items-center gap-2">
+                    <GripVertical className="w-3.5 h-3.5 text-[#5B21B6] dark:text-purple-400 shrink-0" />
+                    <span>
+                      <strong>Mode Professeur :</strong> glissez-déposez un chapitre via sa poignée à gauche (ou utilisez les flèches) pour personnaliser l&apos;ordre d&apos;affichage pour vos étudiants.
+                    </span>
+                  </span>
+                </div>
+              )}
+
               <div className="space-y-3.5">
-                {filteredChapters.map((chapter) => {
+                {filteredChapters.map((chapter, chIdx) => {
                   const isOpen = openChapterIds.has(chapter.id);
                   const tds = chapter.tds || [];
                   const fiches = chapter.fiches || [];
@@ -3335,23 +3535,45 @@ export function CoursesWidget({
                   const activeTab: ChapterTabId = chapterTabs[chapter.id] || "all";
                   const videoViewMode = chapterVideoView[chapter.id] || "grid";
                   const concoursViewMode = chapterConcoursView[chapter.id] || "grid";
+                  const isChapterDragging = draggedChapterId === chapter.id;
+                  const isChapterDragOver = dragOverChapterId === chapter.id && draggedChapterId !== chapter.id;
+                  const displayOrderNum = String(chIdx + 1).padStart(2, "0");
 
                   return (
                     <article
                       key={chapter.id}
+                      draggable={isTeacherView && !draggedVideo}
+                      onDragStart={(e) => {
+                        if (!draggedVideo) {
+                          handleChapterDragStart(chapter.id, e);
+                        }
+                      }}
                       onDragOver={(e) => {
-                        if (draggedVideo && draggedVideo.chapterId !== chapter.id) {
+                        if (draggedChapterId) {
+                          handleChapterDragOver(chapter.id, e);
+                        } else if (draggedVideo && draggedVideo.chapterId !== chapter.id) {
                           handleDragOver(chapter.id, undefined, false, e, true);
                         }
                       }}
+                      onDragEnd={() => {
+                        if (draggedChapterId) {
+                          handleChapterDragEnd();
+                        }
+                      }}
                       onDrop={(e) => {
-                        if (draggedVideo && draggedVideo.chapterId !== chapter.id) {
+                        if (draggedChapterId) {
+                          handleChapterDrop(chapter.id, e);
+                        } else if (draggedVideo && draggedVideo.chapterId !== chapter.id) {
                           e.preventDefault();
                           handleDropOnChapter(chapter, draggedVideo.isConcours);
                         }
                       }}
                       className={`relative bg-white dark:bg-[#0E1525] rounded-2xl border transition-all duration-200 overflow-hidden ${
-                        dragOverVideo?.chapterId === chapter.id && dragOverVideo.isChapterDropZone
+                        isChapterDragging
+                          ? "opacity-45 scale-[0.99] border-[#5B21B6] ring-2 ring-[#5B21B6]/40"
+                          : isChapterDragOver
+                          ? "border-[#5B21B6] ring-4 ring-[#5B21B6]/25 shadow-xl"
+                          : dragOverVideo?.chapterId === chapter.id && dragOverVideo.isChapterDropZone
                           ? "border-emerald-500 ring-4 ring-emerald-400/35 shadow-xl"
                           : isOpen
                           ? "border-slate-300 dark:border-purple-500/45 shadow-[0_8px_28px_rgba(15,23,42,0.07)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
@@ -3365,16 +3587,28 @@ export function CoursesWidget({
                         aria-hidden="true"
                       />
 
-                      {/* En-tête accordéon accessible : <h3> enveloppant le <button aria-expanded> */}
-                      <div className="flex items-center gap-2 pr-4 sm:pr-5">
+                      {/* En-tête accordéon accessible : Poignée Drag Prof + <h3><button aria-expanded> + Actions Prof */}
+                      <div className="flex items-center gap-1.5 pr-4 sm:pr-5">
+                        {isTeacherView && (
+                          <div
+                            className="pl-3.5 pr-1 py-4 flex items-center justify-center text-slate-400 hover:text-[#5B21B6] dark:hover:text-purple-300 cursor-grab active:cursor-grabbing shrink-0 select-none"
+                            title="Glisser-déposer pour réordonner ce chapitre"
+                            aria-hidden="true"
+                          >
+                            <GripVertical className="w-4 h-4" />
+                          </div>
+                        )}
+
                         <h3 className="flex-1 min-w-0 m-0">
                           <button
                             type="button"
                             aria-expanded={isOpen}
                             onClick={() => toggleChapter(chapter.id)}
-                            className="w-full text-left flex items-center gap-3.5 sm:gap-4 pl-5 pr-2 py-4 sm:py-5 cursor-pointer hover:bg-[#F6F7FA]/70 dark:hover:bg-slate-800/30 transition-colors"
+                            className={`w-full text-left flex items-center gap-3.5 sm:gap-4 ${
+                              isTeacherView ? "pl-1.5" : "pl-5"
+                            } pr-2 py-4 sm:py-5 cursor-pointer hover:bg-[#F6F7FA]/70 dark:hover:bg-slate-800/30 transition-colors`}
                           >
-                            {/* Numéro de chapitre épuré */}
+                            {/* Numéro séquentiel de chapitre */}
                             <span
                               className={`w-10 h-10 rounded-xl flex items-center justify-center font-display font-bold text-sm shrink-0 transition-all tabular-nums ${
                                 isOpen
@@ -3382,10 +3616,10 @@ export function CoursesWidget({
                                   : "bg-[#F6F7FA] dark:bg-slate-900 text-[#162A4A] dark:text-slate-200 border border-slate-200/90 dark:border-slate-700"
                               }`}
                             >
-                              {String(chapter.num).padStart(2, "0")}
+                              {displayOrderNum}
                             </span>
 
-                            {/* Titre, description 1 ligne & chips Lucide sobres */}
+                            {/* Titre, description 1 ligne & chips académiques prestigieuses */}
                             <span className="flex-1 min-w-0 block">
                               <span className="font-display block text-[15px] sm:text-[17px] font-bold text-slate-900 dark:text-white leading-snug">
                                 {chapter.titre}
@@ -3396,33 +3630,32 @@ export function CoursesWidget({
                                 </span>
                               )}
 
-                              {/* Chips minimalistes avec icônes Lucide (zéro emoji bruyant) */}
                               <span className="flex items-center gap-1.5 mt-2 flex-wrap">
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md bg-[#EBF1F8]/90 dark:bg-blue-950/50 text-[#162A4A] dark:text-blue-200">
-                                  <BookOpen className="w-3 h-3" />
-                                  Polycopié
+                                  <FolioDocIcon className="w-3 h-3" />
+                                  Cours PDF
                                 </span>
                                 {fiches.length > 0 && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md bg-[#F8F3E6] dark:bg-amber-950/50 text-[#7D601E] dark:text-[#E3C789]">
-                                    <Bookmark className="w-3 h-3" />
-                                    {fiches.length} {fiches.length > 1 ? "fiches" : "fiche"}
+                                    <SummarySheetIcon className="w-3 h-3" />
+                                    {fiches.length} {fiches.length > 1 ? "résumés" : "résumé"}
                                   </span>
                                 )}
                                 {courseVideos.length > 0 && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md bg-[#F3EEFD] dark:bg-purple-950/50 text-[#5B21B6] dark:text-purple-200">
-                                    <PlayCircle className="w-3 h-3" />
+                                    <LecturePlayIcon className="w-3 h-3" />
                                     {courseVideos.length} {courseVideos.length > 1 ? "vidéos" : "vidéo"}
                                   </span>
                                 )}
                                 {concoursVideos.length > 0 && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md bg-[#F8F3E6] dark:bg-amber-950/50 text-[#9A7828] dark:text-amber-300">
-                                    <Trophy className="w-3 h-3" />
+                                    <LaurelAwardIcon className="w-3 h-3" />
                                     {concoursVideos.length} concours
                                   </span>
                                 )}
                                 {tds.length > 0 && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md bg-[#EAF5EF] dark:bg-emerald-950/50 text-[#1E6B47] dark:text-emerald-300">
-                                    <PenTool className="w-3 h-3" />
+                                    <QuillSheetIcon className="w-3 h-3" />
                                     {tds.length} TD
                                   </span>
                                 )}
@@ -3449,24 +3682,47 @@ export function CoursesWidget({
                           </button>
                         </h3>
 
-                        {/* Bouton suppression chapitre (en dehors du <button> accordéon) */}
+                        {/* Contrôles enseignant : Monter / Descendre + Suppression (hors <button> accordéon) */}
                         {isTeacherView && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (confirm(`Supprimer définitivement le chapitre "${chapter.titre}" ?`)) {
-                                removeChapter(chapter.moduleId, chapter.id);
-                              }
-                            }}
-                            className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer shrink-0"
-                            title="Supprimer ce chapitre entier"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              disabled={chIdx === 0}
+                              onClick={() => handleMoveChapter(chapter.id, "up")}
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-[#162A4A] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                              title="Monter ce chapitre"
+                              aria-label={`Monter le chapitre ${chapter.titre}`}
+                            >
+                              <ChevronUp className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={chIdx === filteredChapters.length - 1}
+                              onClick={() => handleMoveChapter(chapter.id, "down")}
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-[#162A4A] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                              title="Descendre ce chapitre"
+                              aria-label={`Descendre le chapitre ${chapter.titre}`}
+                            >
+                              <ChevronDown className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (confirm(`Supprimer définitivement le chapitre "${chapter.titre}" ?`)) {
+                                  removeChapter(chapter.moduleId, chapter.id);
+                                }
+                              }}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
+                              title="Supprimer ce chapitre entier"
+                              aria-label={`Supprimer le chapitre ${chapter.titre}`}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         )}
                       </div>
 
-                      {/* Zone de dépôt Drag & Drop inter-chapitres */}
+                      {/* Zone de dépôt Drag & Drop inter-chapitres (vidéos) */}
                       {draggedVideo && draggedVideo.chapterId !== chapter.id && (
                         <div
                           onDragOver={(e) => handleDragOver(chapter.id, undefined, false, e, true)}
@@ -3488,13 +3744,24 @@ export function CoursesWidget({
                         </div>
                       )}
 
-                      {/* Contenu déplié : Onglets internes + Polycopié & Fiches + Vidéos + Concours + TD */}
+                      {/* Contenu déplié : Onglets internes + Cours (gauche) & Résumé (droite) prévisualisés + Vidéos + Concours + TD */}
                       {isOpen && (() => {
                         const chapterPdf = getChapterOfficialPdf(chapter);
                         const isVideosExpanded = expandedVideoChapters.has(chapter.id);
                         const displayedCourseVideos = isVideosExpanded ? courseVideos : courseVideos.slice(0, 8);
                         const isConcoursExpanded = expandedConcoursChapters.has(chapter.id);
                         const displayedConcoursVideos = isConcoursExpanded ? concoursVideos : concoursVideos.slice(0, 8);
+
+                        // Bundle multi-documents (Polycopié + Fiches résumé) pour basculer dans le lecteur <dialog>
+                        const coursAndFichesDocs: PdfDocOption[] = [
+                          ...(chapterPdf.url ? [{ label: "Polycopié de Cours", url: chapterPdf.url }] : []),
+                          ...fiches
+                            .filter((f) => Boolean(f.url && f.url.trim()))
+                            .map((f, idx) => ({
+                              label: f.titre || `Résumé ${idx + 1}`,
+                              url: f.url,
+                            })),
+                        ];
 
                         const showFiches = activeTab === "all" || activeTab === "fiches";
                         const showVideos = activeTab === "all" || activeTab === "videos";
@@ -3503,11 +3770,11 @@ export function CoursesWidget({
 
                         return (
                           <div className="ps-ch-body border-t border-slate-200/80 dark:border-slate-800/90 bg-[#F6F7FA]/85 dark:bg-[#0A101E]">
-                            {/* Onglets rapides internes de chapitre (une seule ligne, indicateur souligné WCAG) */}
+                            {/* Onglets rapides internes de chapitre */}
                             <div
                               role="tablist"
                               aria-label={`Sections du chapitre ${chapter.titre}`}
-                              className="ps-ch-tabs px-4 sm:px-6 bg-white/80 dark:bg-[#0E1525]/90"
+                              className="ps-ch-tabs px-4 sm:px-6 bg-white/85 dark:bg-[#0E1525]/90"
                             >
                               <button
                                 type="button"
@@ -3529,8 +3796,8 @@ export function CoursesWidget({
                                 }
                                 className="ps-ch-tab"
                               >
-                                <BookOpen className="w-3.5 h-3.5" />
-                                <span>Cours &amp; Fiches</span>
+                                <FolioDocIcon className="w-3.5 h-3.5" />
+                                <span>Cours &amp; Résumés</span>
                                 <span className="text-[10.5px] opacity-70 tabular-nums">
                                   ({1 + fiches.length})
                                 </span>
@@ -3544,7 +3811,7 @@ export function CoursesWidget({
                                 }
                                 className="ps-ch-tab"
                               >
-                                <PlayCircle className="w-3.5 h-3.5" />
+                                <LecturePlayIcon className="w-3.5 h-3.5" />
                                 <span>Vidéos</span>
                                 <span className="text-[10.5px] opacity-70 tabular-nums">
                                   ({courseVideos.length})
@@ -3560,7 +3827,7 @@ export function CoursesWidget({
                                   }
                                   className="ps-ch-tab"
                                 >
-                                  <Trophy className="w-3.5 h-3.5" />
+                                  <LaurelAwardIcon className="w-3.5 h-3.5" />
                                   <span>Concours</span>
                                   <span className="text-[10.5px] opacity-70 tabular-nums">
                                     ({concoursVideos.length})
@@ -3576,7 +3843,7 @@ export function CoursesWidget({
                                 }
                                 className="ps-ch-tab"
                               >
-                                <PenTool className="w-3.5 h-3.5" />
+                                <QuillSheetIcon className="w-3.5 h-3.5" />
                                 <span>TD &amp; DL</span>
                                 <span className="text-[10.5px] opacity-70 tabular-nums">
                                   ({tds.length})
@@ -3585,70 +3852,103 @@ export function CoursesWidget({
                             </div>
 
                             <div className="p-4 sm:p-6 space-y-6">
-                              {/* ── SECTION 1 : POLYCOPIÉ OFFICIEL + ÉTAGÈRE COMPACTE FICHES ── */}
+                              {/* ── SECTION 1 : COURS PRÉVISUALISÉ À GAUCHE & RÉSUMÉ PRÉVISUALISÉ À DROITE ── */}
                               {showFiches && (
-                                <div className="space-y-3.5">
-                                  <ChapterOfficialPdfBanner
-                                    pdf={chapterPdf}
-                                    chapterTitre={chapter.titre}
-                                    selectedFiliere={selectedFiliere}
-                                    onOpenPdf={onOpenPdf}
-                                  />
+                                <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
+                                  {/* COLONNE GAUCHE : POLYCOPIÉ DE COURS (APERÇU A4 RÉEL) */}
+                                  <div className="w-full lg:w-[295px] xl:w-[310px] shrink-0 flex flex-col gap-3.5">
+                                    <div className="min-h-[34px] flex items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        <FolioDocIcon className="w-4 h-4 text-[#162A4A] dark:text-blue-300 shrink-0" />
+                                        <span className="font-display text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 truncate">
+                                          Cours · Polycopié
+                                        </span>
+                                      </div>
+                                      <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#EBF1F8] dark:bg-blue-950/60 text-[#162A4A] dark:text-blue-200 border border-[#162A4A]/15 dark:border-blue-500/30 shrink-0">
+                                        {selectedFiliere === "ALL" ? "CPGE" : selectedFiliere}
+                                      </span>
+                                    </div>
 
-                                  {(fiches.length > 0 || isTeacherView) && (
-                                    <div className="space-y-2.5">
-                                      <div className="flex items-center justify-between gap-2">
-                                        <div className="flex items-center gap-2">
-                                          <Bookmark className="w-3.5 h-3.5 text-[#9A7828] dark:text-[#D4B26A]" />
-                                          <span className="font-display text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                                            Fiches de synthèse
-                                          </span>
-                                          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-                                            ({fiches.length})
-                                          </span>
-                                        </div>
+                                    <div className="w-full sm:w-[295px] xl:w-[310px]">
+                                      <ChapterDocumentPreviewCard
+                                        variant="cours"
+                                        titre={chapterPdf.titre}
+                                        sous={chapterPdf.sous}
+                                        url={chapterPdf.url}
+                                        chapTitre={chapter.titre}
+                                        badgeText="Polycopié Officiel"
+                                        footnote={`Pr. H. Eddams · ${selectedFiliere === "ALL" ? "Toutes filières" : `Filière ${selectedFiliere}`}`}
+                                        onOpen={() => {
+                                          if (coursAndFichesDocs.length > 1) {
+                                            onOpenPdf(chapterPdf.url, chapter.titre, coursAndFichesDocs, 0);
+                                          } else {
+                                            onOpenPdf(chapterPdf.url, `${chapterPdf.titre} — ${chapter.titre}`);
+                                          }
+                                        }}
+                                      />
+                                    </div>
+                                  </div>
 
-                                        {isTeacherView && (
-                                          <button
-                                            type="button"
-                                            onClick={() => openAddFiche(chapter)}
-                                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-[#9A7828] hover:bg-[#7D601E] text-white transition-colors cursor-pointer"
-                                          >
-                                            <PlusCircle className="w-3.5 h-3.5" />
-                                            <span>Ajouter une fiche</span>
-                                          </button>
-                                        )}
+                                  {/* COLONNE DROITE : FICHES DE RÉSUMÉ & SYNTHÈSE (MÊME APERÇU A4 RÉEL) */}
+                                  <div className="flex-1 min-w-0 w-full flex flex-col gap-3.5 lg:border-l lg:border-slate-200/80 dark:lg:border-slate-800 lg:pl-8">
+                                    <div className="min-h-[34px] flex items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        <SummarySheetIcon className="w-4 h-4 text-[#9A7828] dark:text-[#D4B26A] shrink-0" />
+                                        <span className="font-display text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 truncate">
+                                          Fiches de Résumé &amp; Synthèse
+                                        </span>
+                                        <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700 tabular-nums shrink-0">
+                                          {fiches.length}
+                                        </span>
                                       </div>
 
-                                      {fiches.length > 0 ? (
-                                        <div className="ps-fiches-shelf">
-                                          {fiches.map((f, fIdx) => (
-                                            <CourseFicheCard
-                                              key={f.id || fIdx}
-                                              fiche={f}
-                                              chapTitre={chapter.titre}
-                                              onOpenPdf={onOpenPdf}
-                                              isTeacherView={isTeacherView}
-                                              onEdit={
-                                                isTeacherView
-                                                  ? () => openEditFiche(chapter, f)
-                                                  : undefined
-                                              }
-                                              onDelete={
-                                                isTeacherView
-                                                  ? () => deleteFiche(chapter.moduleId, chapter.id, f.id || f.titre)
-                                                  : undefined
-                                              }
-                                            />
-                                          ))}
-                                        </div>
-                                      ) : (
-                                        <div className="p-3.5 text-center rounded-xl bg-white/70 dark:bg-slate-900/40 border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500">
-                                          Aucune fiche de synthèse pour ce chapitre.
-                                        </div>
+                                      {isTeacherView && (
+                                        <button
+                                          type="button"
+                                          onClick={() => openAddFiche(chapter)}
+                                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-[#9A7828] hover:bg-[#7D601E] text-white transition-colors cursor-pointer shrink-0"
+                                        >
+                                          <PlusCircle className="w-3.5 h-3.5" />
+                                          <span>Ajouter une fiche</span>
+                                        </button>
                                       )}
                                     </div>
-                                  )}
+
+                                    {fiches.length > 0 ? (
+                                      <div className="flex flex-wrap gap-5 items-stretch">
+                                        {fiches.map((f, fIdx) => {
+                                          const docIdx = coursAndFichesDocs.findIndex((d) => d.url === f.url);
+                                          return (
+                                            <div key={f.id || fIdx} className="w-full sm:w-[295px] xl:w-[310px]">
+                                              <CourseFicheCard
+                                                fiche={f}
+                                                chapTitre={chapter.titre}
+                                                onOpenPdf={onOpenPdf}
+                                                docBundle={coursAndFichesDocs}
+                                                docIndex={docIdx >= 0 ? docIdx : undefined}
+                                                isTeacherView={isTeacherView}
+                                                onEdit={
+                                                  isTeacherView
+                                                    ? () => openEditFiche(chapter, f)
+                                                    : undefined
+                                                }
+                                                onDelete={
+                                                  isTeacherView
+                                                    ? () => deleteFiche(chapter.moduleId, chapter.id, f.id || f.titre)
+                                                    : undefined
+                                                }
+                                              />
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    ) : (
+                                      <div className="flex-1 min-h-[180px] flex flex-col items-center justify-center p-6 text-center rounded-2xl bg-white/75 dark:bg-slate-900/40 border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 gap-2">
+                                        <SummarySheetIcon className="w-6 h-6 text-slate-400" />
+                                        <span>Aucune fiche de résumé ajoutée pour ce chapitre.</span>
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
                               )}
 
@@ -3657,7 +3957,7 @@ export function CoursesWidget({
                                 <div className="space-y-3">
                                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
                                     <div className="flex items-center gap-2 flex-wrap">
-                                      <PlayCircle className="w-4 h-4 text-[#5B21B6] dark:text-purple-400" />
+                                      <LecturePlayIcon className="w-4 h-4 text-[#5B21B6] dark:text-purple-400" />
                                       <span className="font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                                         Séances de cours &amp; Replays
                                       </span>
@@ -3819,7 +4119,7 @@ export function CoursesWidget({
                                 <div className="space-y-3">
                                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
                                     <div className="flex items-center gap-2 flex-wrap">
-                                      <Trophy className="w-4 h-4 text-[#9A7828] dark:text-[#D4B26A]" />
+                                      <LaurelAwardIcon className="w-4 h-4 text-[#9A7828] dark:text-[#D4B26A]" />
                                       <span className="font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                                         Extraits de concours &amp; Problèmes types
                                       </span>
@@ -3958,7 +4258,7 @@ export function CoursesWidget({
                                 <div className="space-y-3">
                                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
                                     <div className="flex items-center gap-2">
-                                      <PenTool className="w-4 h-4 text-[#1E6B47] dark:text-emerald-400" />
+                                      <QuillSheetIcon className="w-4 h-4 text-[#1E6B47] dark:text-emerald-400" />
                                       <span className="font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                                         TD &amp; Devoirs Libres (DL)
                                       </span>
@@ -4031,7 +4331,7 @@ export function CoursesWidget({
                   </div>
                 )}
               </div>
-            </>
+            </div>
           )}
         </div>
       )}

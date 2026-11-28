@@ -37,6 +37,9 @@ import {
   addChapterToModule,
   updateChapter,
   deleteChapter,
+  getChapterOrderByLevel,
+  reorderChaptersForLevel,
+  ChapterOrderByLevel,
   syncCoursesFromSupabase,
   pushLocalCoursesToSupabase,
   getCloudSyncState,
@@ -56,8 +59,10 @@ export interface SyncWithCloudResult {
 
 interface CoursesContextType {
   courses: ModuleCoursBlock[];
+  chapterOrderByLevel: ChapterOrderByLevel;
   cloudSync: CloudSyncSnapshot;
   refreshCourses: () => void;
+  reorderChapters: (niveau: "sup" | "spe", orderedChapterIds: string[]) => boolean;
   syncWithCloud: (options?: { pushLocal?: boolean }) => Promise<SyncWithCloudResult>;
   createSession: (
     moduleId: string,
@@ -185,6 +190,7 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
 
   // Initialisation identique SSR/Client (zéro erreur d'hydratation React), puis synchronisation Cloud immédiate dans useEffect
   const [courses, setCourses] = useState<ModuleCoursBlock[]>(PC_COURSES_DATA);
+  const [chapterOrderByLevel, setChapterOrderByLevel] = useState<ChapterOrderByLevel>({});
   const [cloudSync, setCloudSync] = useState<CloudSyncSnapshot>(() => getCloudSyncState());
 
   const lastPullTsRef = useRef<number>(0);
@@ -192,6 +198,7 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
 
   const refreshCourses = useCallback(() => {
     setCourses(getCoursesDB());
+    setChapterOrderByLevel(getChapterOrderByLevel());
   }, []);
 
   // Abonnement à l'état observable de synchronisation Cloud
@@ -223,6 +230,7 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
         if (data && data.length > 0) {
           setCourses(data);
         }
+        setChapterOrderByLevel(getChapterOrderByLevel());
         return pushRes;
       } finally {
         syncInFlightRef.current = false;
@@ -505,12 +513,20 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
     return res;
   };
 
+  const reorderChapters = (niveau: "sup" | "spe", orderedChapterIds: string[]) => {
+    const res = reorderChaptersForLevel(niveau, orderedChapterIds);
+    if (res) refreshCourses();
+    return res;
+  };
+
   return (
     <CoursesContext.Provider
       value={{
         courses,
+        chapterOrderByLevel,
         cloudSync,
         refreshCourses,
+        reorderChapters,
         syncWithCloud,
         createSession,
         updateSession,

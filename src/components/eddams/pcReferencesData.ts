@@ -105,7 +105,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "eddams",
     badge: "Mémento Fondamental",
     description: "Synthèse transversale des lois, formules et théorèmes fondamentaux indispensables pour l'ensemble du programme de Physique CPGE MP/PC.",
-    lien: "https://drive.google.com/file/d/1iM7YxwyBKkIDLv1SBYmfJHc7QgSNHxjf/preview",
+    lien: "https://drive.google.com/file/d/1gTE1aj2ffdwHrro3-QIGcYLLnpmMlfUj/preview",
   },
   {
     id: "ref-eddams-cnc-book",
@@ -114,7 +114,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "eddams",
     badge: "Indispensable CNC",
     description: "Le livre de référence pour réussir les épreuves de Physique-Chimie au Concours National Commun (CNC) : rappels de cours, astuces et annales ciblées.",
-    lien: "https://drive.google.com/file/d/1MTTxkiilaYG05WVf-bLHdyVcbjD7ThLr/preview",
+    lien: "https://drive.google.com/file/d/1HT5hkDoow4L7zHDlvZRkmTaA2kyKBmnN/preview",
   },
   {
     id: "ref-annales-cnc-decennal",
@@ -123,7 +123,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "annales-concours",
     badge: "Annales CNC MP",
     description: "Recueil d'annales officielles corrigées du Concours National Commun par Pr. Lahcen Ait Benali.",
-    lien: "https://drive.google.com/file/d/1Ti5J4RMGunMWpj3ghJPpEjW8qabDFcrU/preview",
+    lien: "https://drive.google.com/file/d/16dTcwLhjLAUJHOqaPo7ICR0uCYKtfwVu/preview",
   },
   {
     id: "ref-eddams-methodo",
@@ -132,7 +132,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "eddams",
     badge: "Méthode Rédaction",
     description: "Règles d'or de rédaction d'une copie d'excellence : homogénéité dimensionnelle, schémas normalisés, justifications physiques et gestion du temps.",
-    lien: "https://drive.google.com/file/d/15BqxITz4p0sHyz1gaZEpTlAKm_r5vlMp/preview",
+    lien: "https://drive.google.com/file/d/1CevqZlFgLTORwf9U-OaCjldto2fausgj/preview",
   },
   {
     id: "ref-annales-sup-granier",
@@ -141,7 +141,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "annales-concours",
     badge: "Entraînement Sup",
     description: "Problèmes de concours corrigés pour la 1ère année de CPGE scientifique par Olivier Granier.",
-    lien: "https://drive.google.com/file/d/1QdaTgO4r_X8TJ7xwB_iMv-qZ-GIrv4Yc/preview",
+    lien: "https://drive.google.com/file/d/1Vm2Dz_7PrRnP3tJYR0wiqtrVwLqgHTzI/preview",
   },
   {
     id: "ref-annales-pochet",
@@ -150,7 +150,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "annales-concours",
     badge: "Élite X-ENS",
     description: "Annales officielles décortiquées et commentées pour les concours École Polytechnique et ENS.",
-    lien: "https://drive.google.com/file/d/1edQiseNvBnqzyekKAx7vhJFwXmgqrF8B/preview",
+    lien: "https://drive.google.com/file/d/1wa26EtmaSDkGLDVkAhWLyNge_t74eYaC/preview",
   },
   {
     id: "ref-annales-oral-x-pc",
@@ -159,7 +159,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "annales-concours",
     badge: "Oral X PC",
     description: "Planches d'interrogation orale officielles de l'École Polytechnique résolues pas à pas.",
-    lien: "https://drive.google.com/file/d/1FbZ-Xi5T-DAmshXK6tUoRw0_OmZIXNQQ/preview",
+    lien: "https://drive.google.com/file/d/1MPusnV2s96KNoV11vlyhqodCPR-qE99o/preview",
   },
   {
     id: "ref-annales-oral-x-mp",
@@ -168,7 +168,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "annales-concours",
     badge: "Oral X MP",
     description: "Planches d'interrogation orale officielles de l'École Polytechnique filière MP.",
-    lien: "https://drive.google.com/file/d/1rVuH5aDnoC7u8WMo5I4RhGj59-6rNawU/preview",
+    lien: "https://drive.google.com/file/d/1Pq2n1fZztVQmGp2PrvkHrgN1AkS_PijW/preview",
   },
   {
     id: "ref-teu-psi-phy",
@@ -177,7 +177,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "tout-en-un",
     badge: "Dunod PSI",
     description: "Cours complet, fiches de synth\u00e8se et nombreux exercices et probl\u00e8mes r\u00e9solus pour la fili\u00e8re PSI.",
-    lien: "https://drive.google.com/file/d/1NPZxjL3QCNWkQtUfyeoOVhfB7nXqk4Sx/preview",
+    lien: "https://drive.google.com/file/d/1lSHvIGbh-hmoWddMAlCrfM0di_4pVKRp/preview",
   },
   {
     id: "ref-teu-pcsi-phy",
@@ -186,7 +186,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "tout-en-un",
     badge: "Dunod PCSI",
     description: "L'ouvrage de r\u00e9f\u00e9rence complet pour la premi\u00e8re ann\u00e9e PCSI : cours approfondi et exercices corrig\u00e9s.",
-    lien: "https://drive.google.com/file/d/1ApUyDFhLg_6cZIzHBZQYtUB2WBPv633C/preview",
+    lien: "https://drive.google.com/file/d/1yDBg6GNbBwGC6zgu0hsW92Ve56O6TMrB/preview",
   },
   {
     id: "ref-teu-mpsi-ptsi-phy",
@@ -195,7 +195,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "tout-en-un",
     badge: "Dunod MPSI/PTSI",
     description: "Manuel complet pour MPSI et PTSI : \u00e9lectrocin\u00e9tique, optique, m\u00e9canique et thermodynamique.",
-    lien: "https://drive.google.com/file/d/1ByCDv427kWInuUSpoJXQK6JC8PY_PPLL/preview",
+    lien: "https://drive.google.com/file/d/11Ieq64SmHP2OGPKeU06vmYtLiXpEABNQ/preview",
   },
   {
     id: "ref-teu-mpsi-pcsi-ptsi-ancien",
@@ -204,7 +204,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "tout-en-un",
     badge: "Dunod 1\u00e8re ann\u00e9e",
     description: "Excellente source d'exercices d'entra\u00eenement classiques et de m\u00e9thodes d'analyse.",
-    lien: "https://drive.google.com/file/d/1c7IdbrTp8gq3QjsGHiMF1-Zmn0jnguHe/preview",
+    lien: "https://drive.google.com/file/d/1yGE8FT6l8eSn6wC2EFgcapfms4BzRsOX/preview",
   },
   {
     id: "ref-teu-mp-phy",
@@ -213,7 +213,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "tout-en-un",
     badge: "Dunod MP*",
     description: "Le livre pilier pour les \u00e9tudiants de MP/MP* : \u00e9lectromagn\u00e9tisme, thermodynamique, ondes et optique.",
-    lien: "https://drive.google.com/file/d/1ou0fVPua5rYbFt1VMi2011KmvAUOc_qQ/preview",
+    lien: "https://drive.google.com/file/d/1-dakQ99_VYmC7yGVXJoX7bLxB_5Si3WQ/preview",
   },
   {
     id: "ref-teu-pc-phy",
@@ -222,7 +222,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "tout-en-un",
     badge: "Dunod PC*",
     description: "Tout le programme de 2e ann\u00e9e PC avec une abondance de probl\u00e8mes corrig\u00e9s type concours.",
-    lien: "https://drive.google.com/file/d/1_ch5_SiW7kNbmCIG-ciPyMahAg13h4zl/preview",
+    lien: "https://drive.google.com/file/d/1O8CvK_y_PdEjKHT-BZVgsydDVNMxweLZ/preview",
   },
   {
     id: "ref-teu-phy-gen",
@@ -231,7 +231,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "tout-en-un",
     badge: "Dunod Fondamental",
     description: "Grand classique regroupant l'essentiel des th\u00e9ories et mod\u00e8les physiques de pr\u00e9pa.",
-    lien: "https://drive.google.com/file/d/10zA8d6_Qv0PvmSvGG2xIXSK9Exe2tUnR/preview",
+    lien: "https://drive.google.com/file/d/1DL5ybgzoGuaY100jYPEAB1-JrlBW4xF2/preview",
   },
   {
     id: "ref-teu-psi-chi",
@@ -240,7 +240,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "tout-en-un",
     badge: "Dunod PSI Chimie",
     description: "Solutions aqueuses, thermochimie, corrosion et mat\u00e9riaux pour la fili\u00e8re PSI.",
-    lien: "https://drive.google.com/file/d/1lrY_oPh8fzJPgCAwEvlMO5fXzLercNIY/preview",
+    lien: "https://drive.google.com/file/d/1xbHCCo_DIoynLXGFXIo6bKXc3jMvFxFR/preview",
   },
   {
     id: "ref-teu-pcsi-chi",
@@ -249,7 +249,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "tout-en-un",
     badge: "Dunod PCSI Chimie",
     description: "Architecture de la mati\u00e8re, cin\u00e9tique, cin\u00e9tique enzymatique et r\u00e9actions en solution.",
-    lien: "https://drive.google.com/file/d/1x0Qkchi0jvp4fP7xOlx9kBXO5blIcm2y/preview",
+    lien: "https://drive.google.com/file/d/1mTxY4HDHyFPi_AZQgnj_B_TSmzWfLeEC/preview",
   },
   {
     id: "ref-teu-mp-pt-chi",
@@ -258,7 +258,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "tout-en-un",
     badge: "Dunod MP/PT Chimie",
     description: "Synth\u00e8se cibl\u00e9e pour maximiser ses points en chimie aux concours MP et PT.",
-    lien: "https://drive.google.com/file/d/1SSyiH0BP0S1OYjMItQV5rmDyGpTngz8U/preview",
+    lien: "https://drive.google.com/file/d/1MIx3ZZHRE-tXNw87lWEXeJMrmobDjLQi/preview",
   },
   {
     id: "ref-teu-pc-chi",
@@ -267,7 +267,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "tout-en-un",
     badge: "Dunod PC* Chimie",
     description: "Chimie organique approfondie, diagrammes E-pH, orbitales mol\u00e9culaires et cin\u00e9tique.",
-    lien: "https://drive.google.com/file/d/12bDfgvxnQq0KvkDVEuBd5Y5J-lRQ8hPe/preview",
+    lien: "https://drive.google.com/file/d/1odqbaHTM3fyVsy-qnHYoxDUf9LgLKUU0/preview",
   },
   {
     id: "ref-teu-dunod-pcsi-2016",
@@ -276,7 +276,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "tout-en-un",
     badge: "Dunod PCSI",
     description: "\u00c9dition de r\u00e9f\u00e9rence reconnue pour la clart\u00e9 de ses r\u00e9solutions d'exercices.",
-    lien: "https://drive.google.com/file/d/1ZIqXQ9XwUj9590t40pSsZ2XwAjDgM7Ig/preview",
+    lien: "https://drive.google.com/file/d/1tSjMamRGszQs0vC0lVBxmfiqvQAyjYID/preview",
   },
   {
     id: "ref-teu-chi-pcsi-1an",
@@ -285,7 +285,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "tout-en-un",
     badge: "Dunod PCSI",
     description: "Manuel complet pour assimiler le programme de chimie de premi\u00e8re ann\u00e9e.",
-    lien: "https://drive.google.com/file/d/10WR_GEgmFYkCbiK43VJrvcsayxZQafWF/preview",
+    lien: "https://drive.google.com/file/d/1CBzz4W6B-_3C862z2SLw8KnKcLJewrbB/preview",
   },
   {
     id: "ref-perez-meca",
@@ -294,7 +294,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "perez",
     badge: "P\u00e9rez Masson/Dunod",
     description: "Le chef-d'\u0153uvre de Jos\u00e9-Philippe P\u00e9rez : cin\u00e9matique, dynamique, r\u00e9f\u00e9rentiels non inertiels, solides.",
-    lien: "https://drive.google.com/file/d/1qJ32NgjtkPI9Os-xM8ad7t2J1nfrkxEu/preview",
+    lien: "https://drive.google.com/file/d/1ORC5XnhaXOJVnd0nd9-lcaKJi2zTKX8t/preview",
   },
   {
     id: "ref-perez-relativite",
@@ -303,7 +303,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "perez",
     badge: "P\u00e9rez Masson/Dunod",
     description: "Relativit\u00e9 restreinte expliqu\u00e9e avec rigueur et clart\u00e9 g\u00e9om\u00e9trique.",
-    lien: "https://drive.google.com/file/d/107g4JFc0hBA9_8_kF8x_l8OhjZSTRrQG/preview",
+    lien: "https://drive.google.com/file/d/1uu26zklbrBCyKa0hd-pD71rGa0ebhqUJ/preview",
   },
   {
     id: "ref-perez-quantique",
@@ -312,7 +312,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "perez",
     badge: "P\u00e9rez Masson/Dunod",
     description: "M\u00e9canique quantique ondulatoire, fonction d'onde, \u00e9quation de Schr\u00f6dinger et puits de potentiel.",
-    lien: "https://drive.google.com/file/d/1jaAbEfUwIRm2qnDzH8X02PcTlwPnQHoA/preview",
+    lien: "https://drive.google.com/file/d/1h_x4XPiC3O6lV9bI0UIAykKgQN1efN3w/preview",
   },
   {
     id: "ref-perez-thermo",
@@ -321,7 +321,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "perez",
     badge: "P\u00e9rez Masson/Dunod",
     description: "Trait\u00e9 de thermodynamique macroscopique et statistique, transitions de phase et potentiels chimiques.",
-    lien: "https://drive.google.com/file/d/1e_1ParKSeBWbexYWDPT1Bf3HGWTmSLsv/preview",
+    lien: "https://drive.google.com/file/d/1jz7Mtm6ejogBbNN-M5mR3RqVlnEUZAoE/preview",
   },
   {
     id: "ref-perez-optique",
@@ -330,7 +330,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "perez",
     badge: "P\u00e9rez Masson/Dunod",
     description: "Optique g\u00e9om\u00e9trique et ondulatoire, stigmatisme, interf\u00e9rences, diffraction et coh\u00e9rence temporelle.",
-    lien: "https://drive.google.com/file/d/1JigxFpcsqfIkzYd6F14_eIU8a4oZNDI9/preview",
+    lien: "https://drive.google.com/file/d/1bsvD-nDcMFE414rQjwSP2nhVnQj3gUbQ/preview",
   },
   {
     id: "ref-perez-em",
@@ -339,7 +339,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "perez",
     badge: "P\u00e9rez Masson/Dunod",
     description: "\u00c9quations de Maxwell, potentiels, dip\u00f4les et propagation dans la mati\u00e8re.",
-    lien: "https://drive.google.com/file/d/1Rnw9HzZ-23XxExlw1VwNGDNkKbVakA2e/preview",
+    lien: "https://drive.google.com/file/d/1JOy26i7EA3Fa1-H1uT5CN3EAsrAz2Lcf/preview",
   },
   {
     id: "ref-perez-elec",
@@ -348,7 +348,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "perez",
     badge: "P\u00e9rez Masson/Dunod",
     description: "Circuits \u00e9lectriques, quadrip\u00f4les, filtres actifs et passifs, diodes et transistors.",
-    lien: "https://drive.google.com/file/d/1nTaM69iLWXTwYCImaBQu7z2NDFj1ajAI/preview",
+    lien: "https://drive.google.com/file/d/1KptUbBJehGBkW3BdRyc9QvL1Xdh754Ad/preview",
   },
   {
     id: "ref-precis-chi-mp",
@@ -357,7 +357,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "precis",
     badge: "Pr\u00e9cis Br\u00e9al",
     description: "Cours synth\u00e9tique et m\u00e9thodes pour r\u00e9ussir l'\u00e9preuve de chimie aux concours.",
-    lien: "https://drive.google.com/file/d/17mjMSXFXH40EuwnyO9_X9ZHBF7Wycyl4/preview",
+    lien: "https://drive.google.com/file/d/1mfMDlG5mM7FJkd3yWfpadvf0nTZA8gW4/preview",
   },
   {
     id: "ref-precis-chi-mpsi",
@@ -366,7 +366,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "precis",
     badge: "Pr\u00e9cis Br\u00e9al",
     description: "Le cours complet de chimie de Sup MPSI avec tous les exercices r\u00e9solus.",
-    lien: "https://drive.google.com/file/d/1s1FYdFSM2vTlcivgTVT4VF-AU9301drL/preview",
+    lien: "https://drive.google.com/file/d/139qCJGGNLPNgoeemLFPX12tH74wcakRf/preview",
   },
   {
     id: "ref-precis-elec-mp",
@@ -375,7 +375,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "precis",
     badge: "Pr\u00e9cis Br\u00e9al",
     description: "Filtrage lin\u00e9aire, stabilit\u00e9, r\u00e9troaction et oscillateurs pour la fili\u00e8re MP.",
-    lien: "https://drive.google.com/file/d/1C30uuzJd123NliaqdJ4ShYO9g59wVXs7/preview",
+    lien: "https://drive.google.com/file/d/1ahgDhnXMff6y49ZOVZ0G33tQ32sx7XqA/preview",
   },
   {
     id: "ref-precis-elec-psi",
@@ -384,7 +384,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "precis",
     badge: "Pr\u00e9cis Br\u00e9al",
     description: "\u00c9lectronique analogique et num\u00e9rique avanc\u00e9e pour la fili\u00e8re PSI.",
-    lien: "https://drive.google.com/file/d/17JWxyL9l8fiAZO_xwwTxoezIdPYgnmnx/preview",
+    lien: "https://drive.google.com/file/d/14ekaBFmaM9HQdO-JzhZE_MsY9dkdhfgh/preview",
   },
   {
     id: "ref-precis-ondes-pc-psi",
@@ -393,7 +393,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "precis",
     badge: "Pr\u00e9cis Br\u00e9al",
     description: "Ondes m\u00e9caniques, acoustiques, r\u00e9flexion et interf\u00e9rences pour PC/PSI.",
-    lien: "https://drive.google.com/file/d/1CXzV-LX8RfbWq-vvKzAh07Q21Vje1xsw/preview",
+    lien: "https://drive.google.com/file/d/1Tos_8sb_Zp5JxnP1jzHAgl7kAieC7FN7/preview",
   },
   {
     id: "ref-precis-meca-mp-pc",
@@ -402,7 +402,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "precis",
     badge: "Pr\u00e9cis Br\u00e9al",
     description: "M\u00e9canique du solide, dynamique des syst\u00e8mes et liaisons avec m\u00e9thodes de concours.",
-    lien: "https://drive.google.com/file/d/1QbBInIZqulCrD_9Zg12pRopAEkxp6Zt7/preview",
+    lien: "https://drive.google.com/file/d/1-SFJMy44D7C0-MWnIJuDNUM20VblrhS8/preview",
   },
   {
     id: "ref-precis-thermo-ptsi",
@@ -411,7 +411,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "precis",
     badge: "Pr\u00e9cis Br\u00e9al",
     description: "Premier et second principes, gaz parfaits et r\u00e9els, machines thermiques.",
-    lien: "https://drive.google.com/file/d/10Sf4Q6mPGfgpDsWwidEuY7G6Ogxwmull/preview",
+    lien: "https://drive.google.com/file/d/17i3lXgf91DdhGg39S81Qb7Y6Is4H6Eoc/preview",
   },
   {
     id: "ref-precis-em-mpsi",
@@ -420,7 +420,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "precis",
     badge: "Pr\u00e9cis Br\u00e9al",
     description: "\u00c9lectrostatique et magn\u00e9tostatique : th\u00e9or\u00e8mes de Gauss et d'Amp\u00e8re expliqu\u00e9s pas \u00e0 pas.",
-    lien: "https://drive.google.com/file/d/1OL8B5MaloffU46Xb0DLYwiXg8ZoR2lFx/preview",
+    lien: "https://drive.google.com/file/d/1HxXaN1BRGlMrozx3sefPvzLzctiXhO1y/preview",
   },
   {
     id: "ref-precis-em-mp",
@@ -429,7 +429,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "precis",
     badge: "Pr\u00e9cis Br\u00e9al",
     description: "\u00c9quations de Maxwell, induction, bilans d'\u00e9nergie et rayonnement en MP.",
-    lien: "https://drive.google.com/file/d/1flUb1NBlVzFjmMgk2B9Mgfdxi2yZgsfN/preview",
+    lien: "https://drive.google.com/file/d/1jXG5WxUqLsjO2mujBVqWijyw6-ZuvLww/preview",
   },
   {
     id: "ref-precis-em-pc-psi",
@@ -438,7 +438,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "precis",
     badge: "Pr\u00e9cis Br\u00e9al",
     description: "Milieux conducteurs, ondes guid\u00e9es et induction pour fili\u00e8res PC et PSI.",
-    lien: "https://drive.google.com/file/d/103VCkwdb5nRm52YJO-6ANlIVHrHhbEQ-/preview",
+    lien: "https://drive.google.com/file/d/1yh9MgzKbAKiE-qNiFVyRmAcUjkbc9pV_/preview",
   },
   {
     id: "ref-precis-electrotech-psi",
@@ -447,7 +447,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "precis",
     badge: "Pr\u00e9cis Br\u00e9al",
     description: "Transformateurs monophas\u00e9s et triphas\u00e9s, machines synchrones et asynchrones.",
-    lien: "https://drive.google.com/file/d/1fvTnlniTRGKH6zytzYsXfGAbmSy6ezED/preview",
+    lien: "https://drive.google.com/file/d/1vjaYbgUtuj1RRu5YRCV4FckWedHKmfyQ/preview",
   },
   {
     id: "ref-hprepa-chi-2-mp-pt",
@@ -456,7 +456,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "h-prepa",
     badge: "H-Pr\u00e9pa Hachette",
     description: "Cours magistral et m\u00e9thodes de r\u00e9solution pour la chimie en MP et PT.",
-    lien: "https://drive.google.com/file/d/161JxLCVZbqJG3_a9n_4fWiJlPKj7trct/preview",
+    lien: "https://drive.google.com/file/d/1NU6h-jUhnfplDsD4jouDTYewRDe6_PIZ/preview",
   },
   {
     id: "ref-hprepa-chi-exo-1-mpsi-ptsi",
@@ -465,7 +465,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "h-prepa",
     badge: "H-Pr\u00e9pa Exercices",
     description: "Banque compl\u00e8te d'exercices d'application directe et de probl\u00e8mes pos\u00e9s aux concours.",
-    lien: "https://drive.google.com/file/d/1n4_BESYFJePOmiZ78gqrBu-XyKxmdMoI/preview",
+    lien: "https://drive.google.com/file/d/1rowtliviq6JhA10s2lQclGrQRwqoui3I/preview",
   },
   {
     id: "ref-hprepa-chi-teu-pcsi",
@@ -474,7 +474,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "h-prepa",
     badge: "H-Pr\u00e9pa PCSI",
     description: "L'ouvrage tout-en-un de r\u00e9f\u00e9rence H-Pr\u00e9pa pour ma\u00eetriser la chimie en PCSI.",
-    lien: "https://drive.google.com/file/d/1xoioKzsPdAjaDWu7syIwGwAkcx0BQCK5/preview",
+    lien: "https://drive.google.com/file/d/12mFulfk7oAfKM9S3urP5kYRGIOqabR0y/preview",
   },
   {
     id: "ref-hprepa-chi-exo-2-mp-pt",
@@ -483,7 +483,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "h-prepa",
     badge: "H-Pr\u00e9pa Exercices",
     description: "Probl\u00e8mes de concours r\u00e9solus et comment\u00e9s pour consolider ses acquis en Sp\u00e9.",
-    lien: "https://drive.google.com/file/d/1y6gwOTKykakWyCMOAx90iy6tQo6kWpMT/preview",
+    lien: "https://drive.google.com/file/d/1hvS8MzIp-v8baWEr3wvffMCihtXOY8HE/preview",
   },
   {
     id: "ref-hprepa-meca-fluides",
@@ -492,7 +492,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "h-prepa",
     badge: "H-Pr\u00e9pa Fluides",
     description: "\u00c9coulements parfaits et visqueux, bilans de quantit\u00e9 de mouvement et d'\u00e9nergie.",
-    lien: "https://drive.google.com/file/d/1dF2V2QelJ7327h9iu1y13PWnRi3IoMgD/preview",
+    lien: "https://drive.google.com/file/d/192WXpdk9HPhgmFA_cCNAjtPEiXeQCW89/preview",
   },
   {
     id: "ref-hprepa-thermo-1",
@@ -501,7 +501,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "h-prepa",
     badge: "H-Pr\u00e9pa Sup",
     description: "Statistique des fluides, premier et second principes avec applications industrielles.",
-    lien: "https://drive.google.com/file/d/1hlN0l-F19oj03om3uIhjClFgMa0oRv9d/preview",
+    lien: "https://drive.google.com/file/d/14ZFYU1yfF1egYt_QlHfYBnv_Gg8lFonH/preview",
   },
   {
     id: "ref-hprepa-thermo-2",
@@ -510,7 +510,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "h-prepa",
     badge: "H-Pr\u00e9pa Sp\u00e9",
     description: "Diffusion thermique, thermodynamique des syst\u00e8mes ouverts et rayonnements.",
-    lien: "https://drive.google.com/file/d/19SWqgJXVkzNbUivSnFUKGBRQAb7hlNAg/preview",
+    lien: "https://drive.google.com/file/d/1LC-kwIRRb0Ar--kYhhmShpHR3meUg174/preview",
   },
   {
     id: "ref-hprepa-em-1",
@@ -519,7 +519,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "h-prepa",
     badge: "H-Pr\u00e9pa Sup",
     description: "\u00c9lectrostatique, champ et potentiel, dip\u00f4les et magn\u00e9tostatique.",
-    lien: "https://drive.google.com/file/d/1iQ1BTbWnom1j9lqht7pvhyTpvu3IdgKK/preview",
+    lien: "https://drive.google.com/file/d/1RZlbz0CUQ_D-0yFSBrwv9sc5Jo-btc0h/preview",
   },
   {
     id: "ref-hprepa-em-2",
@@ -528,7 +528,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "h-prepa",
     badge: "H-Pr\u00e9pa Sp\u00e9",
     description: "\u00c9quations de Maxwell, \u00e9nergie de Poynting, ondes \u00e9lectromagn\u00e9tiques dans le vide.",
-    lien: "https://drive.google.com/file/d/1jQX5PknT6BHkwcWfVEFsp3Wmelswlmys/preview",
+    lien: "https://drive.google.com/file/d/1osn2d3h2j2VnwzxXvaS3zQInh_Ri3bGW/preview",
   },
   {
     id: "ref-hprepa-elec-2-psi",
@@ -537,7 +537,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "h-prepa",
     badge: "H-Pr\u00e9pa PSI",
     description: "Stabilit\u00e9, filtres actifs, modulation/d\u00e9modulation et convertisseurs statiques.",
-    lien: "https://drive.google.com/file/d/11llNxTMmSSravfWul5P1_Qm2Yf3JmBq8/preview",
+    lien: "https://drive.google.com/file/d/1hl7drlqVDHb27OAUWBupWzC4QDIMMgXO/preview",
   },
   {
     id: "ref-hprepa-elec-1",
@@ -546,7 +546,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "h-prepa",
     badge: "H-Pr\u00e9pa Sup",
     description: "ARQS, r\u00e9gimes transitoires, oscillateurs harmoniques amortis et r\u00e9gimes forc\u00e9s.",
-    lien: "https://drive.google.com/file/d/1gecz2EQRLO8NG9dQFfAiLRT5V0Hde_nv/preview",
+    lien: "https://drive.google.com/file/d/1gKqAiNi6li5W-59Mi8zjPxRSMwB-VWx4/preview",
   },
   {
     id: "ref-hprepa-ondes-2",
@@ -555,7 +555,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "h-prepa",
     badge: "H-Pr\u00e9pa Sp\u00e9",
     description: "Ondes m\u00e9caniques scalaires, ondes sonores, dispersion, absorption et r\u00e9flexion.",
-    lien: "https://drive.google.com/file/d/1nJUZQG8Ef0VCh6TBtbHx_j-522k0Urid/preview",
+    lien: "https://drive.google.com/file/d/1F6zLI5XAW9oV8aPlByc1YQXIzIaicWZj/preview",
   },
   {
     id: "ref-hprepa-optique-1",
@@ -564,7 +564,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "h-prepa",
     badge: "H-Pr\u00e9pa Sup",
     description: "Lois de Descartes, lentilles minces, miroirs, instruments d'optique et aberration.",
-    lien: "https://drive.google.com/file/d/1jbZh5lLUolDwhXgxXCcTAV4WnaMFqF8u/preview",
+    lien: "https://drive.google.com/file/d/1NNTND0BWlI-T-tjfSxSzMmIYecmDnRr_/preview",
   },
   {
     id: "ref-hprepa-meca-1",
@@ -573,7 +573,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "h-prepa",
     badge: "H-Pr\u00e9pa Sup",
     description: "Cin\u00e9matique, dynamique du point, travail, \u00e9nergie potentielle et oscillateurs.",
-    lien: "https://drive.google.com/file/d/1LmOWqJxepHYAKJ6towIa0A_5iCRwrdka/preview",
+    lien: "https://drive.google.com/file/d/1KZdbQ68Ydl7PEvlcgUTsB1vsA8yXQfCR/preview",
   },
   {
     id: "ref-hprepa-ondes-taupe",
@@ -582,7 +582,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "h-prepa",
     badge: "Taupe Niveau",
     description: "Recueil de probl\u00e8mes d'ondes corrig\u00e9s de haut vol pour les concours d'excellence.",
-    lien: "https://drive.google.com/file/d/1BaiC0T7bNo1KjTd7yVkoaZ5zx6KQliMU/preview",
+    lien: "https://drive.google.com/file/d/1NO0SuG5Y-2orirjdYosBu4se41nnZe5V/preview",
   },
   {
     id: "ref-nathan-meca",
@@ -591,7 +591,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Nathan Pr\u00e9pa",
     description: "M\u00e9canique newtonienne, th\u00e9or\u00e8mes de conservation et r\u00e9solution d\u00e9taill\u00e9e.",
-    lien: "https://drive.google.com/file/d/13cnKJC4oQoX7-OvAi5kp1f0l_1cI4zeU/preview",
+    lien: "https://drive.google.com/file/d/1ZqSiJC3GRBHSEDeDc4oFnqCumuh7oTKF/preview",
   },
   {
     id: "ref-nathan-em-reflexes",
@@ -600,7 +600,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Bons R\u00e9flexes",
     description: "M\u00e9thodes indispensables pour aborder l'\u00e9lectrostatique et la magn\u00e9tostatique.",
-    lien: "https://drive.google.com/file/d/1D5qaUJo98hFHnId7A4wmzH8sPO5Ewr0a/preview",
+    lien: "https://drive.google.com/file/d/1fiGhcpaE5R2asNX_LK1I57P0qIXKiJXm/preview",
   },
   {
     id: "ref-nathan-ondes-mp",
@@ -609,7 +609,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Nathan MP",
     description: "Propagation, interf\u00e9rences, guides d'ondes et diffraction pour la fili\u00e8re MP.",
-    lien: "https://drive.google.com/file/d/1xrToyTFW-abi4eKmk6j7TKXXfLM40mhb/preview",
+    lien: "https://drive.google.com/file/d/1dR4yyMLKiMGR48A9DY3WP73BvdTUJ4ZK/preview",
   },
   {
     id: "ref-nathan-meca-reflexes",
@@ -618,7 +618,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Bons R\u00e9flexes",
     description: "Les r\u00e9flexes de r\u00e9daction et de raisonnement \u00e0 acqu\u00e9rir pour les concours.",
-    lien: "https://drive.google.com/file/d/1F09-PiNH8y8Cxbl6yW-hbe8-aUPFFdl2/preview",
+    lien: "https://drive.google.com/file/d/1sCyuocDxDYcAmhOualmlqHOEs_1RuJQG/preview",
   },
   {
     id: "ref-nathan-meca-solide-reflexes",
@@ -627,7 +627,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Bons R\u00e9flexes",
     description: "Torseurs cin\u00e9tiques et dynamiques, roulement sans glissement et th\u00e9or\u00e8mes \u00e9nerg\u00e9tiques.",
-    lien: "https://drive.google.com/file/d/1Jr4qCp1Wkjx6JoiXF9bguuqaO0yugs46/preview",
+    lien: "https://drive.google.com/file/d/1CtFT2WXS44EgeyQ1BiCiGNZtFv6RsA_a/preview",
   },
   {
     id: "ref-nathan-meca-solide",
@@ -636,7 +636,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Nathan Solide",
     description: "Cours th\u00e9orique complet et exercices corrig\u00e9s pour la m\u00e9canique en Sp\u00e9.",
-    lien: "https://drive.google.com/file/d/1JOXzhv2XkkKMgNhcj0Lgl6H_7-EXSwmE/preview",
+    lien: "https://drive.google.com/file/d/1hVQdAd3EmzWk5ROsF4emwMpoh88K8KIM/preview",
   },
   {
     id: "ref-nathan-elec-cours",
@@ -645,7 +645,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Tout le Cours",
     description: "Toutes les d\u00e9monstrations et sch\u00e9mas d'\u00e9lectrocin\u00e9tique de premi\u00e8re ann\u00e9e.",
-    lien: "https://drive.google.com/file/d/1Q3jqi4DKscvkBQ_w1dhoMqkIBk5KMwp6/preview",
+    lien: "https://drive.google.com/file/d/1fdVAtAwVT9CozwsEUwdtwxdFhVf4CSXC/preview",
   },
   {
     id: "ref-nathan-em-exos",
@@ -654,7 +654,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Tous les Exercices",
     description: "Batterie compl\u00e8te d'exercices progressifs avec solutions r\u00e9dig\u00e9es pas \u00e0 pas.",
-    lien: "https://drive.google.com/file/d/15ttL3545HDVYJIXYFd_Q1-Ivdh-7LvGl/preview",
+    lien: "https://drive.google.com/file/d/1Dbq3_sSUpbuS-TPNgg6HDRHG0KkYUvID/preview",
   },
   {
     id: "ref-nathan-thermo-mpsi",
@@ -663,7 +663,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Nathan MPSI",
     description: "Manuel sp\u00e9cialis\u00e9 pour aborder la thermodynamique en fili\u00e8re math\u00e9matiques-physique.",
-    lien: "https://drive.google.com/file/d/1gO-OfVU6lIUQuLoxGePso3iFIBwBN_vi/preview",
+    lien: "https://drive.google.com/file/d/1qsq4jXqc5zk6bPNuF3GlhjjJVSjjV1Jq/preview",
   },
   {
     id: "ref-nathan-optique-mpsi",
@@ -672,7 +672,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Nathan MPSI",
     description: "Miroirs sph\u00e9riques, lentilles minces et construction d'images g\u00e9om\u00e9triques.",
-    lien: "https://drive.google.com/file/d/1DnYWJQ2DTTCiod2ZzYkbYGrqhJxXLHnR/preview",
+    lien: "https://drive.google.com/file/d/18QmduFuwUJ7Kj7B9yn6PJQXsLO_EBVAw/preview",
   },
   {
     id: "ref-nathan-thermo-cours",
@@ -681,7 +681,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Tout le Cours",
     description: "Le cours exhaustif de thermodynamique de Sup avec r\u00e9sum\u00e9s des points cruciaux.",
-    lien: "https://drive.google.com/file/d/1sMkA-lxzHsmWwno-B-TXnF2kpR0MvrFB/preview",
+    lien: "https://drive.google.com/file/d/1HLP9e_uELwJriSfOcK_C-W54OppXuIY8/preview",
   },
   {
     id: "ref-nathan-optique-ond",
@@ -690,7 +690,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Nathan Sp\u00e9",
     description: "Trous d'Young, interf\u00e9rom\u00e8tre de Michelson, couches minces et diffraction.",
-    lien: "https://drive.google.com/file/d/1R4gUW670JX3htD_KTKWOnZnO9pPBlaKQ/preview",
+    lien: "https://drive.google.com/file/d/1jkYeJt9Rhif0DqaNkEeXyVocvc_jICO0/preview",
   },
   {
     id: "ref-nathan-em-mp",
@@ -699,7 +699,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Nathan MP",
     description: "Cours et probl\u00e8mes d'\u00e9lectromagn\u00e9tisme de 2e ann\u00e9e MP.",
-    lien: "https://drive.google.com/file/d/1VYsEoiIKCW_Owysf8VUJrSWkz_RhwPwA/preview",
+    lien: "https://drive.google.com/file/d/1Fvg2Qv4w7FFpf7mZiIX5Pvd0qs-D6NJI/preview",
   },
   {
     id: "ref-nathan-chi-orga-reflexes",
@@ -708,7 +708,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Bons R\u00e9flexes",
     description: "R\u00e9activit\u00e9 organique, m\u00e9canismes r\u00e9actionnels et polym\u00e8res en PC.",
-    lien: "https://drive.google.com/file/d/1dfX48F3TOthLiZS-mBvT3u-3_375-KDx/preview",
+    lien: "https://drive.google.com/file/d/1syWZpXPD8hEQ-L4AozvpZQb90bcufI06/preview",
   },
   {
     id: "ref-nathan-chi-pc",
@@ -717,7 +717,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Nathan PC*",
     description: "Tout le programme de chimie de 2e ann\u00e9e PC.",
-    lien: "https://drive.google.com/file/d/16tBJrMYnyF8mjFhXoBrTpPHK-7uN7ha1/preview",
+    lien: "https://drive.google.com/file/d/1kZugx0uGc0pizHCySQ83Bix9gXgW6uvA/preview",
   },
   {
     id: "ref-nathan-chi-sup",
@@ -726,7 +726,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Nathan Sup",
     description: "Chimie g\u00e9n\u00e9rale et organique de premi\u00e8re ann\u00e9e de classes pr\u00e9paratoires.",
-    lien: "https://drive.google.com/file/d/1L51ybFFFy-XJuroVnbnhQF5h0E2anVvs/preview",
+    lien: "https://drive.google.com/file/d/1cFS6NeZYfil5_8Yg7E9C47PS-YxsxPvw/preview",
   },
   {
     id: "ref-nathan-chi-prepa",
@@ -735,7 +735,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "nathan",
     badge: "Nathan Pr\u00e9pa",
     description: "Recueil synth\u00e9tique et exercices types pour r\u00e9viser la chimie de pr\u00e9pa.",
-    lien: "https://drive.google.com/file/d/1s_W2jZt7Dbp5IZ2RfLdwnlQZ9xWJICra/preview",
+    lien: "https://drive.google.com/file/d/1u_lraSrzVUlGLo7DjRXrifRKcu5NBqDe/preview",
   },
   {
     id: "ref-lumbroso-es-dynamique",
@@ -744,7 +744,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "lumbroso",
     badge: "Lumbroso Dunod",
     description: "1re ann\u00e9e MPSI - PCSI - PTSI - 2e ann\u00e9e MP : r\u00e9f\u00e9rence absolue pour les concours.",
-    lien: "https://drive.google.com/file/d/19GVbHgK8FTVzFz-EUYchuU-HVgPbVZip/preview",
+    lien: "https://drive.google.com/file/d/1_El-Y6PgXioDsQhSATeEddV7nYvwi94d/preview",
   },
   {
     id: "ref-lumbroso-ondes-meca",
@@ -753,7 +753,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "lumbroso",
     badge: "Lumbroso Dunod",
     description: "Probl\u00e8mes types de concours sur les cordes vibrantes, ondes acoustiques et chocs.",
-    lien: "https://drive.google.com/file/d/17h_iam1umruVqsCYNaJ_oui__eiB8CPx/preview",
+    lien: "https://drive.google.com/file/d/1zTdKt2fy4hi1gM7NV9BDKXjoGAyZzDFF/preview",
   },
   {
     id: "ref-lumbroso-es-1ercycle",
@@ -762,7 +762,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "lumbroso",
     badge: "Lumbroso Dunod",
     description: "Recueil historique approfondi de probl\u00e8mes d'\u00e9lectrostatique classique.",
-    lien: "https://drive.google.com/file/d/1cQ2z8_zg8j58FWBSBZAfD_e_Q-LwPKVw/preview",
+    lien: "https://drive.google.com/file/d/11lgiNX2469agMQ-Ra-5tfKv2-hT95o24/preview",
   },
   {
     id: "ref-lumbroso-induction",
@@ -771,7 +771,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "lumbroso",
     badge: "Lumbroso Dunod",
     description: "Induction \u00e9lectromagn\u00e9tique, mutuelle induction, courants de Foucault et forces de Laplace.",
-    lien: "https://drive.google.com/file/d/1muWpIGtSxFqst_ciiRGRURW3JOWiWRz9/preview",
+    lien: "https://drive.google.com/file/d/1gXA5_0m-tl0FaBwAZDkfKHywljmffD_5/preview",
   },
   {
     id: "ref-lumbroso-thermo-2",
@@ -780,7 +780,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "lumbroso",
     badge: "Lumbroso Dunod",
     description: "Probl\u00e8mes de concours r\u00e9solus avec rigueur math\u00e9matique et pertinence physique.",
-    lien: "https://drive.google.com/file/d/1TKC7mPq9c3zRlQtSQBXKTQ5GBEBEaEZH/preview",
+    lien: "https://drive.google.com/file/d/14hF9wTJ8jXAhsmOMeVt8YbnUQtnH7hYr/preview",
   },
   {
     id: "ref-lumbroso-thermo-fluides",
@@ -789,7 +789,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "lumbroso",
     badge: "Lumbroso Dunod",
     description: "Statistique des fluides, gaz r\u00e9els, \u00e9quations de Van der Waals et coefficients calorim\u00e9triques.",
-    lien: "https://drive.google.com/file/d/1pBza23r8G5Zk4g-_JKS8H_fBpE58a60Y/preview",
+    lien: "https://drive.google.com/file/d/1vJUddiBvOSxc0SwMEQ_NfL7VNyo-KN-m/preview",
   },
   {
     id: "ref-flammes-em-vol2",
@@ -798,7 +798,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "flammes",
     badge: "Flammes Tec&Doc",
     description: "Ondes \u00e9lectromagn\u00e9tiques dans les di\u00e9lectriques et les conducteurs.",
-    lien: "https://drive.google.com/file/d/1iLlno-L6umd6XiMi4CsdIHR4su27hUSY/preview",
+    lien: "https://drive.google.com/file/d/1eUboKEcyRD4f1KNK6Khrsi7gIU1Jxn9X/preview",
   },
   {
     id: "ref-flammes-em-vol1",
@@ -807,7 +807,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "flammes",
     badge: "Flammes Tec&Doc",
     description: "\u00c9lectrostatique et magn\u00e9tostatique fondamentale de pr\u00e9pa.",
-    lien: "https://drive.google.com/file/d/14zqTiakgHl-OJpGOqaU6sQ3XDim3qFYK/preview",
+    lien: "https://drive.google.com/file/d/1Fj9zDBsAnzMR4qtZk8jSktcBDKe354NW/preview",
   },
   {
     id: "ref-flammes-chi-sup",
@@ -816,7 +816,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "flammes",
     badge: "Flammes Tec&Doc",
     description: "Probl\u00e8mes complets et comment\u00e9s couvrant la chimie de Sup.",
-    lien: "https://drive.google.com/file/d/1xuWCG2gyH8WvUX7a1aFtbHBr7ktLH_ja/preview",
+    lien: "https://drive.google.com/file/d/1KLaMcfH4UOuGOa8Jwttyovn5_GsnibVc/preview",
   },
   {
     id: "ref-flammes-thermo",
@@ -825,7 +825,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "flammes",
     badge: "Flammes Tec&Doc",
     description: "Batterie d'exercices d'approfondissement en thermodynamique.",
-    lien: "https://drive.google.com/file/d/1DlAP-WV2KqxNCqbwnrkezW3ktymOfDpS/preview",
+    lien: "https://drive.google.com/file/d/1bM8dxxNhaSJowWtpwUfUffonEkEwcShv/preview",
   },
   {
     id: "ref-grecias-pcsi",
@@ -834,7 +834,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "grecias",
     badge: "Gr\u00e9cias Tec&Doc",
     description: "Le 'Gr\u00e9cias' classique de PCSI, r\u00e9f\u00e9rence ultime des \u00e9tudiants en pr\u00e9pa.",
-    lien: "https://drive.google.com/file/d/1icJ3uHAztdMNGjF_DjFCPGDiNGsN6glh/preview",
+    lien: "https://drive.google.com/file/d/16_lf_mdurcONJQX4Ax3mIT38d_FSQBux/preview",
   },
   {
     id: "ref-grecias-orga",
@@ -843,7 +843,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "grecias",
     badge: "Gr\u00e9cias Tec&Doc",
     description: "Tous les m\u00e9canismes et st\u00e9r\u00e9ochimies d\u00e9cortiqu\u00e9s pas \u00e0 pas.",
-    lien: "https://drive.google.com/file/d/1a495qat6KiD6uF5UfdHuxgfY7MXpsJ8f/preview",
+    lien: "https://drive.google.com/file/d/1WHWwY3AI_Yi2Q3YwrXUdaTEX7a8cTHBB/preview",
   },
   {
     id: "ref-grecias-gen",
@@ -852,7 +852,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "grecias",
     badge: "Gr\u00e9cias Tec&Doc",
     description: "\u00c9quilibres chimiques, cin\u00e9tique et thermodynamique chimique.",
-    lien: "https://drive.google.com/file/d/19OmnPklZcNVOmfqsaWIuyqZ-ZZTMab-a/preview",
+    lien: "https://drive.google.com/file/d/1-5pw3kGNxMInDsDwuaq_JNLBxAh02wCa/preview",
   },
   {
     id: "ref-grecias-fondamental",
@@ -861,7 +861,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "grecias",
     badge: "Gr\u00e9cias Tec&Doc",
     description: "Ouvrage de fond pour la pr\u00e9paration aux concours les plus s\u00e9lectifs.",
-    lien: "https://drive.google.com/file/d/13p9ihq4NKbTeoJHuO7kL5TMHZuHi2ef1/preview",
+    lien: "https://drive.google.com/file/d/1uuqX4g1-McT9uJm5pJCHgVx2-UIjdu29/preview",
   },
   {
     id: "ref-garing-em-cond",
@@ -870,7 +870,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "garing",
     badge: "Garing Ellipses",
     description: "52 exercices et probl\u00e8mes corrig\u00e9s et comment\u00e9s pour ma\u00eetriser l'\u00e9lectromagn\u00e9tisme.",
-    lien: "https://drive.google.com/file/d/1oRqX0n1YxtAC8ZZQbptbWPlmbmGGb6Lw/preview",
+    lien: "https://drive.google.com/file/d/1EbfNS8PdhTxQTmsYv7Q_6iQtBoW0a9ra/preview",
   },
   {
     id: "ref-garing-magnetisme",
@@ -879,7 +879,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "garing",
     badge: "Garing Ellipses",
     description: "82 exercices et probl\u00e8mes corrig\u00e9s et comment\u00e9s par Christian Garing.",
-    lien: "https://drive.google.com/file/d/1La1ki5vCSzDsqMuJ1O4PpRuKdHKhjDnV/preview",
+    lien: "https://drive.google.com/file/d/1VUqqsLTVWFK8YieSbPDUPsOXVOO773gR/preview",
   },
   {
     id: "ref-garing-ondes-meca",
@@ -888,7 +888,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "garing",
     badge: "Garing Ellipses",
     description: "Ph\u00e9nom\u00e8nes de transport, \u00e9quation de diffusion et propagation m\u00e9canique.",
-    lien: "https://drive.google.com/file/d/1uGQZsU2Ff_WATyC7jykHR2NrzWFDgb4K/preview",
+    lien: "https://drive.google.com/file/d/1Ks_US700BtxurA8sQ649IW_EOJNdeDqu/preview",
   },
   {
     id: "ref-belin-optique-ond",
@@ -897,7 +897,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "belin-sup",
     badge: "Belin Sup",
     description: "Synth\u00e8se th\u00e9orique et exercices d'application directe en optique ondulatoire.",
-    lien: "https://drive.google.com/file/d/1IzcBIGgt0Oi6V-YNx2udrNmCExTf98VY/preview",
+    lien: "https://drive.google.com/file/d/1l_JviX_7JEty19CvNmShKnprsDUUqGhM/preview",
   },
   {
     id: "ref-belin-optique-geom",
@@ -906,7 +906,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "belin-sup",
     badge: "Belin Sup",
     description: "Manuel clair d'optique g\u00e9om\u00e9trique pour \u00e9tudiants de CPGE et premier cycle.",
-    lien: "https://drive.google.com/file/d/1Yawk9blQ2yEOiTJ3dy9XVGSI2RV-tvrD/preview",
+    lien: "https://drive.google.com/file/d/1SOvpHy4GVArSHGfWof4pjMyjC9y9aIs2/preview",
   },
   {
     id: "ref-belin-capes-chi",
@@ -915,7 +915,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "belin-sup",
     badge: "Belin Sup",
     description: "Approfondissement solide des notions fondamentales de chimie.",
-    lien: "https://drive.google.com/file/d/1ABuy6O_Yohbgex_iWnNH-fHG8cJnSOnT/preview",
+    lien: "https://drive.google.com/file/d/1NU3oTFzv9iMtlWSyUz0oevx9jTdarmeV/preview",
   },
   {
     id: "ref-belin-structure-matiere",
@@ -924,7 +924,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "belin-sup",
     badge: "Belin Sup",
     description: "Liaisons chimiques, g\u00e9om\u00e9trie mol\u00e9culaire VSEPR et r\u00e9seaux cristallins.",
-    lien: "https://drive.google.com/file/d/1uTb0XtnNU4Wis2F3H3HwT4Rla9v9sk2U/preview",
+    lien: "https://drive.google.com/file/d/1tWUCx7Pjef-09Bk2EmFyQlTmlIGucnEb/preview",
   },
   {
     id: "ref-elec-az",
@@ -933,7 +933,7 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "elec-specialisee",
     badge: "Dictionnaire Technique",
     description: "Dictionnaire encyclop\u00e9dique indispensable de l'\u00e9lectronique analogique et num\u00e9rique.",
-    lien: "https://drive.google.com/file/d/1RjKoor77TscaezTF1VEOc2pDY7ZSzk48/preview",
+    lien: "https://drive.google.com/file/d/16GDsnfLhOByg0Zlv_Bu1Jpq876TrvxW-/preview",
   },
   {
     id: "ref-elec-puissance",
@@ -942,6 +942,6 @@ export const PC_REFERENCES_DATA: LivreReference[] = [
     collection: "elec-specialisee",
     badge: "\u00c9lectronique de Puissance",
     description: "Hacheurs, onduleurs, redresseurs et modulations de largeur d'impulsion (MLI).",
-    lien: "https://drive.google.com/file/d/1e-8yi7mLDXfR9lDN1MlnSXV0K5ZUfpJW/preview",
+    lien: "https://drive.google.com/file/d/1V6senDe34Sbeziv_tPQoWLRvyCpWhns9/preview",
   },
 ];

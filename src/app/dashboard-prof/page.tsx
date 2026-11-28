@@ -29,8 +29,8 @@ import {
   Copy,
   RefreshCw,
   KeyRound,
-  Sparkles,
 } from "lucide-react";
+import { CrestIcon } from "@/components/ui/AcademicIcons";
 
 export default function DashboardProfPage() {
   const isMounted = useSyncExternalStore(
@@ -1117,9 +1117,9 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
                   className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-white/10 text-slate-900 dark:text-white outline-hidden cursor-pointer focus:border-purple-500 shadow-2xs"
                 >
                   <option value="all">Toutes les offres</option>
-                  <option value="pc">⚛️ Physique-Chimie</option>
-                  <option value="maths">📐 Mathématiques</option>
-                  <option value="integral">🚀 Pack Intégral MP</option>
+                  <option value="pc">Physique-Chimie</option>
+                  <option value="maths">Mathématiques</option>
+                  <option value="integral">Pack Intégral MP</option>
                 </select>
               </div>
 
@@ -1211,10 +1211,10 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
 
                           <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30">
                             {std.offer === "pc"
-                              ? "⚛️ Offre PC"
+                              ? "Offre PC"
                               : std.offer === "maths"
-                              ? "📐 Offre Maths"
-                              : "🚀 Pack Intégral"}
+                              ? "Offre Maths"
+                              : "Pack Intégral"}
                           </span>
                         </div>
 
@@ -1229,7 +1229,7 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
                         <div className="flex items-center gap-2 flex-wrap mt-2">
                           {meta.resourceRequested && (
                             <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border border-cyan-500/30 inline-flex items-center gap-1.5">
-                              <Sparkles className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
+                              <CrestIcon className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
                               <span>Ressource : <strong>{meta.resourceRequested}</strong></span>
                             </span>
                           )}

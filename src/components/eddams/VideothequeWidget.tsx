@@ -7,7 +7,6 @@ import {
   PlayCircle,
   Clock,
   Layers,
-  Sparkles,
   BookOpen,
   FileText,
   Filter,
@@ -19,6 +18,7 @@ import {
   Flame,
   Award,
 } from "lucide-react";
+import { CrestIcon } from "@/components/ui/AcademicIcons";
 import {
   ELEARNING_PHYSICS_VIDEOS,
   ElearningVideoItem,
@@ -89,13 +89,13 @@ export function VideothequeWidget({
   }, [filteredVideos]);
 
   return (
-    <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <section className="w-full max-w-[1460px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
       {/* ── EN-TÊTE PRINCIPAL ── */}
-      <div className="bg-gradient-to-br from-white via-purple-50/30 to-indigo-50/20 dark:from-[#0d1322] dark:via-[#111827] dark:to-[#0f172a] rounded-3xl border border-slate-200/90 dark:border-purple-500/20 p-6 sm:p-10 shadow-sm mb-8">
+      <div className="bg-white dark:bg-[#0E1525] rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-xs mb-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-100/80 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 text-xs font-bold font-mono tracking-wider uppercase mb-3">
-              <Sparkles className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F8F3E6] dark:bg-amber-950/50 text-[#7D601E] dark:text-[#E3C789] border border-[#C6A15B]/35 text-xs font-bold font-mono tracking-wider uppercase mb-3">
+              <CrestIcon className="w-3.5 h-3.5 text-[#9A7828] dark:text-[#E3C789]" />
               VIDÉOTHÈQUE OFFICIELLE CPGE · E-LEARNING PHYSIQUE
             </div>
 

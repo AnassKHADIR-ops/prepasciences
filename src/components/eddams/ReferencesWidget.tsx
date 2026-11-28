@@ -151,7 +151,7 @@ export function ReferencesWidget({ onOpenPdf }: ReferencesWidgetProps) {
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto font-sans space-y-4">
+    <div className="w-full max-w-[1460px] mx-auto font-sans space-y-4">
       {/* 1. Bandeau compact & prestigieux (sans texte superflu) */}
       <div className="rounded-2xl bg-white/85 dark:bg-[#0d1322]/85 border border-purple-200/70 dark:border-purple-500/25 px-5 py-3.5 sm:px-6 sm:py-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">

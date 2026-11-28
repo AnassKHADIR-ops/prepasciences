@@ -43,7 +43,7 @@ export const FILIERES_CONCOURS: FiliereConcoursInfo[] = [
     id: "TSI",
     label: "Filière TSI",
     shortLabel: "TSI",
-    subtitle: "Centrale-Supélec TSI · CCINP TSI · Oraux & TP",
+    subtitle: "CNC TSI · Centrale-Supélec TSI · CCINP TSI · Oraux & TP",
     accent: "blue",
   },
   {

@@ -45,7 +45,7 @@ export function GateCards3D({ onSelectSection }: GateCards3DProps) {
   ];
 
   return (
-    <div className="w-full max-w-5xl mx-auto py-12 px-4 sm:px-6">
+    <div className="w-full max-w-[1320px] mx-auto py-10 px-4 sm:px-6 lg:px-8">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 [perspective:1200px]">
         {cards.map((card) => {
           return (

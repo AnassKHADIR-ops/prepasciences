@@ -31,7 +31,7 @@ export function CleanLightLanding() {
       {/* ========================================================================= */}
       <section 
         id="hero"
-        className="relative pt-8 sm:pt-14 pb-10 sm:pb-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto"
+        className="relative pt-8 sm:pt-14 pb-10 sm:pb-14 px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto"
       >
         {/* Lueur d'ambiance architecturale ultra-subtile (Indigo royal & Or champagne) */}
         <div className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-full max-w-6xl h-[540px] bg-[radial-gradient(ellipse_65%_75%_at_30%_15%,rgba(91,33,182,0.065),transparent_70%),radial-gradient(ellipse_55%_65%_at_75%_20%,rgba(198,161,91,0.085),transparent_70%)] rounded-full blur-2xl -z-10" />
@@ -189,7 +189,7 @@ export function CleanLightLanding() {
       </section>
 
       {/* LIGNE DE TRANSITION FLUIDE ET RAFFINÉE ENTRE HERO ET PROFESSEURS */}
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="h-px bg-gradient-to-r from-transparent via-slate-300/80 to-transparent" />
       </div>
 
@@ -198,7 +198,7 @@ export function CleanLightLanding() {
       {/* ========================================================================= */}
       <section 
         id="professeurs" 
-        className="pt-8 sm:pt-12 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto"
+        className="pt-8 sm:pt-12 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto"
       >
         {/* Section Header avec animation douce au défilement */}
         <motion.div 
@@ -680,7 +680,7 @@ export function CleanLightLanding() {
       {/* ========================================================================= */}
       <section 
         id="tarifs" 
-        className="py-10 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-slate-200/70"
+        className="py-10 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-[1360px] mx-auto border-t border-slate-200/70"
       >
         <motion.div 
           initial={{ opacity: 0, y: 22 }}

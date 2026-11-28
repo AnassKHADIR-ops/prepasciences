@@ -12,13 +12,17 @@ import {
 } from "@/types/courses";
 import { PC_COURSES_DATA } from "@/components/eddams/pcCoursesData";
 import { getDriveImageUrls, getYoutubeThumbnail } from "./driveUtils";
+import { migrateCoursesDriveUrls } from "./legacyDriveIdMap";
 import { supabase } from "./supabase";
 
 // IMPORTANT : On conserve strictement la clé v8 pour ne JAMAIS perdre les chapitres/séances
 // déjà saisis localement par Pr. Eddams avant l'activation de la synchronisation Cloud.
 const COURSES_STORAGE_KEY = "prepasciences_courses_db_v8";
+const CHAPTER_ORDER_STORAGE_KEY = "prepasciences_chapter_order_v1";
 const SYNC_META_CHAPTER_ID = "__prepasciences_sync_meta__";
 const SYNC_META_MODULE_ID = "__meta__";
+
+export type ChapterOrderByLevel = Partial<Record<"sup" | "spe", string[]>>;
 
 export type CloudSyncStatus = "idle" | "syncing" | "synced" | "offline" | "error";
 
@@ -65,6 +69,7 @@ interface CoursesCloudMeta {
   deletedFicheIds: string[];
   chapterMeta: Record<string, CloudChapterMeta>;
   sessionMeta: Record<string, CloudSessionMeta>;
+  chapterOrderByLevel?: ChapterOrderByLevel;
 }
 
 function createEmptyCloudMeta(): CoursesCloudMeta {
@@ -79,6 +84,7 @@ function createEmptyCloudMeta(): CoursesCloudMeta {
     deletedFicheIds: [],
     chapterMeta: {},
     sessionMeta: {},
+    chapterOrderByLevel: {},
   };
 }
 
@@ -88,6 +94,12 @@ function parseCloudMeta(raw?: string | null): CoursesCloudMeta {
   try {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return empty;
+    const rawOrder = parsed.chapterOrderByLevel && typeof parsed.chapterOrderByLevel === "object"
+      ? parsed.chapterOrderByLevel
+      : {};
+    const chapterOrderByLevel: ChapterOrderByLevel = {};
+    if (Array.isArray(rawOrder.sup)) chapterOrderByLevel.sup = rawOrder.sup.filter((x: unknown) => typeof x === "string");
+    if (Array.isArray(rawOrder.spe)) chapterOrderByLevel.spe = rawOrder.spe.filter((x: unknown) => typeof x === "string");
     return {
       version: typeof parsed.version === "number" ? parsed.version : 1,
       updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : empty.updatedAt,
@@ -99,6 +111,7 @@ function parseCloudMeta(raw?: string | null): CoursesCloudMeta {
       deletedFicheIds: Array.isArray(parsed.deletedFicheIds) ? parsed.deletedFicheIds : [],
       chapterMeta: parsed.chapterMeta && typeof parsed.chapterMeta === "object" ? parsed.chapterMeta : {},
       sessionMeta: parsed.sessionMeta && typeof parsed.sessionMeta === "object" ? parsed.sessionMeta : {},
+      chapterOrderByLevel,
     };
   } catch {
     return empty;
@@ -308,7 +321,14 @@ export function getCoursesDB(): ModuleCoursBlock[] {
       return cloneStaticCourses();
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : cloneStaticCourses();
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return cloneStaticCourses();
+    }
+    const { data: migrated, changed } = migrateCoursesDriveUrls(parsed);
+    if (changed) {
+      localStorage.setItem(COURSES_STORAGE_KEY, JSON.stringify(migrated));
+    }
+    return migrated;
   } catch {
     return cloneStaticCourses();
   }
@@ -1593,6 +1613,87 @@ export function deleteChapter(moduleId: string, chapterId: string): boolean {
   return true;
 }
 
+export function getChapterOrderByLevel(): ChapterOrderByLevel {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(CHAPTER_ORDER_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return {};
+    const out: ChapterOrderByLevel = {};
+    if (Array.isArray(parsed.sup)) out.sup = parsed.sup.filter((x: unknown) => typeof x === "string");
+    if (Array.isArray(parsed.spe)) out.spe = parsed.spe.filter((x: unknown) => typeof x === "string");
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function saveChapterOrderByLevel(order: ChapterOrderByLevel): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(CHAPTER_ORDER_STORAGE_KEY, JSON.stringify(order));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function reorderChaptersForLevel(
+  niveau: "sup" | "spe",
+  orderedChapterIds: string[]
+): boolean {
+  if (!orderedChapterIds || orderedChapterIds.length === 0) return false;
+
+  const uniqueOrder = Array.from(new Set(orderedChapterIds));
+  const currentOrder = getChapterOrderByLevel();
+  const nextOrder: ChapterOrderByLevel = {
+    ...currentOrder,
+    [niveau]: uniqueOrder,
+  };
+  saveChapterOrderByLevel(nextOrder);
+
+  const data = getCoursesDB();
+  const posMap = new Map(uniqueOrder.map((id, idx) => [id, idx]));
+  const updatedSnapshots: { moduleId: string; chapter: ChapitreItem }[] = [];
+
+  data.forEach((mod) => {
+    if (mod.niveau !== niveau) return;
+    if (!mod.chapitres || mod.chapitres.length === 0) return;
+
+    const sorted = [...mod.chapitres].sort((a, b) => {
+      const pa = posMap.has(a.id) ? posMap.get(a.id)! : 9999;
+      const pb = posMap.has(b.id) ? posMap.get(b.id)! : 9999;
+      if (pa !== pb) return pa - pb;
+      return (a.num || 0) - (b.num || 0);
+    });
+
+    sorted.forEach((ch, idx) => {
+      const nextNum = idx + 1;
+      if (ch.num !== nextNum) {
+        ch.num = nextNum;
+        updatedSnapshots.push({ moduleId: mod.id, chapter: { ...ch } });
+      }
+    });
+    mod.chapitres = sorted;
+  });
+
+  saveCoursesDB(data);
+
+  enqueueCloudWrite("Réorganisation de l'ordre des chapitres", async () => {
+    await mutateCloudMeta((meta) => {
+      meta.chapterOrderByLevel = {
+        ...(meta.chapterOrderByLevel || {}),
+        [niveau]: uniqueOrder,
+      };
+    });
+    for (const item of updatedSnapshots) {
+      await ensureChapterInSupabase(item.moduleId, item.chapter);
+    }
+  });
+
+  return true;
+}
+
 // ── 10. PUBLICATION AUTOMATIQUE DES DONNÉES LOCALES NON SYNCHRONISÉES (RÉCUPÉRATION PR. EDDAMS) ──
 // Détecte tout chapitre, séance, TD, fiche, module ou ordre vidéo créé dans le localStorage d'un
 // professeur/admin avant la correction Cloud et les pousse dans Supabase sans jamais ressusciter
@@ -1859,6 +1960,19 @@ export async function pushLocalCoursesToSupabase(): Promise<{
           metaChanged = true;
         }
       }
+    }
+
+    const localChapterOrder = getChapterOrderByLevel();
+    if (
+      (localChapterOrder.sup && localChapterOrder.sup.length > 0) ||
+      (localChapterOrder.spe && localChapterOrder.spe.length > 0)
+    ) {
+      cloudMeta.chapterOrderByLevel = {
+        ...(cloudMeta.chapterOrderByLevel || {}),
+        ...(localChapterOrder.sup ? { sup: localChapterOrder.sup } : {}),
+        ...(localChapterOrder.spe ? { spe: localChapterOrder.spe } : {}),
+      };
+      metaChanged = true;
     }
 
     if (metaChanged) {
@@ -2160,13 +2274,24 @@ export async function syncCoursesFromSupabase(): Promise<ModuleCoursBlock[]> {
       return { ...block, chapitres: mergedChapitres };
     });
 
-    saveCoursesDB(updated);
+    const { data: healedUpdated } = migrateCoursesDriveUrls(updated);
+    saveCoursesDB(healedUpdated);
+    if (
+      cloudMeta.chapterOrderByLevel &&
+      ((cloudMeta.chapterOrderByLevel.sup && cloudMeta.chapterOrderByLevel.sup.length > 0) ||
+        (cloudMeta.chapterOrderByLevel.spe && cloudMeta.chapterOrderByLevel.spe.length > 0))
+    ) {
+      saveChapterOrderByLevel({
+        ...getChapterOrderByLevel(),
+        ...cloudMeta.chapterOrderByLevel,
+      });
+    }
     emitSyncState({
       status: syncSnapshot.pendingWrites > 0 ? "syncing" : "synced",
       lastSyncedAt: new Date().toISOString(),
       lastError: null,
     });
-    return updated;
+    return healedUpdated;
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error("Error syncing courses from Supabase:", err);

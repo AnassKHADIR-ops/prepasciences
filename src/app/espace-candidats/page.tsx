@@ -3,7 +3,8 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Atom, Sparkles, CheckCircle2, ShieldCheck, GraduationCap, Award } from "lucide-react";
+import { ArrowRight, BookOpen, Atom, CheckCircle2, ShieldCheck, GraduationCap, Award } from "lucide-react";
+import { CrestIcon } from "@/components/ui/AcademicIcons";
 
 export default function EspaceCandidatsPage() {
   return (
@@ -18,7 +19,7 @@ export default function EspaceCandidatsPage() {
 
       {/* Top Header */}
       <header className="sticky top-0 z-50 w-full bg-[#F6F7FA]/90 backdrop-blur-2xl border-b border-slate-200/85 px-4 sm:px-8 py-3.5 shadow-[0_1px_10px_rgba(15,23,42,0.04)]">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
+        <div className="max-w-[1440px] mx-auto flex items-center justify-between">
           {/* Logo Officiel PrépaSciences */}
           <Link
             href="/"
@@ -56,11 +57,11 @@ export default function EspaceCandidatsPage() {
       </header>
 
       {/* Main Container */}
-      <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 sm:py-16 relative z-10 flex flex-col justify-center">
+      <main className="flex-1 max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 sm:py-14 relative z-10 flex flex-col justify-center">
         {/* Titre Noble & Harmonieux */}
-        <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14 space-y-3">
+        <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12 space-y-3">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200/90 text-[#162A4A] text-xs font-mono font-bold tracking-wide shadow-2xs">
-            <Sparkles className="w-3.5 h-3.5 text-[#9A7828]" />
+            <CrestIcon className="w-3.5 h-3.5 text-[#9A7828]" />
             <span>PORTAIL MULTI-FILIÈRES CPGE D&apos;EXCELLENCE</span>
           </div>
 
@@ -74,7 +75,7 @@ export default function EspaceCandidatsPage() {
         </div>
 
         {/* 2 Cartes Prestigieuses (Maths & PC) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 items-stretch max-w-5xl mx-auto w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 items-stretch max-w-6xl mx-auto w-full">
           {/* ========================================================================= */}
           {/* CARTE 1 : PLATEFORME DE MATHÉMATIQUES (PR. ANASS KHADIR)                  */}
           {/* ========================================================================= */}

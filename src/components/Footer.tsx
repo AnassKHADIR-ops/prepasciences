@@ -18,7 +18,7 @@ export default function Footer({ variant = "light" }: FooterProps) {
           : "bg-gradient-to-b from-[#0b132b] via-[#091024] to-[#060a18] text-slate-300 border-white/15"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
           
           {/* Brand & Affiliations */}
