@@ -197,10 +197,11 @@ export default function EspaceCandidatsPage() {
               <div className="flex items-center gap-4 pt-1">
                 <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-purple-200 shadow-sm bg-slate-100 shrink-0">
                   <Image
-                    src="/hassan-eddams.webp"
+                    src="/profs/prof-pc.svg"
                     alt="Pr. Hassan Eddams"
                     width={80}
                     height={80}
+                    unoptimized
                     className="w-full h-full object-cover object-top"
                   />
                 </div>

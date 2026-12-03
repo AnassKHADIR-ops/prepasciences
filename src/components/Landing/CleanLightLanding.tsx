@@ -263,11 +263,12 @@ export function CleanLightLanding() {
               <div className="lg:col-span-5 flex items-end justify-center lg:justify-start">
                 <div className="relative w-full max-w-[340px] sm:max-w-[400px] lg:max-w-[430px]">
                   <Image
-                    src="/profs/prof-pc.png"
+                    src="/profs/prof-pc.svg"
                     alt="Pr. Hassan Eddams - Professeur Agrégé de Physique-Chimie CPGE"
-                    width={1086}
-                    height={1448}
+                    width={1038}
+                    height={1325}
                     priority
+                    unoptimized
                     className="w-full h-auto object-contain select-none pointer-events-none drop-shadow-sm"
                   />
                 </div>

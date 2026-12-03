@@ -75,10 +75,16 @@ export interface EpreuveItem {
   annee: number | string;
   filiere: string;
   filieres?: FiliereConcours[];
-  matiere?: "Physique" | "Chimie" | "Physique-Chimie" | "Oral & TP" | "Méthodologie" | string;
+  matiere?: "Physique" | "Chimie" | "Physique-Chimie" | "Oral & TP" | "Méthodologie" | "Modélisation" | string;
   label: string;
+  titreSujet?: string;
   description?: string;
+  parties?: string[];
   themes?: string[];
+  sousThemes?: string[];
+  chapitresCoursIds?: string[];
+  isPrepaSciencesCorrige?: boolean;
+  statusNote?: string;
   enonce: string;
   correction: string;
   corriges?: CorrigePartieItem[];

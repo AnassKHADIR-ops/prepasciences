@@ -31,6 +31,9 @@ import {
   Eye,
   SlidersHorizontal,
   RotateCcw,
+  Compass,
+  Award,
+  Clock,
 } from "lucide-react";
 import { LaurelAwardIcon } from "@/components/ui/AcademicIcons";
 import { useAuth } from "@/context/AuthContext";
@@ -44,9 +47,20 @@ import {
   editEpreuveInConcours,
   deleteEpreuveFromConcours,
 } from "@/lib/concoursStore";
+import {
+  SOUS_THEMES_CATALOG,
+  SOUS_THEME_MAP,
+} from "@/lib/concoursCorrespondances";
+import { SubjectTrainingModal } from "./SubjectTrainingModal";
+import type { PdfDocOption } from "./PdfViewerModal";
 
 interface ConcoursWidgetProps {
-  onOpenPdf: (url: string, title: string) => void;
+  onOpenPdf: (
+    url: string,
+    title: string,
+    docs?: PdfDocOption[],
+    initialIndex?: number
+  ) => void;
   onOpenVideo: (url: string, title: string) => void;
   initialFiliere?: FiliereConcours | null;
   onSelectFiliere?: (filiere: FiliereConcours) => void;
@@ -83,6 +97,11 @@ export function ConcoursWidget({
   const [activeFilter, setActiveFilter] = useState<string>("all");
   const [activeMatiere, setActiveMatiere] = useState<MatiereFilter>("all");
   const [activeTheme, setActiveTheme] = useState<string>("all");
+  const [activeSousTheme, setActiveSousTheme] = useState<string>("all");
+  const [trainingTarget, setTrainingTarget] = useState<{
+    block: ConcoursBlock;
+    epreuve: EpreuveItem;
+  } | null>(null);
   const [openBlocksByFiliere, setOpenBlocksByFiliere] = useState<
     Partial<Record<FiliereConcours, Record<string, boolean>>>
   >({});
@@ -100,6 +119,20 @@ export function ConcoursWidget({
     }));
   }, [selectedFiliere]);
 
+  const expandBlocksForFiliere = useCallback(
+    (blockIds: string[]) => {
+      const nextMap: Record<string, boolean> = {};
+      blockIds.forEach((id) => {
+        nextMap[id] = true;
+      });
+      setOpenBlocksByFiliere((prev) => ({
+        ...prev,
+        [selectedFiliere]: nextMap,
+      }));
+    },
+    [selectedFiliere]
+  );
+
   const refreshConcours = useCallback(() => {
     setConcoursData(getConcoursDB());
   }, []);
@@ -110,6 +143,7 @@ export function ConcoursWidget({
       setActiveFilter("all");
       setActiveMatiere("all");
       setActiveTheme("all");
+      setActiveSousTheme("all");
       setOpenBlocksByFiliere((prev) => ({
         ...prev,
         [fil]: {},
@@ -392,12 +426,40 @@ export function ConcoursWidget({
     return counts;
   }, [filiereBlocks]);
 
+  // Décompte dynamique par notion précise / sous-thème (dans la filière active et le thème actif)
+  const sousThemeCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filiereBlocks.forEach((b) => {
+      b.sujets.forEach((s) => {
+        if (activeTheme !== "all" && !(s.themes || []).includes(activeTheme)) return;
+        (s.sousThemes || []).forEach((stId) => {
+          counts[stId] = (counts[stId] || 0) + 1;
+        });
+      });
+    });
+    return counts;
+  }, [filiereBlocks, activeTheme]);
+
+  const availableSousThemes = useMemo(() => {
+    return SOUS_THEMES_CATALOG.filter((st) => {
+      if (activeTheme !== "all" && st.themeParent !== activeTheme) return false;
+      return (sousThemeCounts[st.id] || 0) > 0;
+    });
+  }, [activeTheme, sousThemeCounts]);
+
+  const effectiveSousTheme = useMemo(() => {
+    if (activeSousTheme === "all") return "all";
+    return availableSousThemes.some((st) => st.id === activeSousTheme)
+      ? activeSousTheme
+      : "all";
+  }, [activeSousTheme, availableSousThemes]);
+
   const effectiveFilter = useMemo(() => {
     if (activeFilter === "all") return "all";
     return filiereBlocks.some((b) => b.id === activeFilter) ? activeFilter : "all";
   }, [activeFilter, filiereBlocks]);
 
-  // Filtrage combiné (Filière active + Banque Concours + Matière/Vidéo + Thème + Recherche)
+  // Filtrage combiné (Filière active + Banque Concours + Matière + Thème + Notion précise + Recherche)
   const filteredBlocks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
@@ -423,18 +485,41 @@ export function ConcoursWidget({
             if (!hasTheme) return false;
           }
 
-          // 3. Filtrage par recherche textuelle
+          // 2 bis. Filtrage par notion précise (sous-thème)
+          if (effectiveSousTheme !== "all") {
+            const hasSt = Array.isArray(s.sousThemes) && s.sousThemes.includes(effectiveSousTheme);
+            if (!hasSt) return false;
+          }
+
+          // 3. Filtrage par recherche textuelle (titre, label, parties, notions, année, vidéos)
           if (q) {
             const matchLabel = s.label.toLowerCase().includes(q);
+            const matchTitre = (s.titreSujet || "").toLowerCase().includes(q);
             const matchAnnee = s.annee.toString().toLowerCase().includes(q);
             const matchDesc = (s.description || "").toLowerCase().includes(q);
+            const matchParties = (s.parties || []).some((p) => p.toLowerCase().includes(q));
+            const matchSousThemes = (s.sousThemes || []).some((stId) => {
+              const st = SOUS_THEME_MAP[stId];
+              return st
+                ? st.label.toLowerCase().includes(q) || st.shortLabel.toLowerCase().includes(q)
+                : false;
+            });
             const matchConcours = block.titre.toLowerCase().includes(q);
             const matchVideos = (s.videos || []).some(
               (v) =>
                 v.title.toLowerCase().includes(q) ||
                 (v.chapitre || "").toLowerCase().includes(q)
             );
-            if (!matchLabel && !matchAnnee && !matchDesc && !matchConcours && !matchVideos) {
+            if (
+              !matchLabel &&
+              !matchTitre &&
+              !matchAnnee &&
+              !matchDesc &&
+              !matchParties &&
+              !matchSousThemes &&
+              !matchConcours &&
+              !matchVideos
+            ) {
               return false;
             }
           }
@@ -450,12 +535,13 @@ export function ConcoursWidget({
         };
       })
       .filter(Boolean) as ConcoursBlock[];
-  }, [filiereBlocks, effectiveFilter, activeMatiere, activeTheme, searchQuery]);
+  }, [filiereBlocks, effectiveFilter, activeMatiere, activeTheme, effectiveSousTheme, searchQuery]);
 
   const hasActiveSearchOrFilter =
     effectiveFilter !== "all" ||
     activeMatiere !== "all" ||
     activeTheme !== "all" ||
+    effectiveSousTheme !== "all" ||
     searchQuery.trim() !== "";
 
   const currentOpenBlocks = useMemo(
@@ -600,11 +686,11 @@ export function ConcoursWidget({
         </div>
       )}
 
-      {/* 2. Barre Unifiée de Filtrage : 4 Listes Déroulantes Organisées + Recherche */}
+      {/* 2. Barre Unifiée de Filtrage : 5 Listes Déroulantes Organisées + Recherche */}
       <div>
         <div className="bg-white/95 dark:bg-[#0d1322] rounded-2xl border border-purple-200/70 dark:border-purple-500/25 p-3 sm:p-3.5 shadow-xs mb-4 space-y-2.5">
-          {/* Ligne 1 : 4 Listes Déroulantes (Filière, Banque, Matière, Thème) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-center">
+          {/* Ligne 1 : 5 Listes Déroulantes (Filière, Banque, Matière, Thème, Notion précise) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-center">
             {/* Liste déroulante 1 : Filière CPGE */}
             <div className="concours-select-wrap">
               <label htmlFor="concours-filiere-select" className="sr-only">
@@ -693,6 +779,7 @@ export function ConcoursWidget({
                 data-active={activeTheme !== "all"}
                 onChange={(e) => {
                   setActiveTheme(e.target.value);
+                  setActiveSousTheme("all");
                   collapseCurrentFiliere();
                 }}
                 className="concours-select"
@@ -711,6 +798,44 @@ export function ConcoursWidget({
               </select>
               <ChevronDown className="concours-select-chevron w-4 h-4" aria-hidden="true" />
             </div>
+
+            {/* Liste déroulante 5 : Notion précise / Sous-thème */}
+            <div className="concours-select-wrap">
+              <label htmlFor="concours-soustheme-select" className="sr-only">
+                Notion précise du programme
+              </label>
+              <select
+                id="concours-soustheme-select"
+                name="sousTheme"
+                value={effectiveSousTheme}
+                data-active={effectiveSousTheme !== "all"}
+                onChange={(e) => {
+                  setActiveSousTheme(e.target.value);
+                  if (e.target.value !== "all") {
+                    const matchingIds = filiereBlocks
+                      .filter((b) =>
+                        b.sujets.some((s) => (s.sousThemes || []).includes(e.target.value))
+                      )
+                      .slice(0, 2)
+                      .map((b) => b.id);
+                    expandBlocksForFiliere(matchingIds);
+                  } else {
+                    collapseCurrentFiliere();
+                  }
+                }}
+                className="concours-select"
+              >
+                <option value="all">
+                  {`🎯 Notion : Toutes (${availableSousThemes.length})`}
+                </option>
+                {availableSousThemes.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {`${st.shortLabel} (${sousThemeCounts[st.id] || 0})`}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="concours-select-chevron w-4 h-4" aria-hidden="true" />
+            </div>
           </div>
 
           {/* Ligne 2 : Champ Recherche */}
@@ -722,7 +847,7 @@ export function ConcoursWidget({
             <input
               id="concours-search-input"
               type="text"
-              placeholder={`Rechercher une épreuve en ${activeFiliereInfo.shortLabel} (ex: 2023, induction, optique, RMN...)`}
+              placeholder={`Rechercher une épreuve en ${activeFiliereInfo.shortLabel} (ex: 2025, plongée, induction, Carnot, Michelson, RMN...)`}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -801,6 +926,20 @@ export function ConcoursWidget({
                   </button>
                 )}
 
+                {effectiveSousTheme !== "all" && SOUS_THEME_MAP[effectiveSousTheme] && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveSousTheme("all");
+                      collapseCurrentFiliere();
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-500/30 font-semibold text-[11px] hover:bg-amber-100 dark:hover:bg-amber-900/50 cursor-pointer"
+                  >
+                    <span>🎯 {SOUS_THEME_MAP[effectiveSousTheme].shortLabel}</span>
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+
                 {searchQuery.trim() !== "" && (
                   <button
                     type="button"
@@ -816,19 +955,38 @@ export function ConcoursWidget({
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveFilter("all");
-                  setActiveMatiere("all");
-                  setActiveTheme("all");
-                  setSearchQuery("");
-                  collapseCurrentFiliere();
-                }}
-                className="text-[11px] font-bold text-purple-700 dark:text-purple-400 hover:underline shrink-0 cursor-pointer"
-              >
-                Tout réinitialiser
-              </button>
+              <div className="flex items-center gap-3 shrink-0">
+                {filteredBlocks.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const allOpen = filteredBlocks.every((b) => isBlockOpen(b.id));
+                      if (allOpen) collapseCurrentFiliere();
+                      else expandBlocksForFiliere(filteredBlocks.map((b) => b.id));
+                    }}
+                    className="text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-purple-700 dark:hover:text-purple-300 cursor-pointer"
+                  >
+                    {filteredBlocks.every((b) => isBlockOpen(b.id))
+                      ? "Tout replier"
+                      : "Tout déplier"}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveFilter("all");
+                    setActiveMatiere("all");
+                    setActiveTheme("all");
+                    setActiveSousTheme("all");
+                    setSearchQuery("");
+                    collapseCurrentFiliere();
+                  }}
+                  className="text-[11px] font-bold text-purple-700 dark:text-purple-400 hover:underline cursor-pointer"
+                >
+                  Tout réinitialiser
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -846,6 +1004,7 @@ export function ConcoursWidget({
                   setActiveFilter("all");
                   setActiveMatiere("all");
                   setActiveTheme("all");
+                  setActiveSousTheme("all");
                   setSearchQuery("");
                   collapseCurrentFiliere();
                 }}
@@ -992,15 +1151,50 @@ export function ConcoursWidget({
                                   ? [{ id: "legacy-v", title: epreuve.label, url: epreuve.video }]
                                   : [];
 
+                              const displayTitle =
+                                epreuve.titreSujet && epreuve.titreSujet.trim() !== ""
+                                  ? epreuve.titreSujet.trim()
+                                  : epreuve.label;
+                              const showLabelMeta = Boolean(
+                                epreuve.titreSujet &&
+                                  epreuve.titreSujet.trim() !== "" &&
+                                  epreuve.titreSujet.trim().toLowerCase() !==
+                                    epreuve.label.trim().toLowerCase()
+                              );
+                              const isPendingSlot =
+                                !hasEnonce &&
+                                corrigesList.length === 0 &&
+                                Boolean(epreuve.statusNote);
+                              const hasCorrespondances = Boolean(
+                                (epreuve.sousThemes && epreuve.sousThemes.length > 0) ||
+                                  (epreuve.themes && epreuve.themes.length > 0)
+                              );
+                              const partiesSummary =
+                                !epreuve.description && epreuve.parties && epreuve.parties.length > 0
+                                  ? epreuve.parties.slice(0, 3).join(" · ")
+                                  : "";
+
+                              const pdfDocs: PdfDocOption[] = [
+                                ...(hasEnonce ? [{ label: "Énoncé", url: epreuve.enonce }] : []),
+                                ...corrigesList.map((c, cIdx) => ({
+                                  label: c.titre || `Corrigé P.${cIdx + 1}`,
+                                  url: c.url,
+                                })),
+                              ];
+
                               const pdfCount = (hasEnonce ? 1 : 0) + corrigesList.length;
                               const videoCount = videosList.length;
-                              const totalActions = pdfCount + videoCount;
+                              const totalActions =
+                                pdfCount + videoCount + (hasCorrespondances ? 1 : 0);
                               const hasVideoPlaylist = videoCount >= 2 && pdfCount > 0;
                               const isCompactActions =
                                 totalActions <= 3 && !hasVideoPlaylist && !isTeacherView;
                               const hasBodyContent = Boolean(
                                 epreuve.description ||
-                                  (epreuve.themes && epreuve.themes.length > 0)
+                                  partiesSummary ||
+                                  isPendingSlot ||
+                                  (epreuve.themes && epreuve.themes.length > 0) ||
+                                  (epreuve.sousThemes && epreuve.sousThemes.length > 0)
                               );
 
                               const renderPdfButtons = () => (
@@ -1011,7 +1205,9 @@ export function ConcoursWidget({
                                       onClick={() =>
                                         onOpenPdf(
                                           epreuve.enonce,
-                                          `${block.titre} ${annee} (${selectedFiliere}) — ${epreuve.label} (Énoncé)`
+                                          `${block.titre.split("—")[0].trim()} ${annee} (${selectedFiliere}) — ${displayTitle}`,
+                                          pdfDocs.length > 1 ? pdfDocs : undefined,
+                                          0
                                         )
                                       }
                                       className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[32px] text-xs font-semibold rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors cursor-pointer whitespace-nowrap"
@@ -1028,7 +1224,9 @@ export function ConcoursWidget({
                                       onClick={() =>
                                         onOpenPdf(
                                           corr.url,
-                                          `${block.titre} ${annee} (${selectedFiliere}) — ${epreuve.label} (${corr.titre})`
+                                          `${block.titre.split("—")[0].trim()} ${annee} (${selectedFiliere}) — ${displayTitle}`,
+                                          pdfDocs.length > 1 ? pdfDocs : undefined,
+                                          (hasEnonce ? 1 : 0) + cIdx
                                         )
                                       }
                                       className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[32px] text-xs font-semibold rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer whitespace-nowrap max-w-full"
@@ -1042,6 +1240,19 @@ export function ConcoursWidget({
                                   ))}
                                 </>
                               );
+
+                              const renderTrainingButton = () =>
+                                hasCorrespondances ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setTrainingTarget({ block, epreuve })}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[32px] text-xs font-bold rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border border-amber-200/90 dark:border-amber-500/35 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors cursor-pointer whitespace-nowrap"
+                                    title="Voir les concours correspondants et exercices 24 Jours sur les mêmes notions"
+                                  >
+                                    <Compass className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Sujets liés</span>
+                                  </button>
+                                ) : null;
 
                               const renderVideoButtons = () =>
                                 videosList.map((vid, vIdx) => (
@@ -1073,7 +1284,7 @@ export function ConcoursWidget({
                                   data-compact-actions={isCompactActions ? "true" : "false"}
                                   className="epreuve-card p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#0d1322] border border-slate-200/90 dark:border-slate-800 hover:border-purple-300 dark:hover:border-purple-500/40 transition-colors shadow-2xs"
                                 >
-                                  {/* Région 1 : En-tête de l'épreuve */}
+                                  {/* Région 1 : En-tête de l'épreuve (titre cliquable -> modal d'entraînement intelligent) */}
                                   <header className="flex items-start justify-between gap-2">
                                     <div className="flex items-center flex-wrap gap-2 min-w-0">
                                       <span
@@ -1086,8 +1297,20 @@ export function ConcoursWidget({
                                         }`}
                                       />
                                       <h4 className="text-[13px] sm:text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug break-words">
-                                        {epreuve.label}
+                                        <button
+                                          type="button"
+                                          onClick={() => setTrainingTarget({ block, epreuve })}
+                                          className="text-left hover:text-purple-700 dark:hover:text-purple-300 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500 rounded-sm"
+                                          title="Cliquer pour explorer le sujet, les concours correspondants et les exercices ciblés"
+                                        >
+                                          {displayTitle}
+                                        </button>
                                       </h4>
+                                      {showLabelMeta && (
+                                        <span className="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-500/30">
+                                          {epreuve.label}
+                                        </span>
+                                      )}
                                       <span
                                         className={`shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-bold border ${
                                           isChimie
@@ -1099,6 +1322,12 @@ export function ConcoursWidget({
                                       >
                                         {epreuve.filiere || selectedFiliere}
                                       </span>
+                                      {epreuve.isPrepaSciencesCorrige && (
+                                        <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100/90 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 border border-emerald-300/80 dark:border-emerald-500/40">
+                                          <Award className="w-3 h-3 shrink-0" />
+                                          <span>Corrigé PrépaSciences</span>
+                                        </span>
+                                      )}
                                     </div>
 
                                     {isTeacherView && (
@@ -1131,18 +1360,26 @@ export function ConcoursWidget({
                                     )}
                                   </header>
 
-                                  {/* Région 2 : Description & Modules du programme */}
+                                  {/* Région 2 : Description / Parties, Statut réservé & Thèmes / Notions */}
                                   {hasBodyContent && (
                                     <div className="epreuve-body space-y-2 pl-0 sm:pl-4">
-                                      {epreuve.description && (
+                                      {isPendingSlot && epreuve.statusNote && (
+                                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200/90 dark:border-amber-500/30">
+                                          <Clock className="w-3.5 h-3.5 shrink-0" />
+                                          <span>{epreuve.statusNote}</span>
+                                        </div>
+                                      )}
+
+                                      {(epreuve.description || partiesSummary) && (
                                         <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
-                                          {epreuve.description}
+                                          {epreuve.description || partiesSummary}
                                         </p>
                                       )}
 
-                                      {epreuve.themes && epreuve.themes.length > 0 && (
+                                      {((epreuve.themes && epreuve.themes.length > 0) ||
+                                        (epreuve.sousThemes && epreuve.sousThemes.length > 0)) && (
                                         <div className="flex flex-wrap items-center gap-1.5">
-                                          {epreuve.themes.map((thId) => {
+                                          {(epreuve.themes || []).map((thId) => {
                                             const thInfo = themeMap[thId];
                                             if (!thInfo) return null;
                                             return (
@@ -1152,6 +1389,7 @@ export function ConcoursWidget({
                                                 onClick={(e) => {
                                                   e.stopPropagation();
                                                   setActiveTheme(thId);
+                                                  setActiveSousTheme("all");
                                                   collapseCurrentFiliere();
                                                 }}
                                                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 hover:bg-purple-50 hover:text-purple-800 hover:border-purple-300 dark:hover:bg-purple-950/60 dark:hover:text-purple-200 transition-colors cursor-pointer whitespace-nowrap"
@@ -1162,18 +1400,47 @@ export function ConcoursWidget({
                                               </button>
                                             );
                                           })}
+                                          {(epreuve.sousThemes || []).slice(0, 3).map((stId) => {
+                                            const stInfo = SOUS_THEME_MAP[stId];
+                                            if (!stInfo) return null;
+                                            return (
+                                              <button
+                                                key={stId}
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  setActiveTheme("all");
+                                                  setActiveSousTheme(stId);
+                                                  const matchingIds = filiereBlocks
+                                                    .filter((b) =>
+                                                      b.sujets.some((s) =>
+                                                        (s.sousThemes || []).includes(stId)
+                                                      )
+                                                    )
+                                                    .slice(0, 2)
+                                                    .map((b) => b.id);
+                                                  expandBlocksForFiliere(matchingIds);
+                                                }}
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-500/25 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors cursor-pointer whitespace-nowrap"
+                                                title={`Tous les concours sur : ${stInfo.label}`}
+                                              >
+                                                <span># {stInfo.shortLabel}</span>
+                                              </button>
+                                            );
+                                          })}
                                         </div>
                                       )}
                                     </div>
                                   )}
 
-                                  {/* Région 3 : Pied de carte — Documents PDF & Vidéos E-Learning Physique */}
+                                  {/* Région 3 : Pied de carte — Documents PDF, Entraînement Intelligent & Vidéos */}
                                   {totalActions > 0 && (
                                     <footer>
                                       {hasVideoPlaylist ? (
                                         <>
                                           <div className="flex flex-wrap items-center gap-2">
                                             {renderPdfButtons()}
+                                            {renderTrainingButton()}
                                           </div>
                                           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                                             <span className="text-[11px] font-bold uppercase tracking-wider text-purple-700/80 dark:text-purple-300/80 mr-0.5">
@@ -1189,6 +1456,7 @@ export function ConcoursWidget({
                                           }`}
                                         >
                                           {renderPdfButtons()}
+                                          {renderTrainingButton()}
                                           {renderVideoButtons()}
                                         </div>
                                       )}
@@ -1554,6 +1822,42 @@ export function ConcoursWidget({
           </div>
         </div>
       )}
+      {/* ── MODAL D'ENTRAÎNEMENT INTELLIGENT : CONCOURS CORRESPONDANTS & EXERCICES CIBLÉS ── */}
+      <SubjectTrainingModal
+        isOpen={Boolean(trainingTarget)}
+        block={trainingTarget?.block ?? null}
+        epreuve={trainingTarget?.epreuve ?? null}
+        allBlocks={concoursData}
+        selectedFiliere={selectedFiliere}
+        onClose={() => setTrainingTarget(null)}
+        onOpenPdf={onOpenPdf}
+        onOpenVideo={onOpenVideo}
+        onSelectSubject={(blk, ep) => setTrainingTarget({ block: blk, epreuve: ep })}
+        onFilterByTheme={(thId) => {
+          setActiveFilter("all");
+          setActiveMatiere("all");
+          setActiveTheme(thId);
+          setActiveSousTheme("all");
+          setSearchQuery("");
+          const matchingIds = filiereBlocks
+            .filter((b) => b.sujets.some((s) => (s.themes || []).includes(thId)))
+            .slice(0, 2)
+            .map((b) => b.id);
+          expandBlocksForFiliere(matchingIds);
+        }}
+        onFilterBySousTheme={(stId) => {
+          setActiveFilter("all");
+          setActiveMatiere("all");
+          setActiveTheme("all");
+          setActiveSousTheme(stId);
+          setSearchQuery("");
+          const matchingIds = filiereBlocks
+            .filter((b) => b.sujets.some((s) => (s.sousThemes || []).includes(stId)))
+            .slice(0, 2)
+            .map((b) => b.id);
+          expandBlocksForFiliere(matchingIds);
+        }}
+      />
     </div>
   );
 }

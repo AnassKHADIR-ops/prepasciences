@@ -32,6 +32,7 @@ import {
   List,
   Trophy,
   Film,
+  Award,
 } from "lucide-react";
 import {
   CrestIcon,
@@ -53,6 +54,12 @@ import {
 } from "@/data/elearningPhysiqueData";
 import { VideothequeWidget } from "./VideothequeWidget";
 import type { PdfDocOption } from "./PdfViewerModal";
+import { getConcoursDB } from "@/lib/concoursStore";
+import {
+  findConcoursForChapter,
+  SOUS_THEME_MAP,
+  ChapterConcoursMatch,
+} from "@/lib/concoursCorrespondances";
 
 interface CoursesWidgetProps {
   onOpenPdf: (url: string, title: string, docs?: PdfDocOption[], initialIndex?: number) => void;
@@ -2449,6 +2456,11 @@ export function CoursesWidget({
 
   const [expandedVideoChapters, setExpandedVideoChapters] = useState<Set<string>>(new Set());
   const [expandedConcoursChapters, setExpandedConcoursChapters] = useState<Set<string>>(new Set());
+  const [expandedAnnalesChapters, setExpandedAnnalesChapters] = useState<Set<string>>(new Set());
+  const [expandedTdChapters, setExpandedTdChapters] = useState<Set<string>>(new Set());
+  const [annalesScopeByChapter, setAnnalesScopeByChapter] = useState<
+    Record<string, "active" | "all">
+  >({});
 
   const toggleExpandVideos = (chapId: string) => {
     setExpandedVideoChapters((prev) => {
@@ -2467,6 +2479,26 @@ export function CoursesWidget({
       return next;
     });
   };
+
+  const toggleExpandAnnales = (chapId: string) => {
+    setExpandedAnnalesChapters((prev) => {
+      const next = new Set(prev);
+      if (next.has(chapId)) next.delete(chapId);
+      else next.add(chapId);
+      return next;
+    });
+  };
+
+  const toggleExpandTd = (chapId: string) => {
+    setExpandedTdChapters((prev) => {
+      const next = new Set(prev);
+      if (next.has(chapId)) next.delete(chapId);
+      else next.add(chapId);
+      return next;
+    });
+  };
+
+  const concoursDB = useMemo(() => getConcoursDB(), []);
 
   const activeCoursesData = useMemo(() => {
     const base = courses && courses.length > 0 ? courses : PC_COURSES_DATA;
@@ -2500,6 +2532,23 @@ export function CoursesWidget({
 
     return list;
   }, [activeCoursesData, chapterOrderByLevel, selectedNiveau]);
+
+  // Correspondances intelligentes Chapitre -> Annales PDF officielles (CNC, Mines, Centrale, CCINP, X-ENS, e3a)
+  const chapterAnnalesMap = useMemo(() => {
+    const map: Record<
+      string,
+      { all: ChapterConcoursMatch[]; forFiliere: ChapterConcoursMatch[] }
+    > = {};
+    allChapters.forEach((ch) => {
+      const allMatches = findConcoursForChapter(ch.id, concoursDB, "ALL");
+      const filMatches =
+        selectedFiliere === "ALL"
+          ? allMatches
+          : allMatches.filter((m) => m.filieres.includes(selectedFiliere));
+      map[ch.id] = { all: allMatches, forFiliere: filMatches };
+    });
+    return map;
+  }, [allChapters, concoursDB, selectedFiliere]);
 
   // Filtrage par module et recherche textuelle
   const filteredChapters = useMemo(() => {
@@ -3531,6 +3580,17 @@ export function CoursesWidget({
                   const fiches = chapter.fiches || [];
                   const courseVideos = getChapterCourseVideos(chapter, selectedFiliere);
                   const concoursVideos = getChapterConcoursVideos(chapter, selectedFiliere);
+                  const chapterAnnales = chapterAnnalesMap[chapter.id] || {
+                    all: [],
+                    forFiliere: [],
+                  };
+                  const annalesScope =
+                    annalesScopeByChapter[chapter.id] ||
+                    (chapterAnnales.forFiliere.length > 0 ? "active" : "all");
+                  const visibleAnnales =
+                    annalesScope === "all" || selectedFiliere === "ALL"
+                      ? chapterAnnales.all
+                      : chapterAnnales.forFiliere;
                   const accent = getModuleAccent(chapter.moduleId);
                   const activeTab: ChapterTabId = chapterTabs[chapter.id] || "all";
                   const videoViewMode = chapterVideoView[chapter.id] || "grid";
@@ -3650,13 +3710,19 @@ export function CoursesWidget({
                                 {concoursVideos.length > 0 && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md bg-[#F8F3E6] dark:bg-amber-950/50 text-[#9A7828] dark:text-amber-300">
                                     <LaurelAwardIcon className="w-3 h-3" />
-                                    {concoursVideos.length} concours
+                                    {concoursVideos.length} concours vidéo
+                                  </span>
+                                )}
+                                {chapterAnnales.all.length > 0 && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-200">
+                                    <Trophy className="w-3 h-3" />
+                                    {visibleAnnales.length} annale{visibleAnnales.length > 1 ? "s" : ""} PDF
                                   </span>
                                 )}
                                 {tds.length > 0 && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md bg-[#EAF5EF] dark:bg-emerald-950/50 text-[#1E6B47] dark:text-emerald-300">
                                     <QuillSheetIcon className="w-3 h-3" />
-                                    {tds.length} TD
+                                    {tds.length} TD &amp; Exos
                                   </span>
                                 )}
                               </span>
@@ -3751,6 +3817,14 @@ export function CoursesWidget({
                         const displayedCourseVideos = isVideosExpanded ? courseVideos : courseVideos.slice(0, 8);
                         const isConcoursExpanded = expandedConcoursChapters.has(chapter.id);
                         const displayedConcoursVideos = isConcoursExpanded ? concoursVideos : concoursVideos.slice(0, 8);
+                        const isAnnalesExpanded = expandedAnnalesChapters.has(chapter.id);
+                        const displayedAnnales = isAnnalesExpanded
+                          ? visibleAnnales
+                          : visibleAnnales.slice(0, 6);
+                        const isTdExpanded = expandedTdChapters.has(chapter.id);
+                        const displayedTds = isTdExpanded ? tds : tds.slice(0, 6);
+                        const hasAnyConcours =
+                          concoursVideos.length > 0 || chapterAnnales.all.length > 0;
 
                         // Bundle multi-documents (Polycopié + Fiches résumé) pour basculer dans le lecteur <dialog>
                         const coursAndFichesDocs: PdfDocOption[] = [
@@ -3765,7 +3839,7 @@ export function CoursesWidget({
 
                         const showFiches = activeTab === "all" || activeTab === "fiches";
                         const showVideos = activeTab === "all" || activeTab === "videos";
-                        const showConcours = (activeTab === "all" || activeTab === "concours") && concoursVideos.length > 0;
+                        const showConcours = (activeTab === "all" || activeTab === "concours") && hasAnyConcours;
                         const showTd = activeTab === "all" || activeTab === "td";
 
                         return (
@@ -3817,7 +3891,7 @@ export function CoursesWidget({
                                   ({courseVideos.length})
                                 </span>
                               </button>
-                              {concoursVideos.length > 0 && (
+                              {hasAnyConcours && (
                                 <button
                                   type="button"
                                   role="tab"
@@ -3828,9 +3902,9 @@ export function CoursesWidget({
                                   className="ps-ch-tab"
                                 >
                                   <LaurelAwardIcon className="w-3.5 h-3.5" />
-                                  <span>Concours</span>
+                                  <span>Concours &amp; Annales</span>
                                   <span className="text-[10.5px] opacity-70 tabular-nums">
-                                    ({concoursVideos.length})
+                                    ({concoursVideos.length + visibleAnnales.length})
                                   </span>
                                 </button>
                               )}
@@ -4114,153 +4188,360 @@ export function CoursesWidget({
                                 </div>
                               )}
 
-                              {/* ── SECTION 3 : EXTRAITS DE CONCOURS & PROBLÈMES TYPES ── */}
+                              {/* ── SECTION 3 : EXTRAITS DE CONCOURS & ANNALES PDF DU CHAPITRE ── */}
                               {showConcours && (
-                                <div className="space-y-3">
-                                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <LaurelAwardIcon className="w-4 h-4 text-[#9A7828] dark:text-[#D4B26A]" />
-                                      <span className="font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-                                        Extraits de concours &amp; Problèmes types
-                                      </span>
-                                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F8F3E6] dark:bg-amber-950/60 text-[#7D601E] dark:text-[#E3C789] border border-[#C6A15B]/35 tabular-nums">
-                                        {concoursVideos.length}
-                                      </span>
-                                    </div>
+                                <div className="space-y-5">
+                                  {/* 3A. Annales de Concours PDF correspondantes (2000–2026) */}
+                                  {chapterAnnales.all.length > 0 && (
+                                    <div className="space-y-3">
+                                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <Trophy className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                                          <span className="font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                                            Annales de Concours PDF sur ce chapitre
+                                          </span>
+                                          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-200 border border-purple-200/80 dark:border-purple-500/30 tabular-nums">
+                                            {visibleAnnales.length}
+                                          </span>
+                                        </div>
 
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <div
-                                        role="group"
-                                        aria-label="Disposition des extraits concours"
-                                        className="inline-flex items-center p-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700"
-                                      >
-                                        <button
-                                          type="button"
-                                          aria-pressed={concoursViewMode === "grid"}
-                                          onClick={() =>
-                                            setChapterConcoursView((prev) => ({ ...prev, [chapter.id]: "grid" }))
-                                          }
-                                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
-                                            concoursViewMode === "grid"
-                                              ? "bg-[#9A7828] text-white"
-                                              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                                          }`}
-                                        >
-                                          <LayoutGrid className="w-3 h-3" />
-                                          <span className="hidden sm:inline">Grille</span>
-                                        </button>
-                                        <button
-                                          type="button"
-                                          aria-pressed={concoursViewMode === "list"}
-                                          onClick={() =>
-                                            setChapterConcoursView((prev) => ({ ...prev, [chapter.id]: "list" }))
-                                          }
-                                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
-                                            concoursViewMode === "list"
-                                              ? "bg-[#9A7828] text-white"
-                                              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                                          }`}
-                                        >
-                                          <List className="w-3 h-3" />
-                                          <span className="hidden sm:inline">Liste</span>
-                                        </button>
+                                        {selectedFiliere !== "ALL" && (
+                                          <div
+                                            role="group"
+                                            aria-label="Portée filière des annales"
+                                            className="inline-flex items-center p-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 text-[11px]"
+                                          >
+                                            <button
+                                              type="button"
+                                              aria-pressed={annalesScope === "active"}
+                                              onClick={() =>
+                                                setAnnalesScopeByChapter((prev) => ({
+                                                  ...prev,
+                                                  [chapter.id]: "active",
+                                                }))
+                                              }
+                                              className={`px-2.5 py-1 rounded-full font-semibold transition-colors cursor-pointer ${
+                                                annalesScope === "active"
+                                                  ? "bg-purple-600 text-white"
+                                                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                                              }`}
+                                            >
+                                              Filière {selectedFiliere} ({chapterAnnales.forFiliere.length})
+                                            </button>
+                                            <button
+                                              type="button"
+                                              aria-pressed={annalesScope === "all"}
+                                              onClick={() =>
+                                                setAnnalesScopeByChapter((prev) => ({
+                                                  ...prev,
+                                                  [chapter.id]: "all",
+                                                }))
+                                              }
+                                              className={`px-2.5 py-1 rounded-full font-semibold transition-colors cursor-pointer ${
+                                                annalesScope === "all"
+                                                  ? "bg-purple-600 text-white"
+                                                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                                              }`}
+                                            >
+                                              Toutes ({chapterAnnales.all.length})
+                                            </button>
+                                          </div>
+                                        )}
                                       </div>
 
-                                      {isTeacherView && chapter.hiddenConcoursVideoIds && chapter.hiddenConcoursVideoIds.length > 0 && (
-                                        <button
-                                          type="button"
-                                          onClick={() => restoreVideos(chapter.moduleId || activeModule, chapter.id, true)}
-                                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-slate-800 hover:bg-slate-700 text-[#E3C789] border border-[#C6A15B]/35 transition-colors cursor-pointer"
-                                        >
-                                          <RotateCcw className="w-3 h-3" />
-                                          <span>Restaurer ({chapter.hiddenConcoursVideoIds.length})</span>
-                                        </button>
+                                      {displayedAnnales.length > 0 ? (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                          {displayedAnnales.map((match, mIdx) => {
+                                            const ep = match.epreuve;
+                                            const title =
+                                              ep.titreSujet && ep.titreSujet.trim() !== ""
+                                                ? ep.titreSujet.trim()
+                                                : ep.label;
+                                            const corrigesList =
+                                              ep.corriges && ep.corriges.length > 0
+                                                ? ep.corriges
+                                                : ep.correction && ep.correction.trim() !== ""
+                                                ? [{ id: "legacy", titre: "Corrigé", url: ep.correction }]
+                                                : [];
+                                            const pdfDocs: PdfDocOption[] = [
+                                              ...(match.hasEnonce
+                                                ? [{ label: "Énoncé", url: ep.enonce }]
+                                                : []),
+                                              ...corrigesList.map((c, idx) => ({
+                                                label: c.titre || `Corrigé ${idx + 1}`,
+                                                url: c.url,
+                                              })),
+                                            ];
+                                            const modalTitle = `${match.blockShortTitre} ${ep.annee} (${ep.filiere}) — ${title}`;
+
+                                            return (
+                                              <div
+                                                key={`${match.blockId}-${ep.id || mIdx}`}
+                                                className="p-3 rounded-xl bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 hover:border-purple-300 dark:hover:border-purple-500/40 transition-colors flex flex-col justify-between gap-2.5"
+                                              >
+                                                <div className="space-y-1.5">
+                                                  <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-bold">
+                                                    <span className="px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 border border-purple-200/80 dark:border-purple-500/30">
+                                                      {match.blockIcon} {match.blockShortTitre}
+                                                    </span>
+                                                    <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 tabular-nums">
+                                                      {ep.annee}
+                                                    </span>
+                                                    <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                                      {ep.filiere}
+                                                    </span>
+                                                    {ep.isPrepaSciencesCorrige && (
+                                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 border border-emerald-300/70 dark:border-emerald-500/40">
+                                                        <Award className="w-2.5 h-2.5" />
+                                                        <span>PrépaSciences</span>
+                                                      </span>
+                                                    )}
+                                                  </div>
+
+                                                  <h4 className="text-[13px] font-bold text-slate-900 dark:text-white leading-snug line-clamp-2">
+                                                    {title}
+                                                  </h4>
+
+                                                  {match.matchedSousThemes.length > 0 && (
+                                                    <div className="flex flex-wrap gap-1">
+                                                      {match.matchedSousThemes.slice(0, 2).map((stId) => {
+                                                        const st = SOUS_THEME_MAP[stId];
+                                                        if (!st) return null;
+                                                        return (
+                                                          <span
+                                                            key={stId}
+                                                            className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-500/25"
+                                                          >
+                                                            # {st.shortLabel}
+                                                          </span>
+                                                        );
+                                                      })}
+                                                    </div>
+                                                  )}
+                                                </div>
+
+                                                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                                                  {match.hasEnonce && (
+                                                    <button
+                                                      type="button"
+                                                      onClick={() =>
+                                                        onOpenPdf(
+                                                          ep.enonce,
+                                                          modalTitle,
+                                                          pdfDocs.length > 1 ? pdfDocs : undefined,
+                                                          0
+                                                        )
+                                                      }
+                                                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors cursor-pointer"
+                                                    >
+                                                      <FileText className="w-3 h-3" />
+                                                      <span>Énoncé</span>
+                                                    </button>
+                                                  )}
+                                                  {corrigesList.slice(0, 2).map((corr, cIdx) => (
+                                                    <button
+                                                      key={corr.id || cIdx}
+                                                      type="button"
+                                                      onClick={() =>
+                                                        onOpenPdf(
+                                                          corr.url,
+                                                          modalTitle,
+                                                          pdfDocs.length > 1 ? pdfDocs : undefined,
+                                                          (match.hasEnonce ? 1 : 0) + cIdx
+                                                        )
+                                                      }
+                                                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer"
+                                                      title={corr.titre}
+                                                    >
+                                                      <CheckCircle2 className="w-3 h-3" />
+                                                      <span className="truncate max-w-[125px]">
+                                                        {corr.titre || "Corrigé"}
+                                                      </span>
+                                                    </button>
+                                                  ))}
+                                                </div>
+                                              </div>
+                                            );
+                                          })}
+                                        </div>
+                                      ) : (
+                                        <div className="p-3.5 text-center rounded-xl bg-white/70 dark:bg-slate-900/40 border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
+                                          Aucune annale PDF spécifique en {selectedFiliere} pour ce chapitre. Cliquez sur « Toutes ({chapterAnnales.all.length}) » pour consulter les sujets des autres filières CPGE.
+                                        </div>
+                                      )}
+
+                                      {visibleAnnales.length > 6 && (
+                                        <div className="text-center pt-1">
+                                          <button
+                                            type="button"
+                                            onClick={() => toggleExpandAnnales(chapter.id)}
+                                            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-[#0E1525] hover:border-purple-500 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700 transition-colors cursor-pointer"
+                                          >
+                                            <span>
+                                              {isAnnalesExpanded
+                                                ? "Afficher moins"
+                                                : `Afficher les ${visibleAnnales.length} annales PDF`}
+                                            </span>
+                                            <ChevronDown
+                                              className={`w-3.5 h-3.5 transition-transform ${
+                                                isAnnalesExpanded ? "rotate-180" : ""
+                                              }`}
+                                            />
+                                          </button>
+                                        </div>
                                       )}
                                     </div>
-                                  </div>
+                                  )}
 
-                                  <div className={concoursViewMode === "list" ? "space-y-2" : "ps-vid-grid"}>
-                                    {displayedConcoursVideos.map((cVid, cIdx) => (
-                                      <ConcoursExtractCard
-                                        key={cVid.id || cIdx}
-                                        vid={cVid}
-                                        index={cIdx}
-                                        totalCount={displayedConcoursVideos.length}
-                                        chapTitre={chapter.titre}
-                                        viewMode={concoursViewMode}
-                                        onOpenPdf={onOpenPdf}
-                                        onOpenVideo={onOpenVideo}
-                                        isTeacherView={isTeacherView}
-                                        onEdit={
-                                          isTeacherView
-                                            ? () => openEditSession(chapter, cVid, true)
-                                            : undefined
-                                        }
-                                        onDelete={
-                                          isTeacherView
-                                            ? () => removeVideo(chapter.moduleId || activeModule, chapter.id, cVid.id, true)
-                                            : undefined
-                                        }
-                                        onTransfer={
-                                          isTeacherView
-                                            ? () => openTransferModal(cVid, chapter, true)
-                                            : undefined
-                                        }
-                                        onMoveUp={
-                                          isTeacherView && cIdx > 0
-                                            ? () => handleMoveVideo(chapter, cVid.id, "prev", true)
-                                            : undefined
-                                        }
-                                        onMoveDown={
-                                          isTeacherView && cIdx < displayedConcoursVideos.length - 1
-                                            ? () => handleMoveVideo(chapter, cVid.id, "next", true)
-                                            : undefined
-                                        }
-                                        onDragStart={(e) => handleDragStart(chapter.moduleId || activeModule, chapter.id, cVid.id, true, cVid, e)}
-                                        onDragOver={(e) => handleDragOver(chapter.id, cVid.id, true, e)}
-                                        onDragEnd={handleDragEnd}
-                                        onDrop={() => handleDrop(chapter, cVid.id, true)}
-                                        isDragging={
-                                          draggedVideo?.chapterId === chapter.id &&
-                                          draggedVideo?.videoId === cVid.id &&
-                                          draggedVideo?.isConcours
-                                        }
-                                        isDragOver={
-                                          dragOverVideo?.chapterId === chapter.id &&
-                                          dragOverVideo?.videoId === cVid.id &&
-                                          dragOverVideo?.isConcours
-                                        }
-                                      />
-                                    ))}
-                                  </div>
+                                  {/* 3B. Extraits Vidéo de Concours & Problèmes Types */}
+                                  {concoursVideos.length > 0 && (
+                                    <div className="space-y-3">
+                                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <LaurelAwardIcon className="w-4 h-4 text-[#9A7828] dark:text-[#D4B26A]" />
+                                          <span className="font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                                            Extraits de concours &amp; Problèmes types (Vidéos)
+                                          </span>
+                                          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F8F3E6] dark:bg-amber-950/60 text-[#7D601E] dark:text-[#E3C789] border border-[#C6A15B]/35 tabular-nums">
+                                            {concoursVideos.length}
+                                          </span>
+                                        </div>
 
-                                  {concoursVideos.length > 8 && (
-                                    <div className="text-center pt-1">
-                                      <button
-                                        type="button"
-                                        onClick={() => toggleExpandConcours(chapter.id)}
-                                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-[#0E1525] hover:border-[#9A7828] text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700 transition-colors cursor-pointer"
-                                      >
-                                        <span>
-                                          {isConcoursExpanded
-                                            ? "Afficher moins"
-                                            : `Afficher les ${concoursVideos.length} extraits`}
-                                        </span>
-                                        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isConcoursExpanded ? "rotate-180" : ""}`} />
-                                      </button>
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <div
+                                            role="group"
+                                            aria-label="Disposition des extraits concours"
+                                            className="inline-flex items-center p-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700"
+                                          >
+                                            <button
+                                              type="button"
+                                              aria-pressed={concoursViewMode === "grid"}
+                                              onClick={() =>
+                                                setChapterConcoursView((prev) => ({ ...prev, [chapter.id]: "grid" }))
+                                              }
+                                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                                                concoursViewMode === "grid"
+                                                  ? "bg-[#9A7828] text-white"
+                                                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                                              }`}
+                                            >
+                                              <LayoutGrid className="w-3 h-3" />
+                                              <span className="hidden sm:inline">Grille</span>
+                                            </button>
+                                            <button
+                                              type="button"
+                                              aria-pressed={concoursViewMode === "list"}
+                                              onClick={() =>
+                                                setChapterConcoursView((prev) => ({ ...prev, [chapter.id]: "list" }))
+                                              }
+                                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                                                concoursViewMode === "list"
+                                                  ? "bg-[#9A7828] text-white"
+                                                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                                              }`}
+                                            >
+                                              <List className="w-3 h-3" />
+                                              <span className="hidden sm:inline">Liste</span>
+                                            </button>
+                                          </div>
+
+                                          {isTeacherView && chapter.hiddenConcoursVideoIds && chapter.hiddenConcoursVideoIds.length > 0 && (
+                                            <button
+                                              type="button"
+                                              onClick={() => restoreVideos(chapter.moduleId || activeModule, chapter.id, true)}
+                                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-slate-800 hover:bg-slate-700 text-[#E3C789] border border-[#C6A15B]/35 transition-colors cursor-pointer"
+                                            >
+                                              <RotateCcw className="w-3 h-3" />
+                                              <span>Restaurer ({chapter.hiddenConcoursVideoIds.length})</span>
+                                            </button>
+                                          )}
+                                        </div>
+                                      </div>
+
+                                      <div className={concoursViewMode === "list" ? "space-y-2" : "ps-vid-grid"}>
+                                        {displayedConcoursVideos.map((cVid, cIdx) => (
+                                          <ConcoursExtractCard
+                                            key={cVid.id || cIdx}
+                                            vid={cVid}
+                                            index={cIdx}
+                                            totalCount={displayedConcoursVideos.length}
+                                            chapTitre={chapter.titre}
+                                            viewMode={concoursViewMode}
+                                            onOpenPdf={onOpenPdf}
+                                            onOpenVideo={onOpenVideo}
+                                            isTeacherView={isTeacherView}
+                                            onEdit={
+                                              isTeacherView
+                                                ? () => openEditSession(chapter, cVid, true)
+                                                : undefined
+                                            }
+                                            onDelete={
+                                              isTeacherView
+                                                ? () => removeVideo(chapter.moduleId || activeModule, chapter.id, cVid.id, true)
+                                                : undefined
+                                            }
+                                            onTransfer={
+                                              isTeacherView
+                                                ? () => openTransferModal(cVid, chapter, true)
+                                                : undefined
+                                            }
+                                            onMoveUp={
+                                              isTeacherView && cIdx > 0
+                                                ? () => handleMoveVideo(chapter, cVid.id, "prev", true)
+                                                : undefined
+                                            }
+                                            onMoveDown={
+                                              isTeacherView && cIdx < displayedConcoursVideos.length - 1
+                                                ? () => handleMoveVideo(chapter, cVid.id, "next", true)
+                                                : undefined
+                                            }
+                                            onDragStart={(e) => handleDragStart(chapter.moduleId || activeModule, chapter.id, cVid.id, true, cVid, e)}
+                                            onDragOver={(e) => handleDragOver(chapter.id, cVid.id, true, e)}
+                                            onDragEnd={handleDragEnd}
+                                            onDrop={() => handleDrop(chapter, cVid.id, true)}
+                                            isDragging={
+                                              draggedVideo?.chapterId === chapter.id &&
+                                              draggedVideo?.videoId === cVid.id &&
+                                              draggedVideo?.isConcours
+                                            }
+                                            isDragOver={
+                                              dragOverVideo?.chapterId === chapter.id &&
+                                              dragOverVideo?.videoId === cVid.id &&
+                                              dragOverVideo?.isConcours
+                                            }
+                                          />
+                                        ))}
+                                      </div>
+
+                                      {concoursVideos.length > 8 && (
+                                        <div className="text-center pt-1">
+                                          <button
+                                            type="button"
+                                            onClick={() => toggleExpandConcours(chapter.id)}
+                                            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-[#0E1525] hover:border-[#9A7828] text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700 transition-colors cursor-pointer"
+                                          >
+                                            <span>
+                                              {isConcoursExpanded
+                                                ? "Afficher moins"
+                                                : `Afficher les ${concoursVideos.length} extraits`}
+                                            </span>
+                                            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isConcoursExpanded ? "rotate-180" : ""}`} />
+                                          </button>
+                                        </div>
+                                      )}
                                     </div>
                                   )}
                                 </div>
                               )}
 
-                              {/* ── SECTION 4 : TD & DEVOIRS LIBRES (DL) ── */}
+                              {/* ── SECTION 4 : TD, EXERCICES CIBLÉS & DEVOIRS LIBRES (DL) ── */}
                               {showTd && (
                                 <div className="space-y-3">
                                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
                                     <div className="flex items-center gap-2">
                                       <QuillSheetIcon className="w-4 h-4 text-[#1E6B47] dark:text-emerald-400" />
                                       <span className="font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-                                        TD &amp; Devoirs Libres (DL)
+                                        TD, Exercices Ciblés &amp; Devoirs Libres
                                       </span>
                                       <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700 tabular-nums">
                                         {tds.length}
@@ -4281,7 +4562,7 @@ export function CoursesWidget({
 
                                   {tds.length > 0 ? (
                                     <div className="space-y-2">
-                                      {tds.map((td, tIdx) => (
+                                      {displayedTds.map((td, tIdx) => (
                                         <CourseExerciseLine
                                           key={td.id || tIdx}
                                           item={td}
@@ -4297,6 +4578,27 @@ export function CoursesWidget({
                                           }
                                         />
                                       ))}
+
+                                      {tds.length > 6 && (
+                                        <div className="text-center pt-1.5">
+                                          <button
+                                            type="button"
+                                            onClick={() => toggleExpandTd(chapter.id)}
+                                            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-[#0E1525] hover:border-[#1E6B47] text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700 transition-colors cursor-pointer"
+                                          >
+                                            <span>
+                                              {isTdExpanded
+                                                ? "Afficher moins"
+                                                : `Afficher tous les ${tds.length} TD & exercices`}
+                                            </span>
+                                            <ChevronDown
+                                              className={`w-3.5 h-3.5 transition-transform ${
+                                                isTdExpanded ? "rotate-180" : ""
+                                              }`}
+                                            />
+                                          </button>
+                                        </div>
+                                      )}
                                     </div>
                                   ) : (
                                     <div className="p-4 text-center rounded-xl bg-white/70 dark:bg-slate-900/40 border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500">

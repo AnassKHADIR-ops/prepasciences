@@ -1367,6 +1367,22 @@ dialog.ps-pdf-dialog::backdrop {
   }
 }
 
+/* Native <dialog> modal scroll containment & backdrop (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.ps-training-dialog::backdrop {
+  background: rgba(8, 13, 26, 0.72);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
 
 
 

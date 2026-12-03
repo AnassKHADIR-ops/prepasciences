@@ -137,9 +137,17 @@ export function PdfViewerModal({
     >
       {isOpen && activeUrl ? (
         <>
-          {/* Header minimaliste académique */}
-          <header className="px-4 sm:px-6 py-3.5 bg-[#080d1a] border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
+          {/* Header minimaliste académique aux couleurs PrepaSciences */}
+          <header className="px-4 sm:px-6 py-3 bg-[#080d1a] border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/95 p-1 flex items-center justify-center shrink-0 shadow-sm ring-1 ring-purple-500/30">
+                <img
+                  src="/logo-icon.png"
+                  alt="PrepaSciences"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+
               <span
                 className={`text-[10.5px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full text-white shrink-0 ${
                   isCorrige
@@ -157,8 +165,10 @@ export function PdfViewerModal({
                 >
                   {displayTitle}
                 </h1>
-                <p className="text-[11px] text-slate-400 hidden sm:block truncate">
-                  Physique-Chimie CPGE · Pr. Hassan EDDAMS
+                <p className="text-[11px] text-slate-400 hidden sm:flex items-center gap-1.5 truncate">
+                  <span className="font-semibold text-purple-300">prepasciences.com</span>
+                  <span>·</span>
+                  <span>Physique-Chimie CPGE · Pr. Hassan EDDAMS</span>
                 </p>
               </div>
             </div>
@@ -247,14 +257,21 @@ export function PdfViewerModal({
               onLoad={() => setLoadedUrl(embedUrl)}
             />
 
-            {/* Bandeau d'aide discret */}
-            <div className="bg-[#080d1a] border-t border-slate-800 px-4 py-2 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
+            {/* Bandeau de marque & d'aide discret */}
+            <div className="bg-[#080d1a] border-t border-slate-800 px-4 py-2 flex items-center justify-between gap-3 text-[11px] text-slate-400 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
-                <AlertCircle className="w-3.5 h-3.5 text-[#C6A15B] shrink-0" />
-                <span className="hidden sm:inline truncate">
+                <img
+                  src="/logo-icon.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="w-4 h-4 rounded bg-white/95 p-0.5 object-contain shrink-0"
+                />
+                <span className="font-semibold text-purple-300 shrink-0">prepasciences.com</span>
+                <span className="hidden md:inline text-slate-600">|</span>
+                <AlertCircle className="w-3.5 h-3.5 text-[#C6A15B] shrink-0 hidden md:inline" />
+                <span className="hidden md:inline truncate">
                   Si Google Drive restreint la prévisualisation intégrée, ouvrez le document directement :
                 </span>
-                <span className="sm:hidden">Un souci d&apos;affichage ?</span>
               </div>
               <a
                 href={activeUrl}

@@ -311,6 +311,54 @@ function resolveSessionThumbnail(
   return undefined;
 }
 
+/**
+ * Fusion additive non destructive : injecte dans un cache localStorage existant (v8)
+ * les nouveaux modules, chapitres ou exercices séparés (ex-sep-*) ajoutés au catalogue statique
+ * sans jamais écraser ni supprimer les ajouts locaux du professeur.
+ */
+function mergeStaticCatalogAdditions(cached: ModuleCoursBlock[]): {
+  data: ModuleCoursBlock[];
+  changed: boolean;
+} {
+  let changed = false;
+  const result: ModuleCoursBlock[] = cached.map((m) => ({
+    ...m,
+    chapitres: (m.chapitres || []).map((c) => ({
+      ...c,
+      tds: [...(c.tds || [])],
+    })),
+  }));
+
+  for (const staticMod of PC_COURSES_DATA) {
+    const targetMod = result.find((m) => m.id === staticMod.id);
+    if (!targetMod) {
+      result.push(JSON.parse(JSON.stringify(staticMod)));
+      changed = true;
+      continue;
+    }
+
+    for (const staticChap of staticMod.chapitres) {
+      const targetChap = targetMod.chapitres.find((c) => c.id === staticChap.id);
+      if (!targetChap) {
+        targetMod.chapitres.push(JSON.parse(JSON.stringify(staticChap)));
+        changed = true;
+        continue;
+      }
+
+      const existingTdIds = new Set((targetChap.tds || []).map((t) => t.id));
+      for (const staticTd of staticChap.tds || []) {
+        if (staticTd.id && staticTd.id.startsWith("ex-sep-") && !existingTdIds.has(staticTd.id)) {
+          targetChap.tds.push(JSON.parse(JSON.stringify(staticTd)));
+          existingTdIds.add(staticTd.id);
+          changed = true;
+        }
+      }
+    }
+  }
+
+  return { data: result, changed };
+}
+
 // ── Stockage Local (Cache rapide navigateur) ──
 export function getCoursesDB(): ModuleCoursBlock[] {
   if (typeof window === "undefined") return PC_COURSES_DATA;
@@ -324,11 +372,12 @@ export function getCoursesDB(): ModuleCoursBlock[] {
     if (!Array.isArray(parsed) || parsed.length === 0) {
       return cloneStaticCourses();
     }
-    const { data: migrated, changed } = migrateCoursesDriveUrls(parsed);
-    if (changed) {
-      localStorage.setItem(COURSES_STORAGE_KEY, JSON.stringify(migrated));
+    const { data: migrated, changed: urlChanged } = migrateCoursesDriveUrls(parsed);
+    const { data: merged, changed: catChanged } = mergeStaticCatalogAdditions(migrated);
+    if (urlChanged || catChanged) {
+      localStorage.setItem(COURSES_STORAGE_KEY, JSON.stringify(merged));
     }
-    return migrated;
+    return merged;
   } catch {
     return cloneStaticCourses();
   }

@@ -55,12 +55,12 @@ export function EddamsNavbar({
           : "bg-[#F6F7FA]/90 border-slate-200/85 shadow-[0_1px_10px_rgba(15,23,42,0.04)] text-slate-800"
       }`}
     >
-      <div className="max-w-[1460px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-[1460px] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* ── Gauche : Logo Officiel Physique-Chimie & Titre ── */}
         <div className="flex items-center gap-2 sm:gap-6 min-w-0">
           <Link
             href="/eddams"
-            className="flex items-center gap-2.5 sm:gap-3 group shrink-0 focus:outline-hidden"
+            className="flex items-center gap-2 sm:gap-3 group min-w-0 focus:outline-hidden"
           >
             {/* Logo Officiel Physique-Chimie (Atome 3D) */}
             <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-2xl overflow-hidden shadow-md shadow-purple-500/25 group-hover:scale-105 transition-transform shrink-0 border border-purple-500/30 bg-white dark:bg-slate-900 flex items-center justify-center p-0.5">
@@ -171,7 +171,7 @@ export function EddamsNavbar({
         </div>
 
         {/* ── Droite : Switch 1ère / 2ème année + Mode Nuit + Profil + Déconnexion ── */}
-        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {/* Switch compact 1ère année / 2ème année (juste à côté du mode nuit) */}
           {activeTab === "cours" && onSelectNiveau && (
             <div
@@ -242,7 +242,7 @@ export function EddamsNavbar({
           {/* Pilule Utilisateur (Professeur ou Étudiant) */}
           {activeUser ? (
             <div
-              className={`flex items-center gap-2 pl-1 pr-3 py-1 rounded-full text-xs font-bold border transition-colors ${
+              className={`flex items-center gap-2 p-1 sm:pl-1 sm:pr-3 sm:py-1 rounded-full text-xs font-bold border transition-colors ${
                 theme === "dark"
                   ? isTeacher
                     ? "bg-purple-950/60 border-purple-500/40 text-purple-200"
@@ -251,6 +251,7 @@ export function EddamsNavbar({
                   ? "bg-purple-100/80 border-purple-300/80 text-purple-950"
                   : "bg-white/90 border-purple-200/70 text-slate-800"
               }`}
+              title={displayName}
             >
               {/* Cercle avec Logo ou Initiales */}
               <div
@@ -272,11 +273,11 @@ export function EddamsNavbar({
               </div>
 
               {/* Prénom & Badge Admin */}
-              <span className="truncate max-w-[100px] sm:max-w-[140px]">
+              <span className="hidden sm:inline truncate max-w-[100px] sm:max-w-[140px]">
                 {firstName}
               </span>
               {activeUser?.role === "admin" && (
-                <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-purple-600 text-white shadow-2xs">
+                <span className="hidden sm:inline text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-purple-600 text-white shadow-2xs">
                   Admin
                 </span>
               )}

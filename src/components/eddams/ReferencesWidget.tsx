@@ -27,6 +27,7 @@ const COLLECTION_ICONS: Record<string, string> = {
   all: "📚",
   "programmes-officiels": "📋",
   eddams: "🎓",
+  "24-jours": "🗓️",
   "annales-concours": "🏆",
   "tout-en-un": "📘",
   perez: "📗",

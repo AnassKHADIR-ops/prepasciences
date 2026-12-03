@@ -177,6 +177,7 @@ export default function MobileNav({ isOpen, onClose }: MobileNavProps) {
                   alt={data.professor.name}
                   width={48}
                   height={48}
+                  unoptimized={data.professor.photoUrl.endsWith(".svg")}
                   className="w-full h-full object-cover object-top"
                 />
               </div>

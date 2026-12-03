@@ -103,7 +103,7 @@ export const POLES_DATA: Record<"maths" | "pc", PoleData> = {
       name: "Hassan EDDAMS",
       title: "Professeur Agrégé",
       center: "CPGE Lycée Moulay Abdellah- Safi",
-      photoUrl: "/hassan-eddams.webp",
+      photoUrl: "/profs/prof-pc.svg",
       profileHref: "/eddams",
       whatsAppUrl:
         "https://wa.me/212721729799?text=Bonjour%20Professeur%20Hassan%20Eddams,%20je%20souhaite%20des%20informations%20sur%20le%20P%C3%B4le%20Physique-Chimie%20CPGE",

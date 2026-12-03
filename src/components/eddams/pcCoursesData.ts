@@ -1,10 +1,11 @@
-import { ModuleCoursBlock } from "@/types/courses";
+import { CourseExercise, ModuleCoursBlock } from "@/types/courses";
+import { EXERCICES_SEPARES_DATA } from "@/data/exercicesSeparesData";
 export type { ChapitreItem, ModuleCoursBlock } from "@/types/courses";
 
 // =========================================================================
 // 1. PÔLE 1ère ANNÉE : SUP (MPSI / PCSI / TSI)
 // =========================================================================
-export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
+const PC_COURSES_DATA_SUP_BASE: ModuleCoursBlock[] = [
   // ── 1.1 ÉLECTRONIQUE & ÉLECTROCINÉTIQUE (SUP) ──
   {
     id: "elec-sup",
@@ -26,13 +27,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-elec-sup-poly",
             titre: "Polycopié de Cours Complet : Électronique Sup",
             sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1skMdQrO91YjipjWSZrxlMvIHE3iCEzAc/preview",
+            support: "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview",
           },
           {
             id: "sess-elec-sup-resume",
             titre: "Cours Résumé Général : Formulaire CPGE",
             sous: "Mémento transversal pour les concours",
-            support: "https://drive.google.com/file/d/1gTE1aj2ffdwHrro3-QIGcYLLnpmMlfUj/preview",
+            support: "https://drive.google.com/file/d/1SSGNCrI8dKFy0Pfk6FY3bEgfqtW_1sv_/preview",
           },
         ],
         fiches: [
@@ -40,13 +41,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-elec-sup-poly",
             titre: "Polycopié Officiel : Électronique Sup MPSI/PCSI/TSI",
             sous: "Support intégral rédigé (Pr. Hassan EDDAMS)",
-            url: "https://drive.google.com/file/d/1skMdQrO91YjipjWSZrxlMvIHE3iCEzAc/preview",
+            url: "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview",
           },
           {
             id: "fiche-elec-sup-resume",
             titre: "Fiche Synthèse : Cours Résumé Général CPGE",
             sous: "Formules clés & Réflexes pour les concours",
-            url: "https://drive.google.com/file/d/1gTE1aj2ffdwHrro3-QIGcYLLnpmMlfUj/preview",
+            url: "https://drive.google.com/file/d/1SSGNCrI8dKFy0Pfk6FY3bEgfqtW_1sv_/preview",
           },
         ],
         tds: [
@@ -54,13 +55,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-elec-arqs",
             titre: "TD 1 · Circuits dans l'ARQS",
             sous: "Lois fondamentales, calculs de résistances équivalentes et bilans",
-            enonce: "https://drive.google.com/file/d/1APic59fSLXzCECOcl1_78UcgLckttq_a/preview",
-            correction: "https://drive.google.com/file/d/1bZ3lIJ5adOs27wXseV4dhLgRxXiRewSF/preview",
+            enonce: "https://drive.google.com/file/d/1YgEMY3tNsiAYBgbM2lJPeNQly4o6x9HQ/preview",
+            correction: "https://drive.google.com/file/d/1vGrKZbQlsuKEhQtInHAr3IGFlwmKVzxo/preview",
             corriges: [
               {
                 id: "corr-elec-arqs",
                 titre: "Corrigé Détaillé : Circuits dans l'ARQS",
-                url: "https://drive.google.com/file/d/1bZ3lIJ5adOs27wXseV4dhLgRxXiRewSF/preview",
+                url: "https://drive.google.com/file/d/1vGrKZbQlsuKEhQtInHAr3IGFlwmKVzxo/preview",
                 type: "pdf",
               },
             ],
@@ -80,7 +81,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-elec-sup-poly-2",
             titre: "Polycopié de Cours Complet : Électronique Sup",
             sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1skMdQrO91YjipjWSZrxlMvIHE3iCEzAc/preview",
+            support: "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview",
           },
         ],
         fiches: [
@@ -88,7 +89,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-elec-ponts",
             titre: "Fiche Théorèmes : Thévenin, Norton, Millman & Ponts Diviseurs",
             sous: "Méthodes de résolution rapide des réseaux",
-            url: "https://drive.google.com/file/d/1skMdQrO91YjipjWSZrxlMvIHE3iCEzAc/preview",
+            url: "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview",
           },
         ],
         tds: [
@@ -96,13 +97,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-elec-ponts",
             titre: "TD 2 · Ponts Diviseurs & Théorèmes Généraux",
             sous: "Théorème de Thévenin, Norton, Millman et méthode des ponts",
-            enonce: "https://drive.google.com/file/d/1L60xbS9IHvGM3xaTLAfRKLX5hgDoumnT/preview",
-            correction: "https://drive.google.com/file/d/1aewISrv9VU_FtAQxryTOHDfy-OL3Wd1R/preview",
+            enonce: "https://drive.google.com/file/d/1kT1VzsQLUjxQg3U7g-6QcaI6irVQV3yF/preview",
+            correction: "https://drive.google.com/file/d/1RBcpHXZnTiN-2b1Dn5B4RKn-nWNgkhYB/preview",
             corriges: [
               {
                 id: "corr-elec-ponts",
                 titre: "Corrigé Détaillé : Ponts diviseurs & Théorèmes",
-                url: "https://drive.google.com/file/d/1aewISrv9VU_FtAQxryTOHDfy-OL3Wd1R/preview",
+                url: "https://drive.google.com/file/d/1RBcpHXZnTiN-2b1Dn5B4RKn-nWNgkhYB/preview",
                 type: "pdf",
               },
             ],
@@ -122,7 +123,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-elec-transitoires",
             titre: "Polycopié de Cours : Régimes Transitoires",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1skMdQrO91YjipjWSZrxlMvIHE3iCEzAc/preview",
+            support: "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview",
           },
         ],
         fiches: [
@@ -130,7 +131,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-elec-transitoires",
             titre: "Mémento Régimes Transitoires 1er et 2nd Ordre",
             sous: "Formules, continuités et portraits de phase",
-            url: "https://drive.google.com/file/d/1skMdQrO91YjipjWSZrxlMvIHE3iCEzAc/preview",
+            url: "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview",
           },
         ],
         tds: [
@@ -138,13 +139,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-elec-transitoires",
             titre: "TD 3 · Régimes Transitoires (RC, RL, RLC)",
             sous: "Échelons de tension, réponses oscillatoires, amorties et critiques",
-            enonce: "https://drive.google.com/file/d/1k0_AaN9ORMy0q1SMgcaEeSh8wka3AuN4/preview",
-            correction: "https://drive.google.com/file/d/1wwzIsWenV1ExuOf2TjNf14lKII7Nkl08/preview",
+            enonce: "https://drive.google.com/file/d/1lpIaqbEFiDPtyHpcEoirYoDI5fRQebi4/preview",
+            correction: "https://drive.google.com/file/d/1hOrVG5tS9nEhFc-yYb7PUsw431p5NRE3/preview",
             corriges: [
               {
                 id: "corr-elec-transitoires",
                 titre: "Corrigé Détaillé : Régimes transitoires",
-                url: "https://drive.google.com/file/d/1wwzIsWenV1ExuOf2TjNf14lKII7Nkl08/preview",
+                url: "https://drive.google.com/file/d/1hOrVG5tS9nEhFc-yYb7PUsw431p5NRE3/preview",
                 type: "pdf",
               },
             ],
@@ -164,7 +165,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-elec-rsf",
             titre: "Polycopié de Cours : Régime Sinusoïdal Forcé",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1skMdQrO91YjipjWSZrxlMvIHE3iCEzAc/preview",
+            support: "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview",
           },
         ],
         fiches: [
@@ -172,7 +173,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-elec-rsf",
             titre: "Formulaire : Impédances complexes & Résonance",
             sous: "Méthodes de calcul rapide en RSF",
-            url: "https://drive.google.com/file/d/1skMdQrO91YjipjWSZrxlMvIHE3iCEzAc/preview",
+            url: "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview",
           },
         ],
         tds: [
@@ -180,13 +181,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-elec-rsf",
             titre: "TD 4 · Régime Sinusoïdal Forcé",
             sous: "Calculs d'admittances complexes, résonances et déphasages",
-            enonce: "https://drive.google.com/file/d/1ribPdZne7hJAO5QE47X6lBBDtS0EC6V3/preview",
-            correction: "https://drive.google.com/file/d/1uHpuHT1OqhL-LrZmO4vhmJ3pWxgR-8MX/preview",
+            enonce: "https://drive.google.com/file/d/1K8BoWMrZ79GNRCShN3jyKKl8SnKeVznM/preview",
+            correction: "https://drive.google.com/file/d/1lvvMNHHaZZgKnw3F40L3AckV8tC4tIBf/preview",
             corriges: [
               {
                 id: "corr-elec-rsf",
                 titre: "Corrigé Détaillé : Régime sinusoïdal forcé",
-                url: "https://drive.google.com/file/d/1uHpuHT1OqhL-LrZmO4vhmJ3pWxgR-8MX/preview",
+                url: "https://drive.google.com/file/d/1lvvMNHHaZZgKnw3F40L3AckV8tC4tIBf/preview",
                 type: "pdf",
               },
             ],
@@ -206,7 +207,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-elec-filtrage",
             titre: "Polycopié de Cours : Filtrage Linéaire",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1skMdQrO91YjipjWSZrxlMvIHE3iCEzAc/preview",
+            support: "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview",
           },
         ],
         fiches: [
@@ -214,7 +215,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-elec-filtrage",
             titre: "Synthèse : Diagrammes de Bode & Types de Filtres",
             sous: "Gabarits, pulsations de coupure et asymptotes",
-            url: "https://drive.google.com/file/d/1skMdQrO91YjipjWSZrxlMvIHE3iCEzAc/preview",
+            url: "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview",
           },
         ],
         tds: [
@@ -222,13 +223,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-elec-filtrage",
             titre: "TD 5 · Filtrage Linéaire",
             sous: "Filtres passe-bas, passe-haut, passe-bande et diagrammes de Bode",
-            enonce: "https://drive.google.com/file/d/1f1pAE9BbkgK5o1biiaYxoW05yH0uTCY_/preview",
-            correction: "https://drive.google.com/file/d/1qDwd04EgPxdL8MswSLk3179LYunWYRm3/preview",
+            enonce: "https://drive.google.com/file/d/1jq7t-KOboiScunpVHI0El2hJ7eOP2UkU/preview",
+            correction: "https://drive.google.com/file/d/15Zskn9DpCPZeCSNaw0Kma7WYgYW__WDX/preview",
             corriges: [
               {
                 id: "corr-elec-filtrage",
                 titre: "Corrigé Détaillé : Filtrage linéaire",
-                url: "https://drive.google.com/file/d/1qDwd04EgPxdL8MswSLk3179LYunWYRm3/preview",
+                url: "https://drive.google.com/file/d/15Zskn9DpCPZeCSNaw0Kma7WYgYW__WDX/preview",
                 type: "pdf",
               },
             ],
@@ -248,7 +249,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-elec-aop",
             titre: "Polycopié de Cours : Amplificateur Opérationnel",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1skMdQrO91YjipjWSZrxlMvIHE3iCEzAc/preview",
+            support: "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview",
           },
         ],
         fiches: [
@@ -256,7 +257,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-elec-aop",
             titre: "Montages Types à AOP : Inverseur, Suiveur, Intégrateur",
             sous: "Règles du court-circuit virtuel et de contre-réaction",
-            url: "https://drive.google.com/file/d/1skMdQrO91YjipjWSZrxlMvIHE3iCEzAc/preview",
+            url: "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview",
           },
         ],
         tds: [
@@ -264,13 +265,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-elec-aop",
             titre: "TD 6 · Amplificateur Opérationnel",
             sous: "Montages à contre-réaction négative, filtres actifs et stabilité",
-            enonce: "https://drive.google.com/file/d/17TanZ1JPGDUpnqE5pdZffN_3aDp0Qf0n/preview",
-            correction: "https://drive.google.com/file/d/1uv1eOUEiYM5vAMHLbH-inWwjE5SiC03q/preview",
+            enonce: "https://drive.google.com/file/d/1wHXVaFMlHegIKIapiPKgURosIC3ByQSL/preview",
+            correction: "https://drive.google.com/file/d/1CVVo1LSjLHGko9KHieWebWYc_kwrk3N2/preview",
             corriges: [
               {
                 id: "corr-elec-aop",
                 titre: "Corrigé Détaillé : Amplificateur opérationnel",
-                url: "https://drive.google.com/file/d/1uv1eOUEiYM5vAMHLbH-inWwjE5SiC03q/preview",
+                url: "https://drive.google.com/file/d/1CVVo1LSjLHGko9KHieWebWYc_kwrk3N2/preview",
                 type: "pdf",
               },
             ],
@@ -301,7 +302,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-thermo-poly",
             titre: "Polycopié de Cours Complet : Thermodynamique Sup",
             sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1F5L27IFx8XZQENpMTLucRi8I_1d6JIwa/preview",
+            support: "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview",
           },
         ],
         fiches: [
@@ -309,7 +310,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-thermo-equilibre",
             titre: "Formulaire : Variables d'état & Gaz parfaits",
             sous: "Lois de Joule, capacités thermiques et équations d'état",
-            url: "https://drive.google.com/file/d/1F5L27IFx8XZQENpMTLucRi8I_1d6JIwa/preview",
+            url: "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview",
           },
         ],
         tds: [
@@ -317,13 +318,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-thermo-equilibre",
             titre: "TD 1 · Système Thermodynamique à l'Équilibre",
             sous: "Variables d'état, gaz parfait et mélanges",
-            enonce: "https://drive.google.com/file/d/1CPNQdkXH_eBSClBndUYbvBfdUWYMrdGZ/preview",
-            correction: "https://drive.google.com/file/d/11qVWfFoO0c39O8Q-QqIxXpo6afDGzNof/preview",
+            enonce: "https://drive.google.com/file/d/1aoAZI2cnGwfBJIdpsargPkQCGIsecQZa/preview",
+            correction: "https://drive.google.com/file/d/1yw7NqWzOYMy6ZSgqtbfqEtB1mpdRnhrV/preview",
             corriges: [
               {
                 id: "corr-thermo-equilibre",
                 titre: "Corrigé Détaillé : Système thermodynamique",
-                url: "https://drive.google.com/file/d/11qVWfFoO0c39O8Q-QqIxXpo6afDGzNof/preview",
+                url: "https://drive.google.com/file/d/1yw7NqWzOYMy6ZSgqtbfqEtB1mpdRnhrV/preview",
                 type: "pdf",
               },
             ],
@@ -343,7 +344,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-thermo-statique",
             titre: "Polycopié de Cours : Statique des Fluides",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1F5L27IFx8XZQENpMTLucRi8I_1d6JIwa/preview",
+            support: "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview",
           },
         ],
         fiches: [
@@ -351,7 +352,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-thermo-statique",
             titre: "Synthèse : Pression, Champ de pesanteur & Archimède",
             sous: "Bilans de forces sur un élément de fluide",
-            url: "https://drive.google.com/file/d/1F5L27IFx8XZQENpMTLucRi8I_1d6JIwa/preview",
+            url: "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview",
           },
         ],
         tds: [
@@ -359,13 +360,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-thermo-statique",
             titre: "TD 2 · Statique des Fluides",
             sous: "Loi fondamentale de l'hydrostatique et calculs de résultantes",
-            enonce: "https://drive.google.com/file/d/1Oonvb23fnT-JMYnpbembsozdkpykhPoQ/preview",
-            correction: "https://drive.google.com/file/d/1e-sYzG5_cn288ncY6TBc2OqZGG3_l8WQ/preview",
+            enonce: "https://drive.google.com/file/d/1BUkON08kWAJaRdukyfHtdrHhMk4SUQqF/preview",
+            correction: "https://drive.google.com/file/d/1fBgnt12V5d9QKF8NGYyiAuESObl8bxGf/preview",
             corriges: [
               {
                 id: "corr-thermo-statique",
                 titre: "Corrigé Détaillé : Statique des fluides",
-                url: "https://drive.google.com/file/d/1e-sYzG5_cn288ncY6TBc2OqZGG3_l8WQ/preview",
+                url: "https://drive.google.com/file/d/1fBgnt12V5d9QKF8NGYyiAuESObl8bxGf/preview",
                 type: "pdf",
               },
             ],
@@ -385,7 +386,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-thermo-1er",
             titre: "Polycopié de Cours : Premier Principe",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1F5L27IFx8XZQENpMTLucRi8I_1d6JIwa/preview",
+            support: "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview",
           },
         ],
         fiches: [
@@ -393,7 +394,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-thermo-1er",
             titre: "Formulaire : Bilans du 1er Principe en Système Fermé",
             sous: "Transformations isochores, isobares, isothermes et adiabatiques",
-            url: "https://drive.google.com/file/d/1F5L27IFx8XZQENpMTLucRi8I_1d6JIwa/preview",
+            url: "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview",
           },
         ],
         tds: [
@@ -401,13 +402,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-thermo-1er",
             titre: "TD 3 · Premier Principe de la Thermodynamique",
             sous: "Transformations thermodynamiques, loi de Laplace et bilans",
-            enonce: "https://drive.google.com/file/d/1Rf0JRuZ-LuCFojzmJ0ZUtDBL_gpeA-M9/preview",
-            correction: "https://drive.google.com/file/d/1O9BQNNduYafZo1zQFwlS8HLJTmW1aIiE/preview",
+            enonce: "https://drive.google.com/file/d/1ihIKAYDiwJP4W9QRURuMS51gZ5MONPai/preview",
+            correction: "https://drive.google.com/file/d/1WnuZIPir8vY1qSqUxu-lGOwgFiyiyG-K/preview",
             corriges: [
               {
                 id: "corr-thermo-1er",
                 titre: "Corrigé Détaillé : Premier principe",
-                url: "https://drive.google.com/file/d/1O9BQNNduYafZo1zQFwlS8HLJTmW1aIiE/preview",
+                url: "https://drive.google.com/file/d/1WnuZIPir8vY1qSqUxu-lGOwgFiyiyG-K/preview",
                 type: "pdf",
               },
             ],
@@ -427,7 +428,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-thermo-2nd",
             titre: "Polycopié de Cours : Second Principe",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1F5L27IFx8XZQENpMTLucRi8I_1d6JIwa/preview",
+            support: "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview",
           },
         ],
         fiches: [
@@ -435,7 +436,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-thermo-2nd",
             titre: "Formulaire : Entropie & Bilans Entropiques",
             sous: "Différentielles dU, dH et identités thermodynamiques",
-            url: "https://drive.google.com/file/d/1F5L27IFx8XZQENpMTLucRi8I_1d6JIwa/preview",
+            url: "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview",
           },
         ],
         tds: [
@@ -443,13 +444,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-thermo-2nd",
             titre: "TD 4 · Second Principe de la Thermodynamique",
             sous: "Calculs d'entropie échangée et d'entropie créée sur des cycles",
-            enonce: "https://drive.google.com/file/d/1FTafqh5jAcUU0JRcIzKxmUQCfil3pNN5/preview",
-            correction: "https://drive.google.com/file/d/1M8v1Vij-cjnfqFleceNM6I8nnWDWx3Nr/preview",
+            enonce: "https://drive.google.com/file/d/1D9VknbaqFGargiwADMIE4SYSxFZNWb9A/preview",
+            correction: "https://drive.google.com/file/d/1yw8dSR75s5oLywTES8x2UGoL5Y5nbknf/preview",
             corriges: [
               {
                 id: "corr-thermo-2nd",
                 titre: "Corrigé Détaillé : Second principe",
-                url: "https://drive.google.com/file/d/1M8v1Vij-cjnfqFleceNM6I8nnWDWx3Nr/preview",
+                url: "https://drive.google.com/file/d/1yw8dSR75s5oLywTES8x2UGoL5Y5nbknf/preview",
                 type: "pdf",
               },
             ],
@@ -469,7 +470,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-thermo-machines",
             titre: "Polycopié de Cours : Machines Thermiques",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1F5L27IFx8XZQENpMTLucRi8I_1d6JIwa/preview",
+            support: "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview",
           },
         ],
         fiches: [
@@ -477,7 +478,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-thermo-machines",
             titre: "Synthèse : Rendement et Éfficacités des Machines Thermiques",
             sous: "Diagrammes de Clapeyron (P,V) et d'Amagat",
-            url: "https://drive.google.com/file/d/1F5L27IFx8XZQENpMTLucRi8I_1d6JIwa/preview",
+            url: "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview",
           },
         ],
         tds: [
@@ -485,13 +486,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-thermo-machines",
             titre: "TD 5 · Machines Thermiques",
             sous: "Moteurs thermiques, réfrigérateurs, pompes à chaleur et cycle de Stirling",
-            enonce: "https://drive.google.com/file/d/1MRGtQTfunje34i2l6bZP8VPgal53Yqvo/preview",
-            correction: "https://drive.google.com/file/d/1iN8TqZGKb0u6dgVZxOE12b8KvO_KHXY_/preview",
+            enonce: "https://drive.google.com/file/d/1ChZ7fE7g3UBmB55j1b90403z0n9q4tbC/preview",
+            correction: "https://drive.google.com/file/d/1bMQkVKU0NBaWDIQ7UEm7YtlNNICTRTR3/preview",
             corriges: [
               {
                 id: "corr-thermo-machines",
                 titre: "Corrigé Détaillé : Machines thermiques",
-                url: "https://drive.google.com/file/d/1iN8TqZGKb0u6dgVZxOE12b8KvO_KHXY_/preview",
+                url: "https://drive.google.com/file/d/1bMQkVKU0NBaWDIQ7UEm7YtlNNICTRTR3/preview",
                 type: "pdf",
               },
             ],
@@ -511,7 +512,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-thermo-phase",
             titre: "Polycopié de Cours : Changement de Phase",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1F5L27IFx8XZQENpMTLucRi8I_1d6JIwa/preview",
+            support: "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview",
           },
         ],
         fiches: [
@@ -519,7 +520,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-thermo-phase",
             titre: "Formulaire : Changements d'état & Clapeyron",
             sous: "Courbe de saturation et titre massique en vapeur",
-            url: "https://drive.google.com/file/d/1F5L27IFx8XZQENpMTLucRi8I_1d6JIwa/preview",
+            url: "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview",
           },
         ],
         tds: [
@@ -527,13 +528,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-thermo-phase",
             titre: "TD 6 · Changement de Phase d'un Corps Pur",
             sous: "Ébullition, vaporisation, théorème des moments et calculs d'entropie",
-            enonce: "https://drive.google.com/file/d/1ZlhkxfAoWvFkp08SCyHB0bPIZjZHhNga/preview",
-            correction: "https://drive.google.com/file/d/1mtp2jufo93E_jJDzT7pedjXupBpW15s7/preview",
+            enonce: "https://drive.google.com/file/d/1u_AueUWwL9IYF6C4y6W8oJCY04f1J-A9/preview",
+            correction: "https://drive.google.com/file/d/1RMS9jOhHf3xw4bTYu8Z5dnhwD1ZFEHs4/preview",
             corriges: [
               {
                 id: "corr-thermo-phase",
                 titre: "Corrigé Détaillé : Changement de phase",
-                url: "https://drive.google.com/file/d/1mtp2jufo93E_jJDzT7pedjXupBpW15s7/preview",
+                url: "https://drive.google.com/file/d/1RMS9jOhHf3xw4bTYu8Z5dnhwD1ZFEHs4/preview",
                 type: "pdf",
               },
             ],
@@ -564,7 +565,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-meca-poly",
             titre: "Polycopié de Cours Complet : Mécanique Sup",
             sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            support: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
         ],
         fiches: [
@@ -572,7 +573,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-meca-cinematique",
             titre: "Formulaire : Systèmes de Coordonnées & Dérivées Vectorielles",
             sous: "Composantes de la vitesse et de l'accélération dans tous les repères",
-            url: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            url: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
         ],
         tds: [
@@ -580,7 +581,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-meca-cinematique",
             titre: "TD 1 · Cinématique du Point Matériel",
             sous: "Trajectoires, coordonnées polaires et base de Frenet",
-            enonce: "https://drive.google.com/file/d/199gUV1jCB_BcsxbZB3QS3a7sYmNOI443/preview",
+            enonce: "https://drive.google.com/file/d/1miwTY0S3G-A0Q_O7--kbVc3iJwiWeXA9/preview",
           },
         ],
       },
@@ -597,7 +598,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-meca-dynamique",
             titre: "Polycopié de Cours : Dynamique du Point",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            support: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
         ],
         fiches: [
@@ -605,7 +606,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-meca-dynamique",
             titre: "Mémento PFD & Frottements de Coulomb",
             sous: "Conditions de glissement et d'adhérence",
-            url: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            url: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
         ],
         tds: [
@@ -613,7 +614,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-meca-dynamique",
             titre: "TD 2 · Dynamique du Point Matériel",
             sous: "Lois de Newton, frottement fluide et équations du mouvement",
-            enonce: "https://drive.google.com/file/d/1NLz81qTBf9Wn78noC8G8Tk3aL7o6K5Zd/preview",
+            enonce: "https://drive.google.com/file/d/1Wl4NxyDH4tntqG4OEJnxYniPdk42QZWE/preview",
           },
         ],
       },
@@ -630,7 +631,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-meca-energie",
             titre: "Polycopié de Cours : Théorèmes Énergétiques",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            support: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
         ],
         fiches: [
@@ -638,7 +639,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-meca-energie",
             titre: "Formulaire : Théorème de l'Énergie Cinétique & Mécanique",
             sous: "Courbes d'énergie potentielle et positions d'équilibre stable/instable",
-            url: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            url: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
         ],
         tds: [
@@ -646,7 +647,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-meca-energie",
             titre: "TD 3 · Aspect Énergétique de la Dynamique",
             sous: "Calculs de travaux, intégrales premières de l'énergie et petits mouvements",
-            enonce: "https://drive.google.com/file/d/1t4piJaRKps_00_PHJvaY3aIyGnXF_aTK/preview",
+            enonce: "https://drive.google.com/file/d/1SvhBN53D6Yw_1mZkax1b5HjbTM9JU-eW/preview",
           },
         ],
       },
@@ -663,21 +664,21 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-meca-osc-poly",
             titre: "Polycopié de Cours Complet : Mécanique Sup (Oscillateurs)",
             sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            support: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
           {
             id: "sess-meca-osc-ressort",
             titre: "Séance 1 : Mise en équation des oscillateurs & ressorts",
             sous: "Ressort horizontal, vertical, plan incliné et conditions initiales (E-Learning Physique)",
             video: "https://www.youtube.com/watch?v=t-6ZjOihEiY",
-            support: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            support: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
           {
             id: "sess-meca-osc-equadiff",
             titre: "Séance 2 : Résolution mathématique de l'oscillateur harmonique",
             sous: "Équation caractéristique, pulsation propre, amplitude et phase (E-Learning Physique)",
             video: "https://www.youtube.com/watch?v=xJq9VrOg26A",
-            support: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            support: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
         ],
         fiches: [
@@ -685,7 +686,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-meca-osc",
             titre: "Formulaire : Oscillateur Harmonique Libre & Amorti",
             sous: "Pulsation propre, facteur de qualité Q, régime pseudo-périodique et résonance",
-            url: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            url: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
         ],
         tds: [
@@ -693,7 +694,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-meca-osc",
             titre: "TD 4 · Oscillateurs Harmoniques & Petits Mouvements",
             sous: "Pendule simple, oscillateurs élastiques, résonance et amortissement",
-            enonce: "https://drive.google.com/file/d/1t4piJaRKps_00_PHJvaY3aIyGnXF_aTK/preview",
+            enonce: "https://drive.google.com/file/d/1SvhBN53D6Yw_1mZkax1b5HjbTM9JU-eW/preview",
           },
         ],
       },
@@ -710,7 +711,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-meca-moment",
             titre: "Polycopié de Cours : Moment Cinétique",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            support: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
         ],
         fiches: [
@@ -718,7 +719,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-meca-moment",
             titre: "Synthèse : Moment d'une force & Théorème du Moment Cinétique",
             sous: "Conservation du moment cinétique et applications",
-            url: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            url: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
         ],
         tds: [
@@ -726,7 +727,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-meca-moment",
             titre: "TD 5 · Théorème du Moment Cinétique",
             sous: "Mouvements plans, pendules et applications du TMC",
-            enonce: "https://drive.google.com/file/d/1X7Id2hQRTvnx4orjuRTGvOe9kKcjhkDD/preview",
+            enonce: "https://drive.google.com/file/d/1MVQCyp0UlSreMRPQzKTybTdqmUVT27eJ/preview",
           },
         ],
       },
@@ -743,7 +744,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-meca-centrales",
             titre: "Polycopié de Cours : Forces Centrales Conservatrices",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            support: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
         ],
         fiches: [
@@ -751,7 +752,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-meca-centrales",
             titre: "Formulaire : Formules de Binet & Lois de Kepler",
             sous: "Trajectoires elliptiques, hyperboliques et paraboles",
-            url: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            url: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
         ],
         tds: [
@@ -759,7 +760,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-meca-centrales",
             titre: "TD 6 · Mouvement dans un Champ de Forces Centrales",
             sous: "Loi de gravitation, satellites et orbites de transfert de Hohmann",
-            enonce: "https://drive.google.com/file/d/1R_54UdKy6-VQsPwABRIhaq5o31AsYdEk/preview",
+            enonce: "https://drive.google.com/file/d/1GHeEEAhtnciJ_i3yAg3_npTJntXCJz6n/preview",
           },
         ],
       },
@@ -776,7 +777,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-meca-ref",
             titre: "Polycopié de Cours : Référentiels Non Galiléens",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            support: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
         ],
         fiches: [
@@ -784,7 +785,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-meca-ref",
             titre: "Synthèse : Force d'Inertie d'Entraînement & de Coriolis",
             sous: "Pesanteur apparente et déviation vers l'Est",
-            url: "https://drive.google.com/file/d/1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR/preview",
+            url: "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview",
           },
         ],
         tds: [
@@ -792,13 +793,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-meca-ref",
             titre: "TD 7 · Changement de Référentiel",
             sous: "Forces d'inertie en translation et rotation, équilibre relatif",
-            enonce: "https://drive.google.com/file/d/1dNjO6BN6iedHWltyPp4xckyJel9E8Cg2/preview",
-            correction: "https://drive.google.com/file/d/1HP52B_t4tgRQV9kNdZMm4vI28FshYuNx/preview",
+            enonce: "https://drive.google.com/file/d/1TzDfO9vchPimQJ6HdCWA3083ZtexlEDK/preview",
+            correction: "https://drive.google.com/file/d/1AbTyHyVyCeqYSyTSTqioKPpMjl6v2qPN/preview",
             corriges: [
               {
                 id: "corr-meca-ref",
                 titre: "Corrigé Détaillé : Changement de référentiel",
-                url: "https://drive.google.com/file/d/1HP52B_t4tgRQV9kNdZMm4vI28FshYuNx/preview",
+                url: "https://drive.google.com/file/d/1AbTyHyVyCeqYSyTSTqioKPpMjl6v2qPN/preview",
                 type: "pdf",
               },
             ],
@@ -829,7 +830,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-optique-poly",
             titre: "Polycopié de Cours Complet : Optique Géométrique",
             sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1UD0yH9UgARDl6kzplGdVwyUsD6vp5BRH/preview",
+            support: "https://drive.google.com/file/d/1yq-mfP2tWqRHvk4TG7iAYu90kVuQyNXO/preview",
           },
         ],
         fiches: [
@@ -837,7 +838,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-optique-lois",
             titre: "Mémento : Lois de Descartes & Fibre Optique",
             sous: "Angle limite, réflexion totale et prisme",
-            url: "https://drive.google.com/file/d/1UD0yH9UgARDl6kzplGdVwyUsD6vp5BRH/preview",
+            url: "https://drive.google.com/file/d/1yq-mfP2tWqRHvk4TG7iAYu90kVuQyNXO/preview",
           },
         ],
         tds: [
@@ -845,7 +846,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-optique-lois",
             titre: "TD 1 · Lois de l'Optique Géométrique",
             sous: "Réfraction, réflexion totale, prisme et fibres à saut d'indice",
-            enonce: "https://drive.google.com/file/d/1cdNuKT21Jj1m5Fm_IRiESGWOQ73Ql__J/preview",
+            enonce: "https://drive.google.com/file/d/1l5ch_Mcg7VD8Ns_SSnyLwWj6Rz4ym9J_/preview",
           },
         ],
       },
@@ -862,7 +863,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-optique-instruments",
             titre: "Polycopié de Cours : Lentilles & Instruments",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1UD0yH9UgARDl6kzplGdVwyUsD6vp5BRH/preview",
+            support: "https://drive.google.com/file/d/1yq-mfP2tWqRHvk4TG7iAYu90kVuQyNXO/preview",
           },
         ],
         fiches: [
@@ -870,7 +871,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-optique-lentilles",
             titre: "Formulaire : Relations de Conjugaison & Grossissement",
             sous: "Constructions géométriques et accommodation de l'œil",
-            url: "https://drive.google.com/file/d/1UD0yH9UgARDl6kzplGdVwyUsD6vp5BRH/preview",
+            url: "https://drive.google.com/file/d/1yq-mfP2tWqRHvk4TG7iAYu90kVuQyNXO/preview",
           },
         ],
         tds: [
@@ -878,7 +879,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-optique-instruments",
             titre: "TD 2 · Images & Instruments d'Optique",
             sous: "Associations de lentilles minces, lunette afocale et pouvoir séparateur",
-            enonce: "https://drive.google.com/file/d/19LG39GKxfvYNhTEAKnGjMO2KvrxHMWXo/preview",
+            enonce: "https://drive.google.com/file/d/1b55wsdFEeaBx_YbBJHZDIo9dmUQqv1m0/preview",
           },
         ],
       },
@@ -906,7 +907,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-em-sup-poly",
             titre: "Polycopié de Cours Complet : Électromagnétisme Sup",
             sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1TyWHCN095dR6VKonMrGh3UFsE6smHpeG/preview",
+            support: "https://drive.google.com/file/d/1IXFL4x4WRXmseqj3QpjGGyigOEgUetfE/preview",
           },
         ],
         fiches: [
@@ -914,7 +915,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-em-sup-gauss",
             titre: "Méthode : Théorème de Gauss & Calculs de Champ",
             sous: "Plans de symétrie, d'antisymétrie et surfaces fermées de Gauss",
-            url: "https://drive.google.com/file/d/1TyWHCN095dR6VKonMrGh3UFsE6smHpeG/preview",
+            url: "https://drive.google.com/file/d/1IXFL4x4WRXmseqj3QpjGGyigOEgUetfE/preview",
           },
         ],
         tds: [
@@ -922,13 +923,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-em-sup-electrostatique",
             titre: "TD 1 · Électrostatique",
             sous: "Distributions de charges sphériques, cylindriques et planes, calcul du potentiel",
-            enonce: "https://drive.google.com/file/d/1ou2dKv8FhSMulgkBk7tV9ddv4U_eUb8i/preview",
-            correction: "https://drive.google.com/file/d/19gtiBjCkT3tHHl8-ZAiccYcY5jubrder/preview",
+            enonce: "https://drive.google.com/file/d/1TG3Cs2c0D7E28NJVGPYudfyj-kb_Ca3u/preview",
+            correction: "https://drive.google.com/file/d/1pz0QNJhshzgEu-bmYkOb8e4867VLAPeb/preview",
             corriges: [
               {
                 id: "corr-em-sup-electrostatique",
                 titre: "Corrigé Détaillé : Électrostatique",
-                url: "https://drive.google.com/file/d/19gtiBjCkT3tHHl8-ZAiccYcY5jubrder/preview",
+                url: "https://drive.google.com/file/d/1pz0QNJhshzgEu-bmYkOb8e4867VLAPeb/preview",
                 type: "pdf",
               },
             ],
@@ -948,7 +949,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "sess-em-sup-magneto",
             titre: "Polycopié de Cours : Magnétostatique",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1TyWHCN095dR6VKonMrGh3UFsE6smHpeG/preview",
+            support: "https://drive.google.com/file/d/1IXFL4x4WRXmseqj3QpjGGyigOEgUetfE/preview",
           },
         ],
         fiches: [
@@ -956,7 +957,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "fiche-em-sup-ampere",
             titre: "Méthode : Théorème d'Ampère & Lignes de Champ",
             sous: "Invariances, contours d'Ampère et symétries magnétiques",
-            url: "https://drive.google.com/file/d/1TyWHCN095dR6VKonMrGh3UFsE6smHpeG/preview",
+            url: "https://drive.google.com/file/d/1IXFL4x4WRXmseqj3QpjGGyigOEgUetfE/preview",
           },
         ],
         tds: [
@@ -964,13 +965,13 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
             id: "td-em-sup-magnetostatique",
             titre: "TD 2 · Magnétostatique",
             sous: "Loi de Biot et Savart, fil infini, spire circulaire et théorème d'Ampère",
-            enonce: "https://drive.google.com/file/d/1XXVKUNVStEg7rn3_pBQ4SV46j3KVBYKA/preview",
-            correction: "https://drive.google.com/file/d/1RYWzwH1_ShRF84M6cSG2BlD5veAAQiyU/preview",
+            enonce: "https://drive.google.com/file/d/11cfGWWTqmFLd5yoOPvsuD5RA-9kofOY9/preview",
+            correction: "https://drive.google.com/file/d/11Xi3oeCv2Ssf65eUt2tXqfm0gETYz2us/preview",
             corriges: [
               {
                 id: "corr-em-sup-magnetostatique",
                 titre: "Corrigé Détaillé : Magnétostatique",
-                url: "https://drive.google.com/file/d/1RYWzwH1_ShRF84M6cSG2BlD5veAAQiyU/preview",
+                url: "https://drive.google.com/file/d/11Xi3oeCv2Ssf65eUt2tXqfm0gETYz2us/preview",
                 type: "pdf",
               },
             ],
@@ -984,7 +985,7 @@ export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = [
 // =========================================================================
 // 2. PÔLE 2ème ANNÉE : SPÉ (MP / PSI / TSI)
 // =========================================================================
-export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
+const PC_COURSES_DATA_SPE_BASE: ModuleCoursBlock[] = [
   // ── 2.1 ÉLECTRONIQUE SPÉ (MP) ──
   {
     id: "elec-spe",
@@ -1007,14 +1008,14 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             titre: "Séance 1 : Analyse spectrale",
             sous: "Replay vidéo : Décomposition en séries de Fourier & Spectre d'un signal périodique",
             video: "https://youtu.be/hY2cU-RNsSc",
-            support: "https://drive.google.com/file/d/1zMpbIPVGdkvPy-dpeOCfsxXYPIk9zBFk/preview",
+            support: "https://drive.google.com/file/d/1sTBwycycDc59A8GwTSZs6iw8k1XIUgWo/preview",
           },
           {
             id: "sess-elec-spe-2",
             titre: "Séance 2 : Effet d'un filtre sur un signal non sinusoïdal",
             sous: "Replay vidéo : Filtrage harmonique, gain en dB et distorsion",
             video: "https://youtu.be/eMNgqbLxWEw",
-            support: "https://drive.google.com/file/d/1zMpbIPVGdkvPy-dpeOCfsxXYPIk9zBFk/preview",
+            support: "https://drive.google.com/file/d/1sTBwycycDc59A8GwTSZs6iw8k1XIUgWo/preview",
           },
         ],
         fiches: [
@@ -1022,7 +1023,7 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "fiche-elec-spe-poly",
             titre: "Polycopié Officiel : Électronique Spé MP / PSI / TSI",
             sous: "Cours complet rédigé par Pr. Hassan EDDAMS",
-            url: "https://drive.google.com/file/d/1zMpbIPVGdkvPy-dpeOCfsxXYPIk9zBFk/preview",
+            url: "https://drive.google.com/file/d/1sTBwycycDc59A8GwTSZs6iw8k1XIUgWo/preview",
           },
         ],
         tds: [],
@@ -1041,14 +1042,14 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             titre: "Séance 3 : Électronique numérique (CAN / CNA)",
             sous: "Replay vidéo : Échantillonnage, Shannon et convertisseurs",
             video: "https://youtu.be/0bXfitifdIQ",
-            support: "https://drive.google.com/file/d/1zMpbIPVGdkvPy-dpeOCfsxXYPIk9zBFk/preview",
+            support: "https://drive.google.com/file/d/1sTBwycycDc59A8GwTSZs6iw8k1XIUgWo/preview",
           },
           {
             id: "sess-elec-spe-4",
             titre: "Séance 4 : Modulation et démodulation d'amplitude",
             sous: "Replay vidéo : Spectre d'un signal modulé et détection d'enveloppe",
             video: "https://youtu.be/gNlMZUam4Qk",
-            support: "https://drive.google.com/file/d/1zMpbIPVGdkvPy-dpeOCfsxXYPIk9zBFk/preview",
+            support: "https://drive.google.com/file/d/1sTBwycycDc59A8GwTSZs6iw8k1XIUgWo/preview",
           },
         ],
         fiches: [
@@ -1056,7 +1057,7 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "fiche-elec-spe-num",
             titre: "Synthèse : Numérisation & Modulation AM",
             sous: "Résolution CAN, rapport signal sur bruit et spectre AM",
-            url: "https://drive.google.com/file/d/1zMpbIPVGdkvPy-dpeOCfsxXYPIk9zBFk/preview",
+            url: "https://drive.google.com/file/d/1sTBwycycDc59A8GwTSZs6iw8k1XIUgWo/preview",
           },
         ],
         tds: [],
@@ -1086,21 +1087,21 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             titre: "Séance 1 : Opérateurs vectoriels",
             sous: "Replay vidéo : Analyse vectorielle appliquée à l'électromagnétisme",
             video: "https://youtu.be/dmTOvubS8YI",
-            support: "https://drive.google.com/file/d/1qscYC4cRyJmWqcbns-O6zYRSm_YUcxTh/preview",
+            support: "https://drive.google.com/file/d/1ykXxuyiMNxbYMrpsf5E6XmJiDOaYrnAP/preview",
           },
           {
             id: "sess-em-spe-charge",
             titre: "Séance 2 : Conservation de la charge",
             sous: "Replay vidéo : Équation de continuité locale et intégrale",
             video: "https://youtu.be/leS6MU_6Ryw",
-            support: "https://drive.google.com/file/d/1qscYC4cRyJmWqcbns-O6zYRSm_YUcxTh/preview",
+            support: "https://drive.google.com/file/d/1ykXxuyiMNxbYMrpsf5E6XmJiDOaYrnAP/preview",
           },
           {
             id: "sess-em-spe-ohm",
             titre: "Séance 3 : Loi d'Ohm locale et intégrale",
             sous: "Replay vidéo : Modèle de Drude, conductivité et résistance",
             video: "https://youtu.be/pLLrpWyzTDU",
-            support: "https://drive.google.com/file/d/1qscYC4cRyJmWqcbns-O6zYRSm_YUcxTh/preview",
+            support: "https://drive.google.com/file/d/1ykXxuyiMNxbYMrpsf5E6XmJiDOaYrnAP/preview",
           },
         ],
         fiches: [
@@ -1108,7 +1109,7 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "fiche-em-spe-poly",
             titre: "Polycopié Officiel : Électromagnétisme Spé MP / PSI / TSI",
             sous: "Cours complet de 2ème année rédigé par Pr. Hassan EDDAMS",
-            url: "https://drive.google.com/file/d/1qscYC4cRyJmWqcbns-O6zYRSm_YUcxTh/preview",
+            url: "https://drive.google.com/file/d/1ykXxuyiMNxbYMrpsf5E6XmJiDOaYrnAP/preview",
           },
         ],
         tds: [],
@@ -1126,7 +1127,7 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "sess-em-spe-maxwell",
             titre: "Polycopié de Cours : Équations de Maxwell",
             sous: "Support officiel Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1qscYC4cRyJmWqcbns-O6zYRSm_YUcxTh/preview",
+            support: "https://drive.google.com/file/d/1ykXxuyiMNxbYMrpsf5E6XmJiDOaYrnAP/preview",
           },
         ],
         fiches: [
@@ -1134,7 +1135,7 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "fiche-em-spe-maxwell",
             titre: "Formulaire : Équations de Maxwell & Théorème de Poynting",
             sous: "Densité volumique d'énergie et vecteur de Poynting",
-            url: "https://drive.google.com/file/d/1qscYC4cRyJmWqcbns-O6zYRSm_YUcxTh/preview",
+            url: "https://drive.google.com/file/d/1ykXxuyiMNxbYMrpsf5E6XmJiDOaYrnAP/preview",
           },
         ],
         tds: [],
@@ -1163,7 +1164,7 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "sess-optique-spe-poly",
             titre: "Polycopié de Cours Complet : Optique Ondulatoire Spé",
             sous: "Support officiel rédigé par Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1zxwPgysTg41Xdi2BB1HDZ4Ja5vBCWM-h/preview",
+            support: "https://drive.google.com/file/d/1hLTf4KE6Zu9efEdtEA1yKyl9GLjy_QQ2/preview",
           },
         ],
         fiches: [
@@ -1171,7 +1172,7 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "fiche-optique-spe",
             titre: "Formulaire : Michelson (Lame d'air & Coin d'air)",
             sous: "Ordre d'interférence, contraste et localisation des franges",
-            url: "https://drive.google.com/file/d/1zxwPgysTg41Xdi2BB1HDZ4Ja5vBCWM-h/preview",
+            url: "https://drive.google.com/file/d/1hLTf4KE6Zu9efEdtEA1yKyl9GLjy_QQ2/preview",
           },
         ],
         tds: [],
@@ -1200,7 +1201,7 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "sess-thermo-spe-poly",
             titre: "Polycopié de Cours Complet : Thermodynamique Spé",
             sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1BUbvS8PVntiWm36CSkCZrOezKncdtZY3/preview",
+            support: "https://drive.google.com/file/d/1GwosJTWJojXQ4g5AE8fWs6t-CdHyqVVn/preview",
           },
         ],
         fiches: [
@@ -1208,7 +1209,7 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "fiche-thermo-spe",
             titre: "Formulaire : Loi de Fourier & Résistance Thermique",
             sous: "Profils de température et temps de diffusion",
-            url: "https://drive.google.com/file/d/1BUbvS8PVntiWm36CSkCZrOezKncdtZY3/preview",
+            url: "https://drive.google.com/file/d/1GwosJTWJojXQ4g5AE8fWs6t-CdHyqVVn/preview",
           },
         ],
         tds: [],
@@ -1237,7 +1238,7 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "sess-ondes-spe-poly",
             titre: "Polycopié de Cours Complet : Physique des Ondes Spé",
             sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1mb_34Nf__tMzYDX7JGuwluSA1RuhV5zS/preview",
+            support: "https://drive.google.com/file/d/1YPJGKYVI6Np_lWabFGxQkLLkVtBzJX0F/preview",
           },
         ],
         fiches: [
@@ -1245,7 +1246,7 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "fiche-ondes-spe",
             titre: "Synthèse : Ondes Sonores, D'Alembert & Impédance",
             sous: "Vecteur vitesse acoustique, surpression et intensité sonore",
-            url: "https://drive.google.com/file/d/1mb_34Nf__tMzYDX7JGuwluSA1RuhV5zS/preview",
+            url: "https://drive.google.com/file/d/1YPJGKYVI6Np_lWabFGxQkLLkVtBzJX0F/preview",
           },
         ],
         tds: [],
@@ -1274,7 +1275,7 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "sess-quantique-spe-poly",
             titre: "Polycopié de Cours Complet : Physique Quantique Spé",
             sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1j4vcSVhiScS9Y9vqP99Rydmf4y94Ager/preview",
+            support: "https://drive.google.com/file/d/1Nxj6Huyzj6XSuSfxgwIybwXpyEQEIzfp/preview",
           },
         ],
         fiches: [
@@ -1282,7 +1283,7 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "fiche-quantique-spe",
             titre: "Formulaire : Équation de Schrödinger & Puits Infini",
             sous: "Niveaux d'énergie, densité de probabilité et effet tunnel",
-            url: "https://drive.google.com/file/d/1j4vcSVhiScS9Y9vqP99Rydmf4y94Ager/preview",
+            url: "https://drive.google.com/file/d/1Nxj6Huyzj6XSuSfxgwIybwXpyEQEIzfp/preview",
           },
         ],
         tds: [],
@@ -1311,7 +1312,7 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "sess-fluides-spe-poly",
             titre: "Polycopié de Cours : Mécanique des Fluides Spé (PSI / PC)",
             sous: "Support officiel de référence CPGE · Pr. Hassan EDDAMS",
-            support: "https://drive.google.com/file/d/1lSHvIGbh-hmoWddMAlCrfM0di_4pVKRp/preview",
+            support: "https://drive.google.com/file/d/1j2U0ey-yZjOWKXkqT2e0JdqRZQEOZ5sk/preview",
           },
         ],
         fiches: [
@@ -1319,7 +1320,7 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "fiche-fluides-spe",
             titre: "Formulaire : Navier-Stokes, Nombre de Reynolds & Profils de Vitesse",
             sous: "Formulaire de synthèse pour concours écrits et oraux",
-            url: "https://drive.google.com/file/d/1lSHvIGbh-hmoWddMAlCrfM0di_4pVKRp/preview",
+            url: "https://drive.google.com/file/d/1j2U0ey-yZjOWKXkqT2e0JdqRZQEOZ5sk/preview",
           },
         ],
         tds: [
@@ -1327,13 +1328,233 @@ export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = [
             id: "td-fluides-spe-poiseuille",
             titre: "TD · Écoulements Visqueux & Équation de Navier-Stokes",
             sous: "Écoulement plan de Poiseuille, profil parabolique et débit volumique",
-            enonce: "https://drive.google.com/file/d/1lSHvIGbh-hmoWddMAlCrfM0di_4pVKRp/preview",
+            enonce: "https://drive.google.com/file/d/1j2U0ey-yZjOWKXkqT2e0JdqRZQEOZ5sk/preview",
           },
         ],
       },
     ],
   },
+
+  // ── 2.8 INDUCTION, CONVERSION ÉLECTROMÉCANIQUE & ONDES EM (SPÉ) ──
+  {
+    id: "em-induction-comp",
+    niveau: "spe",
+    titre: "Induction, Conversion Électromécanique & Ondes EM",
+    icon: "🔌",
+    description: "Phénomènes d'induction électromagnétique (Faraday, rails de Laplace, freinage magnétique, moteurs), matériaux ferromagnétiques, hystérésis et propagation d'ondes électromagnétiques sur lignes.",
+    chapitres: [
+      {
+        id: "em-induction-ch1",
+        num: 1,
+        niveau: "spe",
+        titre: "Induction & Conversion Électromécanique",
+        badge: "Spé MP / PSI / PC / TSI",
+        moduleName: "Induction & Conversion",
+        description: "Loi de Faraday, inductance mutuelle, rails de Laplace, courants de Foucault, freinage magnétique et couplage électromécanique.",
+        cours: [
+          {
+            id: "sess-em-ind-poly",
+            titre: "Polycopié de Cours : Électromagnétisme & Induction Spé",
+            sous: "Support officiel Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/1ykXxuyiMNxbYMrpsf5E6XmJiDOaYrnAP/preview",
+          },
+        ],
+        fiches: [],
+        tds: [],
+      },
+      {
+        id: "em-materiaux-ch2",
+        num: 2,
+        niveau: "spe",
+        titre: "Matériaux Magnétiques & Hystérésis",
+        badge: "Spé PSI / TSI / MP",
+        moduleName: "Induction & Conversion",
+        description: "Ferromagnétisme, cycles d'hystérésis, circuits magnétiques, transformateurs et transitions magnétiques.",
+        cours: [],
+        fiches: [],
+        tds: [],
+      },
+      {
+        id: "em-ondes-lignes-ch3",
+        num: 3,
+        niveau: "spe",
+        titre: "Ondes Électromagnétiques & Lignes de Transmission",
+        badge: "Spé MP / PSI / PC",
+        moduleName: "Induction & Conversion",
+        description: "Propagation d'ondes électromagnétiques dans le vide, les conducteurs, antennes cadres et lignes bifilaires.",
+        cours: [],
+        fiches: [],
+        tds: [],
+      },
+    ],
+  },
+
+  // ── 2.9 MÉCANIQUE DU SOLIDE & ASTROPHYSIQUE (SPÉ) ──
+  {
+    id: "meca-solide-comp",
+    niveau: "spe",
+    titre: "Mécanique du Solide & Astrophysique",
+    icon: "🪐",
+    description: "Dynamique du solide en rotation, moments d'inertie, lois de Coulomb (glissement/non-glissement), volants d'inertie et gravitation astrophysique.",
+    chapitres: [
+      {
+        id: "meca-solide-ch1",
+        num: 1,
+        niveau: "spe",
+        titre: "Mécanique du Solide Indéformable & Frottement",
+        badge: "Spé MP / PSI / PC / TSI",
+        moduleName: "Mécanique du Solide",
+        description: "Moment cinétique, moment d'inertie, condition de non-glissement, pendules composés et volants d'inertie.",
+        cours: [],
+        fiches: [],
+        tds: [],
+      },
+      {
+        id: "astro-ch1",
+        num: 2,
+        niveau: "spe",
+        titre: "Astrophysique & Gravitation Avancée",
+        badge: "Approfondissement Concours",
+        moduleName: "Mécanique du Solide",
+        description: "Énergie gravitationnelle des astres, stabilité des étoiles à neutrons et mécanique céleste.",
+        cours: [],
+        fiches: [],
+        tds: [],
+      },
+    ],
+  },
+
+  // ── 2.10 PHYSIQUE STATISTIQUE & DIFFUSION (SPÉ) ──
+  {
+    id: "thermo-stat-comp",
+    niveau: "spe",
+    titre: "Physique Statistique & Diffusion",
+    icon: "📊",
+    description: "Facteur de Boltzmann, systèmes à deux niveaux, capacité thermique des solides, entropie statistique et diffusion de particules.",
+    chapitres: [
+      {
+        id: "thermo-stat-ch1",
+        num: 1,
+        niveau: "spe",
+        titre: "Physique Statistique & Facteur de Boltzmann",
+        badge: "Spé MP / PC",
+        moduleName: "Physique Statistique",
+        description: "Distribution de Boltzmann, énergie interne moyenne, capacité thermique d'un système à deux niveaux et loi de Fick.",
+        cours: [],
+        fiches: [],
+        tds: [],
+      },
+    ],
+  },
+
+  // ── 2.11 CHIMIE CPGE : STRUCTURE, THERMOCHIMIE, CINÉTIQUE & ÉLECTROCHIMIE ──
+  {
+    id: "chimie-comp",
+    niveau: "spe",
+    titre: "Chimie Générale, Solutions & Électrochimie",
+    icon: "⚗️",
+    description: "Architecture de la matière & cristallographie, thermochimie & déplacements d'équilibre, cinétique chimique, oxydoréduction, diagrammes potentiel-pH et courbes intensité-potentiel.",
+    chapitres: [
+      {
+        id: "chimie-archi-ch1",
+        num: 1,
+        niveau: "spe",
+        titre: "Structure de la Matière & Cristallographie",
+        badge: "Chimie MP / PSI / PC / TSI",
+        moduleName: "Chimie CPGE",
+        description: "Configuration électronique, classification périodique, liaisons chimiques et réseaux cristallins (CFC, CC, sites interstitiels).",
+        cours: [],
+        fiches: [],
+        tds: [],
+      },
+      {
+        id: "chimie-thermo-ch3",
+        num: 2,
+        niveau: "spe",
+        titre: "Thermochimie & Équilibres Chimiques",
+        badge: "Chimie MP / PSI / PC / TSI",
+        moduleName: "Chimie CPGE",
+        description: "Enthalpies/entropies standard, constante d'équilibre, loi de Van't Hoff, déplacements d'équilibre et diagrammes d'Ellingham.",
+        cours: [],
+        fiches: [],
+        tds: [],
+      },
+      {
+        id: "chimie-cinetique-ch4",
+        num: 3,
+        niveau: "spe",
+        titre: "Cinétique Chimique & Suivis Expérimentaux",
+        badge: "Chimie MP / PSI / PC / TSI",
+        moduleName: "Chimie CPGE",
+        description: "Ordres de réaction, temps de demi-réaction, loi d'Arrhenius, AEQS et suivis conductimétriques/spectrophotométriques.",
+        cours: [],
+        fiches: [],
+        tds: [],
+      },
+      {
+        id: "chimie-electrochimie-ch6",
+        num: 4,
+        niveau: "spe",
+        titre: "Électrochimie, Piles & Diagrammes Potentiel-pH",
+        badge: "Chimie MP / PSI / PC / TSI",
+        moduleName: "Chimie CPGE",
+        description: "Formule de Nernst, diagrammes E-pH (Al, Ni, Cu, Fe, Ag), courbes intensité-potentiel, corrosion et piles.",
+        cours: [],
+        fiches: [],
+        tds: [],
+      },
+    ],
+  },
 ];
+
+// =========================================================================
+// RATTACHEMENT AUTOMATIQUE DES 144 EXERCICES SÉPARÉS (288 PDFs DRIVE)
+// =========================================================================
+function attachSeparatedExercises(modules: ModuleCoursBlock[]): ModuleCoursBlock[] {
+  const byChap = new Map<string, CourseExercise[]>();
+  for (const ex of EXERCICES_SEPARES_DATA) {
+    const arr = byChap.get(ex.chapitreId) || [];
+    const noteSuffix = ex.note ? ` · ${ex.note}` : "";
+    arr.push({
+      id: `ex-sep-${ex.id}`,
+      titre: ex.titre,
+      sous: `${ex.recueil} · Exercice ${ex.exerciceSource} (${ex.pagesEnonce}p énoncé · ${ex.pagesCorrige}p corrigé)${noteSuffix}`,
+      enonce: ex.enonceUrl,
+      correction: ex.corrigeUrl,
+      corriges: [
+        {
+          id: `ex-sep-${ex.id}-corr`,
+          titre: `Corrigé (${ex.recueil})`,
+          url: ex.corrigeUrl,
+          type: "pdf",
+        },
+      ],
+    });
+    byChap.set(ex.chapitreId, arr);
+  }
+
+  return modules.map((m) => ({
+    ...m,
+    chapitres: m.chapitres.map((ch) => {
+      const extra = byChap.get(ch.id);
+      if (!extra || extra.length === 0) return ch;
+      const existingIds = new Set((ch.tds || []).map((t) => t.id));
+      const newOnes = extra.filter((e) => !existingIds.has(e.id));
+      return {
+        ...ch,
+        tds: [...(ch.tds || []), ...newOnes],
+      };
+    }),
+  }));
+}
+
+export const PC_COURSES_DATA_SUP: ModuleCoursBlock[] = attachSeparatedExercises(
+  PC_COURSES_DATA_SUP_BASE
+);
+
+export const PC_COURSES_DATA_SPE: ModuleCoursBlock[] = attachSeparatedExercises(
+  PC_COURSES_DATA_SPE_BASE
+);
 
 // =========================================================================
 // ENSEMBLE COMPLET DES COURS PC (RÉTROCOMPATIBILITÉ & STORE UNIFIÉ)

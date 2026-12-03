@@ -200,6 +200,7 @@ export default function MegaMenu({
                   alt={data.professor.name}
                   width={64}
                   height={64}
+                  unoptimized={data.professor.photoUrl.endsWith(".svg")}
                   className="w-full h-full object-cover object-top"
                 />
               </div>

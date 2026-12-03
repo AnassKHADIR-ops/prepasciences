@@ -8,12 +8,13 @@ import {
   parseEpreuveFilieres,
 } from "@/components/eddams/pcConcoursData";
 
-const CONCOURS_STORAGE_KEY = "prepasciences_concours_db_v5";
+const CONCOURS_STORAGE_KEY = "prepasciences_concours_db_v6";
 const LEGACY_STORAGE_KEYS = [
   "prepasciences_concours_db_v1",
   "prepasciences_concours_db_v2",
   "prepasciences_concours_db_v3",
   "prepasciences_concours_db_v4",
+  "prepasciences_concours_db_v5",
 ];
 
 /**
@@ -51,7 +52,13 @@ function normalizeConcoursData(blocks: ConcoursBlock[]): ConcoursBlock[] {
         filieres,
         matiere: s.matiere || (s.label.toLowerCase().startsWith("chimie") ? "Chimie" : "Physique"),
         description: s.description || "",
+        titreSujet: s.titreSujet || undefined,
+        parties: Array.isArray(s.parties) ? s.parties : undefined,
         themes: Array.isArray(s.themes) ? s.themes : [],
+        sousThemes: Array.isArray(s.sousThemes) ? s.sousThemes : [],
+        chapitresCoursIds: Array.isArray(s.chapitresCoursIds) ? s.chapitresCoursIds : [],
+        isPrepaSciencesCorrige: Boolean(s.isPrepaSciencesCorrige),
+        statusNote: s.statusNote || undefined,
         videos: Array.isArray(s.videos) ? s.videos : [],
         correction: s.correction || (corriges[0]?.url ?? ""),
         corriges,
