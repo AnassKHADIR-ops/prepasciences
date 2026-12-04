@@ -252,21 +252,21 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
       {/* GAUCHE : PANNEAU IMMERSIF ET INSPIRANT — SCIENCES CPGE */}
       {/* ═════════════════════════════════════════════════════════════════ */}
       <div className="relative hidden lg:flex lg:w-1/2 min-h-screen flex-col justify-between p-8 xl:p-12 overflow-hidden border-r border-white/10 bg-[#08142b]">
-        {/* Photographie esthétique de laboratoire et salle d'étude scientifique */}
+        {/* Photographie éditoriale haute précision : optique, équations de Maxwell & intégrale de Gauss */}
         <div className="absolute inset-0">
           <Image
-            src="/auth-physics-lab.jpg"
-            alt="Laboratoire et Salle d'étude Sciences Physiques et Mathématiques CPGE"
+            src="/auth-cpge-excellence.webp"
+            alt="Excellence CPGE Mathématiques et Physique-Chimie — Prisme optique, cahier d'ingénieur et équations de Maxwell"
             fill
             sizes="(max-width: 1024px) 0vw, 50vw"
+            unoptimized
             priority
-            className="object-cover object-center scale-105 filter brightness-90 contrast-105"
+            className="object-cover object-center"
           />
-          {/* Overlays atmosphériques feutrés */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#050B1D] via-[#050B1D]/75 to-[#050B1D]/45" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#050B1D]/90 via-[#050B1D]/40 to-transparent" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_25%,rgba(24,199,243,0.18),transparent_55%)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_75%,rgba(168,85,247,0.14),transparent_55%)]" />
+          {/* Voiles directionnels calibrés : contraste parfait sous le texte à gauche, éclat préservé sur les équations & le prisme à droite */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#050B1D]/88 via-[#050B1D]/48 to-[#050B1D]/15" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#050B1D]/85 via-[#050B1D]/25 to-[#050B1D]/35" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_25%,rgba(24,199,243,0.12),transparent_52%)]" />
         </div>
 
         {/* ── Haut : Badge étincelle & Monogramme ── */}
@@ -277,8 +277,8 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
               <span>Portail E-learning CPGE</span>
             </div>
 
-            <span className="text-[11px] font-mono text-slate-400 uppercase tracking-widest">
-              Maths & Physique-Chimie
+            <span className="text-[11px] font-mono text-slate-200 uppercase tracking-widest px-3 py-1 rounded-full bg-[#050B1D]/65 border border-white/10 backdrop-blur-md">
+              Maths &amp; Physique-Chimie
             </span>
           </div>
 
