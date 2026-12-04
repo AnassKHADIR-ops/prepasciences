@@ -44,8 +44,8 @@ interface AdminAccountSpec {
 }
 
 function getAdminAccounts(): AdminAccountSpec[] {
-  const eddamsPass = process.env.ADMIN_EDDAMS_PASSWORD || "eddams";
-  const khadirPass = process.env.ADMIN_KHADIR_PASSWORD || "admin";
+  const eddamsPass = (process.env.ADMIN_EDDAMS_PASSWORD || "").trim() || "eddams";
+  const khadirPass = (process.env.ADMIN_KHADIR_PASSWORD || "").trim() || "admin";
   return [
     {
       id: "00000000-0000-0000-0000-000000000000",
@@ -213,13 +213,14 @@ interface SignedSessionPayload {
 }
 
 function getSessionSecret(): string {
-  if (process.env.AUTH_SESSION_SECRET && process.env.AUTH_SESSION_SECRET.length >= 16) {
-    return process.env.AUTH_SESSION_SECRET;
+  const configured = (process.env.AUTH_SESSION_SECRET || "").trim();
+  if (configured.length >= 16) {
+    return configured;
   }
   // Secret dérivé transitoire tant que AUTH_SESSION_SECRET n'est pas configuré dans .env.local / Vercel
   const seed =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim() ||
+    (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "").trim() ||
     "prepasciences-local-dev-secret-change-in-production";
   return crypto.createHash("sha256").update(`ps-session-v1:${seed}`).digest("hex");
 }
@@ -348,16 +349,15 @@ export async function requireAdminSession(): Promise<
 }
 
 export function getSecurityStatus(usingServiceRole: boolean): ServerSecurityStatus {
+  const sessionSecret = (process.env.AUTH_SESSION_SECRET || "").trim();
+  const eddamsPass = (process.env.ADMIN_EDDAMS_PASSWORD || "").trim();
+  const khadirPass = (process.env.ADMIN_KHADIR_PASSWORD || "").trim();
   return {
     httpOnlyCookie: true,
     scryptHashing: true,
     serviceRoleConfigured: usingServiceRole,
-    sessionSecretConfigured: Boolean(
-      process.env.AUTH_SESSION_SECRET && process.env.AUTH_SESSION_SECRET.length >= 16
-    ),
-    customAdminPasswordsConfigured: Boolean(
-      process.env.ADMIN_EDDAMS_PASSWORD || process.env.ADMIN_KHADIR_PASSWORD
-    ),
+    sessionSecretConfigured: sessionSecret.length >= 16,
+    customAdminPasswordsConfigured: Boolean(eddamsPass || khadirPass),
   };
 }
 
