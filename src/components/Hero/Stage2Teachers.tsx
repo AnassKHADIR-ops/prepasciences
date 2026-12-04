@@ -75,7 +75,7 @@ export const Stage2Teachers = forwardRef<HTMLDivElement>(function Stage2Teachers
               <div className="relative flex-shrink-0">
                 <div className="w-20 h-24 sm:w-24 sm:h-28 rounded-2xl overflow-hidden shadow-xl border-2 border-purple-400/70 bg-slate-900">
                   <Image
-                    src="/profs/prof-pc.svg"
+                    src="/profs/prof-pc-hd.svg"
                     alt="Hassan Eddams - Professeur Agrégé de Physique-Chimie"
                     width={96}
                     height={112}

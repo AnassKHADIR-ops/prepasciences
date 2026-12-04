@@ -312,9 +312,51 @@ function resolveSessionThumbnail(
 }
 
 /**
+ * Anciens IDs de fiches statiques qui pointaient en doublon vers le polycopié de cours
+ * (retirés pour laisser l'espace Résumé vide tant qu'aucun vrai résumé n'est ajouté).
+ * Toute fiche réelle ajoutée par le professeur (id `fiche-<timestamp>-...`) est préservée.
+ */
+const REMOVED_LEGACY_COURSE_AS_FICHE_IDS = new Set<string>([
+  "fiche-elec-sup-poly",
+  "fiche-elec-sup-resume",
+  "fiche-elec-ponts",
+  "fiche-elec-transitoires",
+  "fiche-elec-rsf",
+  "fiche-elec-filtrage",
+  "fiche-elec-aop",
+  "fiche-thermo-equilibre",
+  "fiche-thermo-statique",
+  "fiche-thermo-1er",
+  "fiche-thermo-2nd",
+  "fiche-thermo-machines",
+  "fiche-thermo-phase",
+  "fiche-meca-cinematique",
+  "fiche-meca-dynamique",
+  "fiche-meca-energie",
+  "fiche-meca-osc",
+  "fiche-meca-moment",
+  "fiche-meca-centrales",
+  "fiche-meca-ref",
+  "fiche-optique-lois",
+  "fiche-optique-lentilles",
+  "fiche-em-sup-gauss",
+  "fiche-em-sup-ampere",
+  "fiche-elec-spe-poly",
+  "fiche-elec-spe-num",
+  "fiche-em-spe-poly",
+  "fiche-em-spe-maxwell",
+  "fiche-optique-spe",
+  "fiche-thermo-spe",
+  "fiche-ondes-spe",
+  "fiche-quantique-spe",
+  "fiche-fluides-spe",
+]);
+
+/**
  * Fusion additive non destructive : injecte dans un cache localStorage existant (v8)
  * les nouveaux modules, chapitres ou exercices séparés (ex-sep-*) ajoutés au catalogue statique
- * sans jamais écraser ni supprimer les ajouts locaux du professeur.
+ * sans jamais écraser ni supprimer les ajouts locaux du professeur, et retire les anciennes
+ * fiches statiques qui dupliquaient le polycopié de cours.
  */
 function mergeStaticCatalogAdditions(cached: ModuleCoursBlock[]): {
   data: ModuleCoursBlock[];
@@ -323,10 +365,20 @@ function mergeStaticCatalogAdditions(cached: ModuleCoursBlock[]): {
   let changed = false;
   const result: ModuleCoursBlock[] = cached.map((m) => ({
     ...m,
-    chapitres: (m.chapitres || []).map((c) => ({
-      ...c,
-      tds: [...(c.tds || [])],
-    })),
+    chapitres: (m.chapitres || []).map((c) => {
+      const origFiches = c.fiches || [];
+      const cleanedFiches = origFiches.filter(
+        (f) => !f.id || !REMOVED_LEGACY_COURSE_AS_FICHE_IDS.has(f.id)
+      );
+      if (cleanedFiches.length !== origFiches.length) {
+        changed = true;
+      }
+      return {
+        ...c,
+        fiches: cleanedFiches,
+        tds: [...(c.tds || [])],
+      };
+    }),
   }));
 
   for (const staticMod of PC_COURSES_DATA) {
@@ -2323,7 +2375,8 @@ export async function syncCoursesFromSupabase(): Promise<ModuleCoursBlock[]> {
       return { ...block, chapitres: mergedChapitres };
     });
 
-    const { data: healedUpdated } = migrateCoursesDriveUrls(updated);
+    const { data: healedUrls } = migrateCoursesDriveUrls(updated);
+    const { data: healedUpdated } = mergeStaticCatalogAdditions(healedUrls);
     saveCoursesDB(healedUpdated);
     if (
       cloudMeta.chapterOrderByLevel &&
