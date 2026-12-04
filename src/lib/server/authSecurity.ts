@@ -1,0 +1,392 @@
+import crypto from "node:crypto";
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+import {
+  UserProfile,
+  UserRole,
+  StudentStatus,
+  StudentOffer,
+  ProfileNotesMeta,
+  ServerSecurityStatus,
+} from "@/types/auth";
+
+export type { ServerSecurityStatus };
+
+export const SESSION_COOKIE_NAME = "prepasciences_session";
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 jours
+
+export interface SupabaseProfileRow {
+  id: string;
+  email: string;
+  full_name: string;
+  phone?: string | null;
+  role: string;
+  filiere?: string | null;
+  center?: string | null;
+  offer?: string | null;
+  status: string;
+  created_at?: string | null;
+  approved_at?: string | null;
+  approved_by?: string | null;
+  notes?: string | null;
+}
+
+interface AdminAccountSpec {
+  id: string;
+  email: string;
+  aliases: string[];
+  fullName: string;
+  phone: string;
+  filiere: "MP*";
+  center: string;
+  offer: StudentOffer;
+  password: string;
+}
+
+function getAdminAccounts(): AdminAccountSpec[] {
+  const eddamsPass = process.env.ADMIN_EDDAMS_PASSWORD || "eddams";
+  const khadirPass = process.env.ADMIN_KHADIR_PASSWORD || "admin";
+  return [
+    {
+      id: "00000000-0000-0000-0000-000000000000",
+      email: "anass.khadir@usmba.ac.ma",
+      aliases: ["anass.khadir@usmba.ac.ma", "khadir", "khadir@prepasciences.ma", "+212659041407"],
+      fullName: "Pr. Anass KHADIR",
+      phone: "+212659041407",
+      filiere: "MP*",
+      center: "Centre CPGE ERRAZI — El Jadida",
+      offer: "integral",
+      password: khadirPass,
+    },
+    {
+      id: "00000000-0000-0000-0000-000000000001",
+      email: "eddams@prepasciences.ma",
+      aliases: ["eddams", "eddams@prepasciences.ma", "+212721729799"],
+      fullName: "Pr. Hassan EDDAMS",
+      phone: "+212721729799",
+      filiere: "MP*",
+      center: "CPGE Lycée Moulay Abdellah- Safi",
+      offer: "pc",
+      password: eddamsPass,
+    },
+    {
+      id: "00000000-0000-0000-0000-000000000002",
+      email: "khadir@prepasciences.ma",
+      aliases: ["khadir@prepasciences.ma"],
+      fullName: "Pr. Anass KHADIR",
+      phone: "+212659041407",
+      filiere: "MP*",
+      center: "Centre CPGE ERRAZI — El Jadida",
+      offer: "maths",
+      password: khadirPass,
+    },
+  ];
+}
+
+const ADMIN_EMAIL_SET = new Set<string>([
+  "anass.khadir@usmba.ac.ma",
+  "eddams@prepasciences.ma",
+  "khadir@prepasciences.ma",
+]);
+
+export function isServerAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return ADMIN_EMAIL_SET.has(email.trim().toLowerCase());
+}
+
+export function resolveAdminByIdentifier(identifier: string): AdminAccountSpec | null {
+  const clean = identifier.trim().toLowerCase().replace(/[\s-]/g, "");
+  const accounts = getAdminAccounts();
+  return (
+    accounts.find(
+      (a) =>
+        a.email.toLowerCase() === clean ||
+        a.aliases.some((al) => al.toLowerCase().replace(/[\s-]/g, "") === clean)
+    ) || null
+  );
+}
+
+// ── Hachage sécurisé scrypt (Node built-in crypto, sans dépendance externe) ──
+export function isScryptHash(stored?: string | null): boolean {
+  return typeof stored === "string" && stored.startsWith("scrypt$");
+}
+
+export function hashPassword(plainPassword: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(plainPassword, salt, 64).toString("hex");
+  return `scrypt$${salt}$${derived}`;
+}
+
+export function verifyPassword(plainPassword: string, storedValue: string): boolean {
+  if (!plainPassword || !storedValue) return false;
+
+  if (isScryptHash(storedValue)) {
+    const parts = storedValue.split("$");
+    if (parts.length !== 3) return false;
+    const [, salt, hexHash] = parts;
+    if (!salt || !hexHash) return false;
+    try {
+      const expected = Buffer.from(hexHash, "hex");
+      const actual = crypto.scryptSync(plainPassword, salt, expected.length);
+      if (actual.length !== expected.length) return false;
+      return crypto.timingSafeEqual(actual, expected);
+    } catch {
+      return false;
+    }
+  }
+
+  // Compatibilité transparente avec les anciens mots de passe en clair (seront re-hachés en scrypt dès la connexion)
+  const a = Buffer.from(plainPassword, "utf8");
+  const b = Buffer.from(storedValue, "utf8");
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+// ── Métadonnées JSON `notes` ──
+export function parseServerNotes(notesStr?: string | null): ProfileNotesMeta {
+  if (!notesStr) return {};
+  try {
+    const parsed = JSON.parse(notesStr);
+    if (typeof parsed === "object" && parsed !== null) {
+      return parsed as ProfileNotesMeta;
+    }
+  } catch {
+    return { rawNotes: notesStr };
+  }
+  return { rawNotes: notesStr };
+}
+
+export function isRowDeleted(row: { notes?: string | null }): boolean {
+  return Boolean(parseServerNotes(row.notes).deleted);
+}
+
+/**
+ * Convertit une ligne Supabase `profiles` en profil public sûr :
+ * retire TOUJOURS `pwd` (clair ou hash) et `resetExpires` avant tout envoi vers le navigateur.
+ */
+export function mapRowToSafeProfile(
+  row: SupabaseProfileRow,
+  options?: { includeResetCode?: boolean }
+): UserProfile {
+  const meta = parseServerNotes(row.notes);
+  const safeMeta: ProfileNotesMeta = {};
+  if (meta.resourceRequested) safeMeta.resourceRequested = meta.resourceRequested;
+  if (meta.rawNotes) safeMeta.rawNotes = meta.rawNotes;
+  if (options?.includeResetCode && meta.resetCode) {
+    if (!meta.resetExpires || Date.now() <= meta.resetExpires) {
+      safeMeta.resetCode = meta.resetCode;
+    }
+  }
+  const hasSafeMeta = Object.keys(safeMeta).length > 0;
+  const admin = isServerAdminEmail(row.email);
+
+  return {
+    id: row.id,
+    email: row.email,
+    fullName: row.full_name || row.email.split("@")[0],
+    phone: row.phone || "+212600000000",
+    role: admin ? "admin" : ((row.role as UserRole) || "student"),
+    filiere: (row.filiere as UserProfile["filiere"]) || "MP*",
+    center: row.center || "CPGE Maroc",
+    offer: (row.offer as StudentOffer) || "pc",
+    status: admin ? "active" : ((row.status as StudentStatus) || "pending"),
+    createdAt: row.created_at || new Date().toISOString(),
+    approvedAt: row.approved_at || undefined,
+    approvedBy: row.approved_by || undefined,
+    notes: hasSafeMeta ? JSON.stringify(safeMeta) : undefined,
+  };
+}
+
+// ── Cookie de session signé HMAC-SHA256 (HttpOnly, SameSite=Lax, Secure en prod) ──
+interface SignedSessionPayload {
+  id: string;
+  email: string;
+  fullName: string;
+  phone: string;
+  role: UserRole;
+  filiere: "MP" | "MP*" | "TSI" | "Autre";
+  center: string;
+  offer: StudentOffer;
+  status: StudentStatus;
+  createdAt: string;
+  exp: number;
+}
+
+function getSessionSecret(): string {
+  if (process.env.AUTH_SESSION_SECRET && process.env.AUTH_SESSION_SECRET.length >= 16) {
+    return process.env.AUTH_SESSION_SECRET;
+  }
+  // Secret dérivé transitoire tant que AUTH_SESSION_SECRET n'est pas configuré dans .env.local / Vercel
+  const seed =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    "prepasciences-local-dev-secret-change-in-production";
+  return crypto.createHash("sha256").update(`ps-session-v1:${seed}`).digest("hex");
+}
+
+function signPayload(encodedPayload: string): string {
+  return crypto
+    .createHmac("sha256", getSessionSecret())
+    .update(encodedPayload)
+    .digest("base64url");
+}
+
+export function createSessionToken(user: UserProfile): string {
+  const payload: SignedSessionPayload = {
+    id: user.id,
+    email: user.email,
+    fullName: user.fullName,
+    phone: user.phone,
+    role: isServerAdminEmail(user.email) ? "admin" : user.role,
+    filiere: user.filiere,
+    center: user.center,
+    offer: user.offer,
+    status: isServerAdminEmail(user.email) ? "active" : user.status,
+    createdAt: user.createdAt,
+    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = signPayload(encoded);
+  return `${encoded}.${sig}`;
+}
+
+export function verifySessionToken(token?: string | null): UserProfile | null {
+  if (!token || !token.includes(".")) return null;
+  const [encoded, sig] = token.split(".");
+  if (!encoded || !sig) return null;
+
+  const expectedSig = signPayload(encoded);
+  const a = Buffer.from(sig, "utf8");
+  const b = Buffer.from(expectedSig, "utf8");
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(encoded, "base64url").toString("utf8")
+    ) as SignedSessionPayload;
+    if (!parsed || !parsed.email || !parsed.exp) return null;
+    if (Math.floor(Date.now() / 1000) > parsed.exp) return null;
+
+    return {
+      id: parsed.id,
+      email: parsed.email,
+      fullName: parsed.fullName,
+      phone: parsed.phone,
+      role: isServerAdminEmail(parsed.email) ? "admin" : parsed.role,
+      filiere: parsed.filiere,
+      center: parsed.center,
+      offer: parsed.offer,
+      status: isServerAdminEmail(parsed.email) ? "active" : parsed.status,
+      createdAt: parsed.createdAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function isHttpsRequest(req?: Request): boolean {
+  if (process.env.VERCEL === "1") return true;
+  if (!req) return process.env.NODE_ENV === "production";
+  const proto = req.headers.get("x-forwarded-proto");
+  if (proto) return proto.split(",")[0].trim().toLowerCase() === "https";
+  return req.url.startsWith("https://");
+}
+
+export function attachSessionCookie(res: NextResponse, user: UserProfile, req?: Request): void {
+  const token = createSessionToken(user);
+  res.cookies.set(SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isHttpsRequest(req),
+    path: "/",
+    maxAge: SESSION_TTL_SECONDS,
+  });
+}
+
+export function clearSessionCookie(res: NextResponse, req?: Request): void {
+  res.cookies.set(SESSION_COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isHttpsRequest(req),
+    path: "/",
+    maxAge: 0,
+  });
+}
+
+export async function getServerSession(): Promise<UserProfile | null> {
+  const cookieStore = await cookies();
+  const raw = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  return verifySessionToken(raw);
+}
+
+export async function requireAdminSession(): Promise<
+  | { ok: true; user: UserProfile }
+  | { ok: false; response: NextResponse }
+> {
+  const session = await getServerSession();
+  if (!session) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { success: false, error: "Authentification administrateur requise." },
+        { status: 401 }
+      ),
+    };
+  }
+  if (session.role !== "admin" && session.role !== "teacher") {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { success: false, error: "Accès réservé aux professeurs et administrateurs." },
+        { status: 403 }
+      ),
+    };
+  }
+  return { ok: true, user: session };
+}
+
+export function getSecurityStatus(usingServiceRole: boolean): ServerSecurityStatus {
+  return {
+    httpOnlyCookie: true,
+    scryptHashing: true,
+    serviceRoleConfigured: usingServiceRole,
+    sessionSecretConfigured: Boolean(
+      process.env.AUTH_SESSION_SECRET && process.env.AUTH_SESSION_SECRET.length >= 16
+    ),
+    customAdminPasswordsConfigured: Boolean(
+      process.env.ADMIN_EDDAMS_PASSWORD || process.env.ADMIN_KHADIR_PASSWORD
+    ),
+  };
+}
+
+// ── Limitation de débit anti-bruteforce (mémoire par instance Node) ──
+const rateBucket = new Map<string, { count: number; resetAt: number }>();
+
+export function checkRateLimit(
+  key: string,
+  maxRequests = 15,
+  windowMs = 5 * 60 * 1000
+): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  const existing = rateBucket.get(key);
+  if (!existing || now > existing.resetAt) {
+    rateBucket.set(key, { count: 1, resetAt: now + windowMs });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  if (existing.count >= maxRequests) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
+    };
+  }
+  existing.count += 1;
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+export function getClientIp(req: Request): string {
+  const fwd = req.headers.get("x-forwarded-for");
+  if (fwd) return fwd.split(",")[0].trim();
+  return req.headers.get("x-real-ip") || "unknown";
+}

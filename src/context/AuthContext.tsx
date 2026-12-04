@@ -1,20 +1,32 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
-import { UserProfile, StudentStatus, StudentOffer } from "@/types/auth";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+  useCallback,
+} from "react";
+import {
+  UserProfile,
+  StudentStatus,
+  StudentOffer,
+  ServerSecurityStatus,
+} from "@/types/auth";
 import {
   getCurrentSession,
-  setCurrentSession,
-  getUsersDB,
   clearUsersCache,
+  fetchServerSession,
   loginUserAsync,
+  logoutUserAsync,
   registerUserAsync,
   registerStudentAsync,
+  fetchAdminStudents,
   updateStudentStatus,
   deleteStudent,
   getTeacherViewMode,
   setTeacherViewMode as persistTeacherViewMode,
-  syncProfilesFromSupabase,
   requestPasswordReset,
   resetPasswordWithCode,
   adminSetStudentPassword,
@@ -23,12 +35,17 @@ import {
 
 interface AuthContextType {
   currentUser: UserProfile | null;
+  isAuthReady: boolean;
   isAuthenticated: boolean;
   isAdmin: boolean;
   isTeacher: boolean;
   teacherViewMode: "teacher" | "preview-student";
   students: UserProfile[];
-  login: (id: string, pass?: string) => Promise<{ success: boolean; user?: UserProfile; error?: string }>;
+  securityStatus: ServerSecurityStatus | null;
+  login: (
+    id: string,
+    pass?: string
+  ) => Promise<{ success: boolean; user?: UserProfile; error?: string }>;
   register: (data: {
     fullName: string;
     email: string;
@@ -53,7 +70,10 @@ interface AuthContextType {
   }) => Promise<{ success: boolean; user?: UserProfile; error?: string }>;
   logout: () => void;
   toggleTeacherViewMode: () => void;
-  updateStatus: (studentId: string, status: StudentStatus) => Promise<{ success: boolean; error?: string }>;
+  updateStatus: (
+    studentId: string,
+    status: StudentStatus
+  ) => Promise<{ success: boolean; error?: string }>;
   deleteStudentById: (
     studentId: string
   ) => Promise<{ success: boolean; mode?: "hard" | "soft" | "local"; error?: string }>;
@@ -86,69 +106,86 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => getCurrentSession());
+  const [isAuthReady, setIsAuthReady] = useState(false);
+  const [securityStatus, setSecurityStatus] = useState<ServerSecurityStatus | null>(null);
   const [teacherViewMode, setTeacherViewModeState] = useState<"teacher" | "preview-student">(() =>
     getTeacherViewMode()
   );
+  const [students, setStudents] = useState<UserProfile[]>([]);
 
   const isAdmin = currentUser?.role === "admin";
   const isTeacher = currentUser?.role === "teacher" || currentUser?.role === "admin";
 
-  // Confidentialité : ne jamais exposer la liste des étudiants aux invités ou aux autres élèves
-  const [students, setStudents] = useState<UserProfile[]>(() => {
-    const sess = getCurrentSession();
-    if (!sess || (sess.role !== "admin" && sess.role !== "teacher")) {
-      return [];
+  const refreshUsersFromCloud = useCallback(async (): Promise<UserProfile[]> => {
+    const res = await fetchAdminStudents();
+    if (res.securityStatus) {
+      setSecurityStatus(res.securityStatus);
     }
-    return getUsersDB().filter((u) => u.role === "student");
-  });
+    if (res.success) {
+      setStudents(res.students);
+      return res.students;
+    }
+    setStudents([]);
+    return [];
+  }, []);
 
   const refreshUsers = useCallback(() => {
     if (!isTeacher) {
       setStudents([]);
       return;
     }
-    const all = getUsersDB();
-    setStudents(all.filter((u) => u.role === "student"));
-  }, [isTeacher]);
+    void refreshUsersFromCloud();
+  }, [isTeacher, refreshUsersFromCloud]);
 
-  const refreshUsersFromCloud = useCallback(async () => {
-    if (!isTeacher) {
-      setStudents([]);
-      return [];
-    }
-    const all = await syncProfilesFromSupabase();
-    setStudents(all.filter((u) => u.role === "student"));
-    return all;
-  }, [isTeacher]);
-
-  // Synchronisation Cloud des profils UNIQUEMENT lorsqu'un administrateur/professeur est connecté
-  // (évite à la fois la fuite de données étudiants vers les invités ET une requête réseau inutile sur la page d'accueil)
+  // Validation cryptographique de la session via le cookie HttpOnly signé côté serveur (/api/auth/me)
+  // Empêche toute usurpation de rôle via modification manuelle du localStorage
   useEffect(() => {
-    if (!isTeacher) return;
+    clearUsersCache();
     let cancelled = false;
+
     (async () => {
-      const all = await syncProfilesFromSupabase();
-      if (!cancelled) {
-        setStudents(all.filter((u) => u.role === "student"));
+      const { user, securityStatus: srvSec } = await fetchServerSession();
+      if (cancelled) return;
+
+      setCurrentUser(user);
+      setSecurityStatus(srvSec || null);
+      setIsAuthReady(true);
+
+      if (user && (user.role === "admin" || user.role === "teacher")) {
+        const res = await fetchAdminStudents();
+        if (!cancelled) {
+          if (res.securityStatus) setSecurityStatus(res.securityStatus);
+          setStudents(res.success ? res.students : []);
+        }
+      } else {
+        setStudents([]);
       }
     })();
+
     return () => {
       cancelled = true;
     };
-  }, [isTeacher]);
+  }, []);
 
   const login = async (id: string, pass = "") => {
     const res = await loginUserAsync(id, pass);
     if (res.success && res.user) {
       setCurrentUser(res.user);
+      setIsAuthReady(true);
+      if (res.securityStatus) {
+        setSecurityStatus(res.securityStatus);
+      }
       if (res.user.role === "admin" || res.user.role === "teacher") {
-        const all = await syncProfilesFromSupabase();
-        setStudents(all.filter((u) => u.role === "student"));
+        await refreshUsersFromCloud();
       } else {
         setStudents([]);
       }
     }
-    return res;
+    return {
+      success: res.success,
+      user: res.user,
+      error: res.error,
+    };
   };
 
   const registerUserAction = async (data: {
@@ -162,11 +199,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     resourceRequested?: string;
   }) => {
     const res = await registerUserAsync(data);
-    if (res.success && res.user && res.user.status === "active") {
-      setCurrentUser(res.user);
-    }
-    if (isTeacher) {
-      refreshUsers();
+    if (res.success && isTeacher) {
+      void refreshUsersFromCloud();
     }
     return res;
   };
@@ -183,7 +217,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     resourceRequested?: string;
     activateImmediately?: boolean;
   }) => {
-    const approver = currentUser ? currentUser.fullName : "Professeur CPGE";
     const res = await registerStudentAsync({
       fullName: data.fullName,
       email: data.email,
@@ -195,19 +228,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       notes: data.notes,
       resourceRequested: data.resourceRequested,
       activateImmediately: data.activateImmediately,
-      approvedBy: approver,
     });
-    if (isTeacher) {
-      refreshUsers();
+    if (res.success && res.user) {
+      const created = res.user;
+      setStudents((prev) => [
+        created,
+        ...prev.filter((s) => s.id !== created.id && s.email.toLowerCase() !== created.email.toLowerCase()),
+      ]);
     }
     return res;
   };
 
   const logout = () => {
-    setCurrentSession(null);
-    clearUsersCache();
     setCurrentUser(null);
+    setSecurityStatus(null);
     setStudents([]);
+    setIsAuthReady(true);
+    void logoutUserAsync();
   };
 
   const toggleTeacherViewMode = () => {
@@ -225,13 +262,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ? {
               ...s,
               status,
-              approvedAt: status === "active" ? new Date().toISOString() : s.approvedAt,
-              approvedBy: status === "active" ? approver : s.approvedBy,
+              approvedAt: status === "active" ? new Date().toISOString() : undefined,
+              approvedBy: status === "active" ? approver : undefined,
             }
           : s
       )
     );
-    const res = await updateStudentStatus(studentId, status, approver);
+    const res = await updateStudentStatus(studentId, status);
     if (!res.success) {
       await refreshUsersFromCloud();
     }
@@ -258,7 +295,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const adminResetPassword = async (studentId: string, newPass: string) => {
     const res = await adminSetStudentPassword(studentId, newPass);
-    if (isTeacher) refreshUsers();
+    if (res.success && isTeacher) {
+      void refreshUsersFromCloud();
+    }
     return res;
   };
 
@@ -268,9 +307,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     phone?: string;
     offer?: StudentOffer;
   }) => {
-    const approver = currentUser ? currentUser.fullName : "Professeur CPGE";
-    const res = await quickApproveOrAddStudent({ ...data, approvedBy: approver });
-    if (isTeacher) refreshUsers();
+    const res = await quickApproveOrAddStudent(data);
+    if (res.success && res.user) {
+      const approved = res.user;
+      setStudents((prev) => [
+        approved,
+        ...prev.filter((s) => s.id !== approved.id && s.email.toLowerCase() !== approved.email.toLowerCase()),
+      ]);
+    }
     return res;
   };
 
@@ -278,11 +322,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         currentUser,
+        isAuthReady,
         isAuthenticated: currentUser !== null,
         isAdmin,
         isTeacher,
         teacherViewMode,
         students,
+        securityStatus,
         login,
         register,
         registerUser: registerUserAction,

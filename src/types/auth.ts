@@ -31,6 +31,14 @@ export interface UserProfile {
   notes?: string;
 }
 
+export interface ServerSecurityStatus {
+  httpOnlyCookie: true;
+  scryptHashing: true;
+  serviceRoleConfigured: boolean;
+  sessionSecretConfigured: boolean;
+  customAdminPasswordsConfigured: boolean;
+}
+
 export interface AuthState {
   currentUser: UserProfile | null;
   teacherViewMode: "teacher" | "preview-student"; // Permet aux professeurs de prévisualiser comme un étudiant

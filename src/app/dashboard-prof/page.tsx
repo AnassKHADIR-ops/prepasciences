@@ -29,6 +29,8 @@ import {
   Copy,
   RefreshCw,
   KeyRound,
+  ShieldCheck,
+  Lock,
 } from "lucide-react";
 import { CrestIcon } from "@/components/ui/AcademicIcons";
 
@@ -41,9 +43,11 @@ export default function DashboardProfPage() {
 
   const {
     currentUser,
+    isAuthReady,
     isAdmin,
     isTeacher,
     students,
+    securityStatus,
     updateStatus,
     deleteStudentById,
     register,
@@ -661,14 +665,47 @@ export default function DashboardProfPage() {
   // TAB 5 : GUIDE SUPABASE & SQL
   // ══════════════════════════════════════════════════════════════════════════
   const [copiedSql, setCopiedSql] = useState(false);
+  const [copiedLockdownSql, setCopiedLockdownSql] = useState(false);
+
+  const lockdownSqlCode = `-- ============================================================================
+-- PRÉPASCIENCES · VERROUILLAGE PRODUCTION (À EXÉCUTER APRÈS SUPABASE_SERVICE_ROLE_KEY)
+-- ============================================================================
+
+-- 1. Purger physiquement les anciens comptes de test archivés
+DELETE FROM public.profiles
+WHERE notes LIKE '%"deleted":true%';
+
+-- 2. Activer RLS sur profiles et supprimer TOUT accès direct public (anon)
+-- Seules les routes serveur Next.js (/api/auth/* et /api/admin/*) équipées de
+-- SUPABASE_SERVICE_ROLE_KEY pourront désormais lire ou modifier public.profiles.
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+
+DO $$
+DECLARE
+  pol RECORD;
+BEGIN
+  FOR pol IN
+    SELECT policyname
+    FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'profiles'
+  LOOP
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.profiles', pol.policyname);
+  END LOOP;
+END $$;
+
+-- 3. Vérification : doit retourner 0 ligne (aucune policy publique sur profiles)
+SELECT policyname, cmd FROM pg_policies
+WHERE schemaname = 'public' AND tablename = 'profiles';
+`;
+
   const sqlCode = `-- ============================================================================
--- PRÉPASCIENCES CPGE · SCHÉMA SUPABASE POSTGRESQL (PRODUCTION)
+-- PRÉPASCIENCES CPGE · SCHÉMA SUPABASE POSTGRESQL (PRODUCTION SÉCURISÉE)
 -- Compatible avec l'application existante de Mathématiques et de Physique-Chimie
 -- ============================================================================
 
 -- 1. Table des Utilisateurs & Profils
 CREATE TABLE IF NOT EXISTS public.profiles (
-  id UUID REFERENCES auth.users ON DELETE CASCADE PRIMARY KEY,
+  id UUID PRIMARY KEY,
   full_name TEXT NOT NULL,
   email TEXT NOT NULL UNIQUE,
   phone TEXT NOT NULL,
@@ -737,6 +774,9 @@ CREATE TABLE IF NOT EXISTS public.fiches (
 );
 
 -- Sécurité Row Level Security (RLS)
+-- NOTE : Aucune policy publique (anon) sur public.profiles :
+-- l'authentification et la gestion admin passent exclusivement par le serveur Next.js
+-- via SUPABASE_SERVICE_ROLE_KEY et un cookie HttpOnly signé HMAC-SHA256.
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chapters ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.sessions ENABLE ROW LEVEL SECURITY;
@@ -744,13 +784,7 @@ ALTER TABLE public.exercises ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.exercise_corrections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.fiches ENABLE ROW LEVEL SECURITY;
 
--- Politiques RLS sur les profils (Lecture, Inscription, Mise à jour, Suppression admin)
-CREATE POLICY "Profiles Read" ON public.profiles FOR SELECT USING (true);
-CREATE POLICY "Profiles Insert" ON public.profiles FOR INSERT WITH CHECK (true);
-CREATE POLICY "Profiles Update" ON public.profiles FOR UPDATE USING (true);
-CREATE POLICY "Profiles Delete" ON public.profiles FOR DELETE USING (true);
-
--- Les étudiants actifs peuvent lire les cours
+-- Lecture publique du catalogue de cours
 CREATE POLICY "Public Read Active Students" ON public.chapters FOR SELECT USING (true);
 CREATE POLICY "Public Read Sessions" ON public.sessions FOR SELECT USING (true);
 CREATE POLICY "Public Read Exercises" ON public.exercises FOR SELECT USING (true);
@@ -764,7 +798,13 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
     setTimeout(() => setCopiedSql(false), 3000);
   };
 
-  if (!isMounted) {
+  const copyLockdownSqlToClipboard = () => {
+    navigator.clipboard.writeText(lockdownSqlCode);
+    setCopiedLockdownSql(true);
+    setTimeout(() => setCopiedLockdownSql(false), 3000);
+  };
+
+  if (!isMounted || !isAuthReady) {
     return <div className="min-h-screen bg-[#F6F7FA] dark:bg-[#070B14]" />;
   }
 
@@ -2377,63 +2417,214 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
         )}
 
         {/* ══════════════════════════════════════════════════════════════════ */}
-        {/* ONGLET 5 : GUIDE SUPABASE & SQL                                    */}
+        {/* ONGLET 5 : GUIDE SUPABASE & SQL + DIAGNOSTIC SÉCURITÉ              */}
         {/* ══════════════════════════════════════════════════════════════════ */}
         {activeTab === "supabase" && (
           <div className="max-w-4xl mx-auto space-y-6 animate-fadeIn">
+            {/* Diagnostic temps réel de la sécurité serveur */}
             <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/10 shadow-xs space-y-5">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
-                  ⚡
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                    <ShieldCheck className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                      Sécurité Serveur &amp; Verrouillage Production
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      L&apos;authentification et la gestion des étudiants passent désormais par des routes serveur protégées (<code className="font-mono">/api/auth/*</code> et <code className="font-mono">/api/admin/*</code>).
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                    Connexion Supabase PostgreSQL
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">
-                    Votre compte Supabase existant peut être connecté directement en 2 étapes rapides.
+                <span
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold border ${
+                    securityStatus?.serviceRoleConfigured && securityStatus?.sessionSecretConfigured
+                      ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
+                      : "bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300"
+                  }`}
+                >
+                  {securityStatus?.serviceRoleConfigured && securityStatus?.sessionSecretConfigured
+                    ? "✓ Production verrouillée"
+                    : "⏳ 2 étapes manuelles restantes"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                <div className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 space-y-1">
+                  <div className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>Cookie HttpOnly signé</span>
+                  </div>
+                  <p className="text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
+                    HMAC-SHA256 actif côté serveur. Impossible de falsifier le rôle admin depuis le navigateur.
+                  </p>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 space-y-1">
+                  <div className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>Hachage scrypt salé</span>
+                  </div>
+                  <p className="text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
+                    Mots de passe hachés côté serveur avec migration automatique des anciens comptes à la connexion.
+                  </p>
+                </div>
+
+                <div
+                  className={`p-3.5 rounded-2xl border space-y-1 ${
+                    securityStatus?.serviceRoleConfigured
+                      ? "bg-emerald-50/70 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30"
+                      : "bg-amber-50/80 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30"
+                  }`}
+                >
+                  <div
+                    className={`font-bold flex items-center gap-1.5 ${
+                      securityStatus?.serviceRoleConfigured
+                        ? "text-emerald-800 dark:text-emerald-300"
+                        : "text-amber-800 dark:text-amber-300"
+                    }`}
+                  >
+                    {securityStatus?.serviceRoleConfigured ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>SUPABASE_SERVICE_ROLE_KEY</span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                    {securityStatus?.serviceRoleConfigured
+                      ? "Configurée côté serveur : suppression physique active."
+                      : "À ajouter dans .env.local et Vercel (Étape 1 ci-dessous)."}
+                  </p>
+                </div>
+
+                <div
+                  className={`p-3.5 rounded-2xl border space-y-1 ${
+                    securityStatus?.sessionSecretConfigured
+                      ? "bg-emerald-50/70 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30"
+                      : "bg-amber-50/80 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30"
+                  }`}
+                >
+                  <div
+                    className={`font-bold flex items-center gap-1.5 ${
+                      securityStatus?.sessionSecretConfigured
+                        ? "text-emerald-800 dark:text-emerald-300"
+                        : "text-amber-800 dark:text-amber-300"
+                    }`}
+                  >
+                    {securityStatus?.sessionSecretConfigured ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>AUTH_SESSION_SECRET</span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                    {securityStatus?.sessionSecretConfigured
+                      ? "Secret dédié actif pour la signature des cookies."
+                      : "À ajouter dans .env.local et Vercel (clé aléatoire 64 caractères)."}
+                  </p>
+                </div>
+
+                <div
+                  className={`p-3.5 rounded-2xl border space-y-1 sm:col-span-2 ${
+                    securityStatus?.customAdminPasswordsConfigured
+                      ? "bg-emerald-50/70 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30"
+                      : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-white/10"
+                  }`}
+                >
+                  <div
+                    className={`font-bold flex items-center gap-1.5 ${
+                      securityStatus?.customAdminPasswordsConfigured
+                        ? "text-emerald-800 dark:text-emerald-300"
+                        : "text-slate-700 dark:text-slate-200"
+                    }`}
+                  >
+                    <Lock className="w-4 h-4 shrink-0" />
+                    <span>Mots de passe administrateurs (ADMIN_EDDAMS_PASSWORD / ADMIN_KHADIR_PASSWORD)</span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                    {securityStatus?.customAdminPasswordsConfigured
+                      ? "Mots de passe personnalisés actifs côté serveur uniquement."
+                      : "Optionnel mais fortement recommandé : définissez des mots de passe forts dans Vercel et .env.local."}
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              {/* Les 2 étapes manuelles dans l'ordre exact */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 space-y-2">
-                  <span className="font-bold text-purple-700 dark:text-purple-300 block">Étape 1 : Exécuter le SQL</span>
+                  <span className="font-bold text-cyan-700 dark:text-cyan-300 block">
+                    Étape 1 (AVANT le SQL) : Variables serveur (.env.local &amp; Vercel)
+                  </span>
                   <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-                    Dans votre console Supabase (SQL Editor), collez et exécutez le script ci-dessous pour créer les tables de profils, chapitres, TDs et multi-corrigés.
+                    Dans <strong>Supabase → Project Settings → API</strong>, copiez la clé secrète <code className="font-mono">service_role</code> (jamais précédée de <code className="font-mono">NEXT_PUBLIC_</code>), puis ajoutez ces variables dans <code className="text-slate-900 dark:text-white bg-slate-200/80 dark:bg-slate-800 px-1 rounded">.env.local</code> et sur <strong>Vercel → Environment Variables</strong> (puis redéployez) :
                   </p>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 space-y-2">
-                  <span className="font-bold text-cyan-700 dark:text-cyan-300 block">Étape 2 : Variables d&apos;environnement</span>
-                  <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-                    Ajoutez vos clés dans votre fichier <code className="text-slate-900 dark:text-white bg-slate-200/80 dark:bg-slate-800 px-1 rounded">.env.local</code> :
-                  </p>
-                  <pre className="p-2 rounded bg-slate-950 font-mono text-[10px] text-cyan-300 overflow-x-auto">
-NEXT_PUBLIC_SUPABASE_URL=https://xyz.supabase.co&#10;NEXT_PUBLIC_SUPABASE_ANON_KEY=ey...
+                  <pre className="p-2.5 rounded-xl bg-slate-950 font-mono text-[10px] text-cyan-300 overflow-x-auto leading-relaxed">
+{`SUPABASE_SERVICE_ROLE_KEY=eyJhbGci...
+AUTH_SESSION_SECRET=<clé aléatoire 64 hex>
+ADMIN_EDDAMS_PASSWORD=<mot de passe fort>
+ADMIN_KHADIR_PASSWORD=<mot de passe fort>`}
                   </pre>
                 </div>
+
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 space-y-2">
+                  <span className="font-bold text-purple-700 dark:text-purple-300 block">
+                    Étape 2 (APRÈS redéploiement) : Verrouiller public.profiles dans Supabase
+                  </span>
+                  <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Une fois le voyant <code className="font-mono">SUPABASE_SERVICE_ROLE_KEY</code> passé au vert ci-dessus, collez et exécutez le script <strong>lockdown_profiles.sql</strong> dans <strong>Supabase → SQL Editor</strong>. Cela purge définitivement les anciens comptes de test archivés et coupe tout accès public direct à la table <code className="font-mono">profiles</code>.
+                  </p>
+                </div>
               </div>
 
+              {/* Script SQL de Verrouillage Production */}
               <div className="relative">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-300">
-                    supabase_schema.sql
+                  <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                    lockdown_profiles.sql — Script de verrouillage &amp; purge (Étape 2)
                   </span>
                   <button
                     type="button"
-                    onClick={copySqlToClipboard}
-                    className="px-3 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                    onClick={copyLockdownSqlToClipboard}
+                    className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                   >
-                    {copiedSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedSql ? "Copié !" : "Copier le code SQL"}</span>
+                    {copiedLockdownSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedLockdownSql ? "Copié !" : "Copier le SQL de verrouillage"}</span>
                   </button>
                 </div>
 
-                <pre className="p-4 rounded-2xl bg-slate-950 border border-slate-800 dark:border-white/10 font-mono text-xs text-slate-200 max-h-96 overflow-y-auto leading-relaxed shadow-xs">
-                  {sqlCode}
+                <pre className="p-4 rounded-2xl bg-slate-950 border border-emerald-500/30 font-mono text-xs text-emerald-200 max-h-72 overflow-y-auto leading-relaxed shadow-xs">
+                  {lockdownSqlCode}
                 </pre>
               </div>
+            </div>
+
+            {/* Schéma complet de référence */}
+            <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/10 shadow-xs space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <h4 className="text-sm font-black text-slate-900 dark:text-white">
+                    Schéma complet Supabase PostgreSQL (Référence)
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Uniquement nécessaire si vous recréez une nouvelle base Supabase à partir de zéro.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={copySqlToClipboard}
+                  className="px-3 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                >
+                  {copiedSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedSql ? "Copié !" : "Copier le schéma complet"}</span>
+                </button>
+              </div>
+
+              <pre className="p-4 rounded-2xl bg-slate-950 border border-slate-800 dark:border-white/10 font-mono text-xs text-slate-200 max-h-72 overflow-y-auto leading-relaxed shadow-xs">
+                {sqlCode}
+              </pre>
             </div>
           </div>
         )}
