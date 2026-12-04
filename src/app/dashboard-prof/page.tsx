@@ -41,6 +41,8 @@ export default function DashboardProfPage() {
 
   const {
     currentUser,
+    isAdmin,
+    isTeacher,
     students,
     updateStatus,
     deleteStudentById,
@@ -139,20 +141,32 @@ export default function DashboardProfPage() {
     });
   }, [students, statusFilter, offerFilter, studentSearch]);
 
-  const handleApprove = (student: UserProfile) => {
-    updateStatus(student.id, "active");
-    showToast("success", `Accès activé avec succès pour ${student.fullName} !`);
+  const handleApprove = async (student: UserProfile) => {
+    const res = await updateStatus(student.id, "active");
+    if (res.success) {
+      showToast("success", `Accès activé avec succès pour ${student.fullName} !`);
+    } else {
+      showToast("error", res.error || "Erreur lors de l'activation.");
+    }
   };
 
-  const handleSuspend = (student: UserProfile) => {
-    updateStatus(student.id, "suspended");
-    showToast("error", `Accès suspendu pour ${student.fullName}.`);
+  const handleSuspend = async (student: UserProfile) => {
+    const res = await updateStatus(student.id, "suspended");
+    if (res.success) {
+      showToast("error", `Accès suspendu pour ${student.fullName}.`);
+    } else {
+      showToast("error", res.error || "Erreur lors de la suspension.");
+    }
   };
 
-  const handleDelete = (student: UserProfile) => {
+  const handleDelete = async (student: UserProfile) => {
     if (confirm(`Confirmez-vous la suppression définitive du compte de ${student.fullName} ?`)) {
-      deleteStudentById(student.id);
-      showToast("success", `Étudiant ${student.fullName} supprimé.`);
+      const res = await deleteStudentById(student.id);
+      if (res.success) {
+        showToast("success", `Compte de ${student.fullName} supprimé définitivement.`);
+      } else {
+        showToast("error", res.error || "Impossible de supprimer cet étudiant.");
+      }
     }
   };
 
@@ -165,22 +179,22 @@ export default function DashboardProfPage() {
   const [manualCenter, setManualCenter] = useState("");
   const [manualOffer, setManualOffer] = useState<StudentOffer>("pc");
 
-  const handleManualAddStudent = (e: React.FormEvent) => {
+  const handleManualAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!manualName.trim() || !manualEmail.trim()) {
       showToast("error", "Nom et email obligatoires.");
       return;
     }
-    const res = register({
+    const res = await register({
       fullName: manualName.trim(),
       email: manualEmail.trim(),
-      phone: manualPhone.trim() || "+212",
+      phone: manualPhone.trim() || "+212600000000",
       filiere: manualFiliere,
-      center: manualCenter.trim() || "CPGE",
+      center: manualCenter.trim() || "CPGE Maroc",
       offer: manualOffer,
+      activateImmediately: true,
     });
     if (res.success && res.user) {
-      updateStatus(res.user.id, "active"); // Activer immédiatement si créé par le professeur
       showToast("success", `Étudiant ${res.user.fullName} inscrit et activé immédiatement.`);
       setShowAddStudentModal(false);
       setManualName("");
@@ -223,7 +237,7 @@ export default function DashboardProfPage() {
         showToast("success", res.message);
         setQuickApproveEmail("");
       } else {
-        showToast("error", "Erreur lors de la validation rapide.");
+        showToast("error", res.message || "Erreur lors de la validation rapide.");
       }
     } catch {
       showToast("error", "Erreur lors de la validation.");
@@ -730,6 +744,12 @@ ALTER TABLE public.exercises ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.exercise_corrections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.fiches ENABLE ROW LEVEL SECURITY;
 
+-- Politiques RLS sur les profils (Lecture, Inscription, Mise à jour, Suppression admin)
+CREATE POLICY "Profiles Read" ON public.profiles FOR SELECT USING (true);
+CREATE POLICY "Profiles Insert" ON public.profiles FOR INSERT WITH CHECK (true);
+CREATE POLICY "Profiles Update" ON public.profiles FOR UPDATE USING (true);
+CREATE POLICY "Profiles Delete" ON public.profiles FOR DELETE USING (true);
+
 -- Les étudiants actifs peuvent lire les cours
 CREATE POLICY "Public Read Active Students" ON public.chapters FOR SELECT USING (true);
 CREATE POLICY "Public Read Sessions" ON public.sessions FOR SELECT USING (true);
@@ -746,6 +766,42 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
 
   if (!isMounted) {
     return <div className="min-h-screen bg-[#F6F7FA] dark:bg-[#070B14]" />;
+  }
+
+  // Contrôle d'accès strict : réservé exclusivement aux administrateurs et professeurs
+  if (!isAdmin && !isTeacher) {
+    return (
+      <div className="min-h-screen bg-[#F6F7FA] dark:bg-[#070B14] flex flex-col">
+        <EddamsNavbar activeTab="dashboard" theme={theme} onToggleTheme={toggleTheme} />
+        <main className="flex-1 flex items-center justify-center p-6">
+          <div className="max-w-md w-full p-8 rounded-3xl bg-white dark:bg-[#0d1322] border border-slate-200 dark:border-white/10 shadow-xl text-center space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+              <XCircle className="w-7 h-7" />
+            </div>
+            <h1 className="text-xl font-black text-slate-900 dark:text-white">
+              Accès réservé aux administrateurs
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              Ce tableau de bord est strictement réservé aux professeurs et administrateurs de la plateforme Prépasciences.
+            </p>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <Link
+                href="/connexion"
+                className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-sm transition-colors"
+              >
+                Se connecter
+              </Link>
+              <Link
+                href="/eddams"
+                className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors"
+              >
+                Retour au portail
+              </Link>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
   }
 
   return (
@@ -992,7 +1048,7 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
                       </span>
                     </h3>
                     <p className="text-xs text-amber-800/90 dark:text-slate-300 mt-1 leading-relaxed max-w-2xl">
-                      Des étudiants (ex: <strong>Mohamed anas elmerkhi</strong> et autres élèves pré-inscrits) ont notifié leur inscription et attendent votre validation pour accéder aux cours et replays vidéos.
+                      Des étudiants ont notifié leur inscription et attendent votre validation pour accéder aux cours et replays vidéos.
                     </p>
                   </div>
                 </div>
@@ -1031,7 +1087,7 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
               <form onSubmit={handleQuickApproveSubmit} className="flex items-center gap-2 w-full md:w-auto">
                 <input
                   type="email"
-                  placeholder="ex: anas.elmerkhi@gmail.com"
+                  placeholder="Saisissez l'e-mail de l'étudiant..."
                   value={quickApproveEmail}
                   onChange={(e) => setQuickApproveEmail(e.target.value)}
                   className="px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500 outline-hidden w-full md:w-64"
@@ -1350,7 +1406,7 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
                       <input
                         type="text"
                         required
-                        placeholder="ex: Omar TAZI"
+                        placeholder="Nom et prénom de l'étudiant"
                         value={manualName}
                         onChange={(e) => setManualName(e.target.value)}
                         className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-hidden focus:border-purple-600 focus:bg-white"
@@ -1365,7 +1421,7 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
                         <input
                           type="email"
                           required
-                          placeholder="etudiant@cpge.ma"
+                          placeholder="Adresse e-mail de l'étudiant"
                           value={manualEmail}
                           onChange={(e) => setManualEmail(e.target.value)}
                           className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-hidden focus:border-purple-600 focus:bg-white"

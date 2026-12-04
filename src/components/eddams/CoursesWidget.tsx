@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, useSyncExternalStore } from "react";
+import React, { useState, useMemo, useEffect, useDeferredValue, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { PC_COURSES_DATA } from "./pcCoursesData";
 import { ChapitreItem, CourseSession, CourseExercise, CourseFiche, CorrigeItem, SessionSupportItem } from "@/types/courses";
@@ -56,7 +56,7 @@ import { VideothequeWidget } from "./VideothequeWidget";
 import type { PdfDocOption } from "./PdfViewerModal";
 import { getConcoursDB } from "@/lib/concoursStore";
 import {
-  findConcoursForChapter,
+  buildChapterAnnalesIndex,
   SOUS_THEME_MAP,
   ChapterConcoursMatch,
 } from "@/lib/concoursCorrespondances";
@@ -2533,14 +2533,16 @@ export function CoursesWidget({
     return list;
   }, [activeCoursesData, chapterOrderByLevel, selectedNiveau]);
 
-  // Correspondances intelligentes Chapitre -> Annales PDF officielles (CNC, Mines, Centrale, CCINP, X-ENS, e3a)
+  // Index inversé O(N) calculé une seule fois pour associer instantanément tous les chapitres aux annales PDF
+  const rawAnnalesIndex = useMemo(() => buildChapterAnnalesIndex(concoursDB), [concoursDB]);
+
   const chapterAnnalesMap = useMemo(() => {
     const map: Record<
       string,
       { all: ChapterConcoursMatch[]; forFiliere: ChapterConcoursMatch[] }
     > = {};
     allChapters.forEach((ch) => {
-      const allMatches = findConcoursForChapter(ch.id, concoursDB, "ALL");
+      const allMatches = rawAnnalesIndex[ch.id] || [];
       const filMatches =
         selectedFiliere === "ALL"
           ? allMatches
@@ -2548,13 +2550,15 @@ export function CoursesWidget({
       map[ch.id] = { all: allMatches, forFiliere: filMatches };
     });
     return map;
-  }, [allChapters, concoursDB, selectedFiliere]);
+  }, [allChapters, rawAnnalesIndex, selectedFiliere]);
+
+  const deferredSearchQuery = useDeferredValue(searchQuery);
 
   // Filtrage par module et recherche textuelle
   const filteredChapters = useMemo(() => {
+    const q = deferredSearchQuery.trim().toLowerCase();
     return allChapters.filter((ch) => {
       const matchesMod = activeModule === "all" || ch.moduleId === activeModule;
-      const q = searchQuery.trim().toLowerCase();
       const matchesSearch =
         !q ||
         ch.titre.toLowerCase().includes(q) ||
@@ -2563,7 +2567,7 @@ export function CoursesWidget({
         String(ch.num).includes(q);
       return matchesMod && matchesSearch;
     });
-  }, [allChapters, activeModule, searchQuery]);
+  }, [allChapters, activeModule, deferredSearchQuery]);
 
   // Glisser-déposer (Drag & Drop) des chapitres pour réorganisation libre par le professeur
   const [draggedChapterId, setDraggedChapterId] = useState<string | null>(null);

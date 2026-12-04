@@ -10,6 +10,8 @@ export interface ProfileNotesMeta {
   resetExpires?: number;
   resourceRequested?: string;
   rawNotes?: string;
+  deleted?: boolean;
+  deletedAt?: string;
 }
 
 export interface UserProfile {

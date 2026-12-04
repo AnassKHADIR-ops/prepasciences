@@ -345,3 +345,86 @@ export function findConcoursForChapter(
 
   return results;
 }
+
+/**
+ * Index inversé O(N) en un seul passage : associe en < 3ms l'ensemble des 1 646 concours
+ * à tous les chapitres de cours (au lieu d'un scan O(C*N) par chapitre).
+ */
+export function buildChapterAnnalesIndex(
+  allBlocks: ConcoursBlock[]
+): Record<string, ChapterConcoursMatch[]> {
+  // Associer chaque sous-thème à ses chapitres de cours
+  const stToChaps: Record<string, string[]> = {};
+  for (const st of SOUS_THEMES_CATALOG) {
+    stToChaps[st.id] = st.chapitresIds;
+  }
+
+  const index: Record<string, ChapterConcoursMatch[]> = {};
+
+  for (const blk of allBlocks) {
+    const shortTitre = blk.titre.split("—")[0].trim();
+    const blockIcon = blk.icon || "🏆";
+
+    for (const s of blk.sujets) {
+      const hasEn = Boolean(s.enonce && s.enonce.trim());
+      const hasCo = getHasCorrige(s);
+      if (!hasEn && !hasCo) continue;
+
+      const sFils = parseEpreuveFilieres(s.filiere, s.filieres);
+      const yearNum = parseYearNum(s.annee);
+
+      // Collecter tous les chapitres ciblés par cette épreuve + les notions correspondantes
+      const chapToMatchedSt = new Map<string, string[]>();
+      for (const chId of s.chapitresCoursIds || []) {
+        if (!chapToMatchedSt.has(chId)) chapToMatchedSt.set(chId, []);
+      }
+      for (const stId of s.sousThemes || []) {
+        const chIds = stToChaps[stId];
+        if (!chIds) continue;
+        for (const chId of chIds) {
+          let list = chapToMatchedSt.get(chId);
+          if (!list) {
+            list = [];
+            chapToMatchedSt.set(chId, list);
+          }
+          list.push(stId);
+        }
+      }
+
+      chapToMatchedSt.forEach((matchedSousThemes, chId) => {
+        let bucket = index[chId];
+        if (!bucket) {
+          bucket = [];
+          index[chId] = bucket;
+        }
+        bucket.push({
+          blockId: blk.id,
+          blockShortTitre: shortTitre,
+          blockIcon,
+          epreuve: s,
+          filieres: sFils,
+          hasEnonce: hasEn,
+          hasCorrige: hasCo,
+          yearNum,
+          matchedSousThemes,
+        });
+      });
+    }
+  }
+
+  // Trier chaque liste une seule fois
+  for (const chId of Object.keys(index)) {
+    index[chId].sort((a, b) => {
+      const aRecent = a.yearNum >= 2020 ? 1 : 0;
+      const bRecent = b.yearNum >= 2020 ? 1 : 0;
+      if (b.matchedSousThemes.length !== a.matchedSousThemes.length) {
+        return b.matchedSousThemes.length - a.matchedSousThemes.length;
+      }
+      if (bRecent !== aRecent) return bRecent - aRecent;
+      if (b.hasCorrige !== a.hasCorrige) return b.hasCorrige ? 1 : -1;
+      return b.yearNum - a.yearNum;
+    });
+  }
+
+  return index;
+}

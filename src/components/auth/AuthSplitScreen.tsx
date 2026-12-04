@@ -87,7 +87,7 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
           return;
         }
 
-        const res = login(email.trim(), password);
+        const res = await login(email.trim(), password);
 
         if (res.success && res.user) {
           setSuccessMessage("Connexion réussie ! Redirection en cours...");
@@ -132,7 +132,7 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
 
         const cleanPhone = phone.trim() || "+212600000000";
 
-        const res = registerUser({
+        const res = await registerUser({
           fullName: fullName.trim(),
           email: email.trim(),
           phone: cleanPhone,
@@ -565,7 +565,7 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
                       <input
                         type="text"
                         required
-                        placeholder="ex: Mohamed anas elmerkhi"
+                        placeholder="Votre nom et prénom"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-900/90 border border-white/10 rounded-xl text-white placeholder:text-slate-500 focus:border-purple-400 focus:ring-2 focus:ring-purple-400/20 outline-hidden transition-all"
@@ -584,7 +584,7 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
                     <input
                       type="email"
                       required
-                      placeholder="anas.elmerkhi@gmail.com"
+                      placeholder="Votre adresse e-mail"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-900/90 border border-white/10 rounded-xl text-white placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 outline-hidden transition-all"

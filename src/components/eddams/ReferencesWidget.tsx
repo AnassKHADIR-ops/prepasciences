@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useSyncExternalStore } from "react";
+import React, { useState, useMemo, useDeferredValue, useSyncExternalStore } from "react";
 import { CourseBookCard, LivreReference } from "./CourseBookCard";
 import { PC_REFERENCES_DATA, COLLECTIONS_LIST } from "./pcReferencesData";
 import { Search, BookmarkCheck, BookOpen, X, Plus, ChevronDown, SlidersHorizontal } from "lucide-react";
@@ -56,6 +56,7 @@ export function ReferencesWidget({ onOpenPdf }: ReferencesWidgetProps) {
   const [selectedCollection, setSelectedCollection] = useState<string>("all");
   const [selectedDiscipline, setSelectedDiscipline] = useState<DisciplineFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [addModalOpen, setAddModalOpen] = useState(false);
 
   // Formulaire d'ajout rapide
@@ -117,7 +118,7 @@ export function ReferencesWidget({ onOpenPdf }: ReferencesWidgetProps) {
 
   // Filtrage combiné : Collection + Discipline + Recherche textuelle
   const filteredLivres = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredSearchQuery.trim().toLowerCase();
     return livres.filter((l) => {
       const matchesCollection =
         selectedCollection === "all" || l.collection === selectedCollection;
@@ -131,7 +132,7 @@ export function ReferencesWidget({ onOpenPdf }: ReferencesWidgetProps) {
         (l.badge && l.badge.toLowerCase().includes(q));
       return matchesCollection && matchesDiscipline && matchesSearch;
     });
-  }, [livres, selectedCollection, selectedDiscipline, searchQuery]);
+  }, [livres, selectedCollection, selectedDiscipline, deferredSearchQuery]);
 
   const activeCollectionMeta = useMemo(() => {
     return (

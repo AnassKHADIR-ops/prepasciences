@@ -4,6 +4,7 @@ import React, {
   useState,
   useMemo,
   useCallback,
+  useDeferredValue,
   useSyncExternalStore,
 } from "react";
 import {
@@ -94,6 +95,8 @@ export function ConcoursWidget({
   const [concoursData, setConcoursData] = useState<ConcoursBlock[]>(() => getConcoursDB());
   const [localFiliere, setLocalFiliere] = useState<FiliereConcours | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const [expandedAllYearsBlocks, setExpandedAllYearsBlocks] = useState<Record<string, boolean>>({});
   const [activeFilter, setActiveFilter] = useState<string>("all");
   const [activeMatiere, setActiveMatiere] = useState<MatiereFilter>("all");
   const [activeTheme, setActiveTheme] = useState<string>("all");
@@ -461,7 +464,7 @@ export function ConcoursWidget({
 
   // Filtrage combiné (Filière active + Banque Concours + Matière + Thème + Notion précise + Recherche)
   const filteredBlocks = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredSearchQuery.trim().toLowerCase();
 
     return filiereBlocks
       .map((block) => {
@@ -535,7 +538,7 @@ export function ConcoursWidget({
         };
       })
       .filter(Boolean) as ConcoursBlock[];
-  }, [filiereBlocks, effectiveFilter, activeMatiere, activeTheme, effectiveSousTheme, searchQuery]);
+  }, [filiereBlocks, effectiveFilter, activeMatiere, activeTheme, effectiveSousTheme, deferredSearchQuery]);
 
   const hasActiveSearchOrFilter =
     effectiveFilter !== "all" ||
@@ -1115,10 +1118,18 @@ export function ConcoursWidget({
                     </div>
                   </div>
 
-                  {/* Contenu Dépliable par Session / Année */}
-                  {isOpen && (
+                  {/* Contenu Dépliable par Session / Année (rendu progressif ultra-fluide pour les grandes banques) */}
+                  {isOpen && (() => {
+                    const showAllYears =
+                      hasActiveSearchOrFilter ||
+                      Boolean(expandedAllYearsBlocks[`${selectedFiliere}:${block.id}`]) ||
+                      sortedYears.length <= 8;
+                    const visibleYears = showAllYears ? sortedYears : sortedYears.slice(0, 8);
+                    const hiddenYearsCount = sortedYears.length - visibleYears.length;
+
+                    return (
                     <div className="border-t border-slate-100 dark:border-slate-800/80 divide-y divide-slate-100 dark:divide-slate-800/80 bg-slate-50/40 dark:bg-[#070b14]/40">
-                      {sortedYears.map((annee) => (
+                      {visibleYears.map((annee) => (
                         <div key={annee} className="p-3 sm:p-5 space-y-2.5 sm:space-y-3">
                           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                             <span className="text-xs font-bold text-purple-800 dark:text-purple-300 bg-purple-100 dark:bg-purple-950/70 border border-purple-200/80 dark:border-purple-500/30 px-2.5 py-0.5 rounded-md min-w-[52px] text-center">
@@ -1468,8 +1479,29 @@ export function ConcoursWidget({
                           </div>
                         </div>
                       ))}
+
+                      {hiddenYearsCount > 0 && (
+                        <div className="p-4 text-center bg-white/60 dark:bg-[#0d1322]/60">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedAllYearsBlocks((prev) => ({
+                                ...prev,
+                                [`${selectedFiliere}:${block.id}`]: true,
+                              }))
+                            }
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-purple-50 dark:bg-purple-950/60 hover:bg-purple-100 dark:hover:bg-purple-900/60 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-500/35 transition-colors cursor-pointer shadow-2xs"
+                          >
+                            <ChevronDown className="w-3.5 h-3.5" />
+                            <span>
+                              Afficher les {hiddenYearsCount} sessions précédentes ({sortedYears[sortedYears.length - 1]}–{sortedYears[8]})
+                            </span>
+                          </button>
+                        </div>
+                      )}
                     </div>
-                  )}
+                    );
+                  })()}
                 </div>
               );
             })

@@ -9,6 +9,7 @@ import React, {
   ReactNode,
   useCallback,
 } from "react";
+import { usePathname } from "next/navigation";
 import {
   ModuleCoursBlock,
   BatchDocumentEntry,
@@ -185,8 +186,12 @@ interface CoursesContextType {
 const CoursesContext = createContext<CoursesContextType | undefined>(undefined);
 
 export function CoursesProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const { currentUser, isTeacher, isAdmin } = useAuth();
   const canPublishToCloud = isTeacher || isAdmin;
+  const needsCoursesSync =
+    Boolean(pathname?.startsWith("/eddams")) ||
+    (Boolean(pathname?.startsWith("/dashboard-prof")) && canPublishToCloud);
 
   // Initialisation identique SSR/Client (zéro erreur d'hydratation React), puis synchronisation Cloud immédiate dans useEffect
   const [courses, setCourses] = useState<ModuleCoursBlock[]>(PC_COURSES_DATA);
@@ -239,18 +244,19 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
     [canPublishToCloud]
   );
 
-  // 1. Synchronisation initiale & à chaque changement de compte (Professeur -> auto-publication locale + pull ; Étudiant -> pull Cloud)
+  // 1. Synchronisation initiale & à chaque changement de compte (uniquement sur les routes Cours / Dashboard)
   useEffect(() => {
+    if (!needsCoursesSync) return;
     syncWithCloud({ pushLocal: canPublishToCloud });
-  }, [currentUser?.id, canPublishToCloud, syncWithCloud]);
+  }, [needsCoursesSync, currentUser?.id, canPublishToCloud, syncWithCloud]);
 
-  // 2. Re-synchronisation automatique au retour sur l'onglet (évite tout cache périmé chez les étudiants & admins)
+  // 2. Re-synchronisation automatique au retour sur l'onglet (throttlée à 30s car Realtime gère le temps réel)
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !needsCoursesSync) return;
 
     const triggerRefresh = () => {
       if (document.visibilityState === "hidden") return;
-      if (Date.now() - lastPullTsRef.current < 6000) return;
+      if (Date.now() - lastPullTsRef.current < 30000) return;
       syncWithCloud({ pushLocal: false });
     };
 
@@ -260,11 +266,11 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", triggerRefresh);
       document.removeEventListener("visibilitychange", triggerRefresh);
     };
-  }, [syncWithCloud]);
+  }, [needsCoursesSync, syncWithCloud]);
 
-  // 3. Abonnement Temps Réel Supabase (postgres_changes sur les tables de cours)
+  // 3. Abonnement Temps Réel Supabase (uniquement sur les routes Cours / Dashboard)
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase || !needsCoursesSync) return;
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
     const schedulePull = () => {
@@ -291,7 +297,7 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
       if (debounceTimer) clearTimeout(debounceTimer);
       supabase?.removeChannel(channel);
     };
-  }, [syncWithCloud]);
+  }, [needsCoursesSync, syncWithCloud]);
 
   const createSession = (
     moduleId: string,

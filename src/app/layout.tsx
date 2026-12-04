@@ -111,7 +111,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
-        {/* Synchronous scroll restoration kill switch & bfcache resurrect */}
+        {/* Synchronous scroll restoration control (preserves native browser bfcache for instant Back/Forward) */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -120,11 +120,6 @@ export default function RootLayout({
                   history.scrollRestoration = 'manual';
                 }
               } catch(e) {}
-              window.addEventListener('pageshow', function(e) {
-                if (e.persisted) {
-                  window.location.reload();
-                }
-              });
             `,
           }}
         />
