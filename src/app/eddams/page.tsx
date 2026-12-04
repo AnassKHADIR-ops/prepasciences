@@ -11,7 +11,11 @@ import { CoursesWidget } from "@/components/eddams/CoursesWidget";
 import { ReferencesWidget } from "@/components/eddams/ReferencesWidget";
 import { PdfViewerModal, PdfDocOption } from "@/components/eddams/PdfViewerModal";
 import { VideoPlayerModal } from "@/components/eddams/VideoPlayerModal";
-import { FreemiumLockModal } from "@/components/video/FreemiumLockModal";
+import {
+  FreemiumLockModal,
+  LockCategory,
+  LockStatus,
+} from "@/components/video/FreemiumLockModal";
 import { EddamsNavbar } from "@/components/eddams/EddamsNavbar";
 import { useAuth } from "@/context/AuthContext";
 
@@ -105,18 +109,51 @@ function EddamsPortal() {
     router.push(`/eddams?rubrique=${sec}`);
   };
 
-  // État de la modale Freemium / Verrouillage Vidéo & WhatsApp
+  // Droit d'accès complet au pôle Physique-Chimie (Cours, TDs, Vidéos, Concours & Classification) :
+  // Administrateurs, Professeurs, ou Étudiants actifs avec l'offre Physique-Chimie ou Pack Intégral.
+  // (Les livres PDF & programmes officiels de la rubrique Références restent 100% gratuits pour tous.)
+  const hasPcAccess = Boolean(
+    activeCurrentUser &&
+      (activeCurrentUser.role === "admin" ||
+        activeCurrentUser.role === "teacher" ||
+        (activeCurrentUser.role === "student" &&
+          activeCurrentUser.status === "active" &&
+          (activeCurrentUser.offer === "pc" || activeCurrentUser.offer === "integral")))
+  );
+
+  const lockStatus: LockStatus = !activeCurrentUser
+    ? "guest"
+    : activeCurrentUser.role === "student" && activeCurrentUser.status === "pending"
+    ? "pending"
+    : activeCurrentUser.role === "student" && activeCurrentUser.status === "suspended"
+    ? "suspended"
+    : activeCurrentUser.role === "student" &&
+      activeCurrentUser.status === "active" &&
+      activeCurrentUser.offer === "maths"
+    ? "wrong_offer"
+    : "guest";
+
+  // État de la modale de verrouillage Abonnés / Inscription & Support WhatsApp
   const [freemiumModal, setFreemiumModal] = useState<{
     isOpen: boolean;
     resourceTitle: string;
-    isPending: boolean;
+    category: LockCategory;
   }>({
     isOpen: false,
     resourceTitle: "",
-    isPending: false,
+    category: "video",
   });
 
-  const handleOpenPdf = (
+  const handleRequireAccess = (resourceTitle: string, category: LockCategory = "cours") => {
+    setFreemiumModal({
+      isOpen: true,
+      resourceTitle,
+      category,
+    });
+  };
+
+  // Ouverture libre (Références : livres PDF, formulaires & programmes officiels CPGE)
+  const handleOpenFreePdf = (
     url: string,
     title: string,
     docs?: PdfDocOption[],
@@ -125,26 +162,26 @@ function EddamsPortal() {
     setPdfModal({ isOpen: true, url, title, docs, initialIndex });
   };
 
-  const handleOpenVideo = (url: string, title: string) => {
-    // Si l'utilisateur est un admin, un enseignant ou un étudiant actif validé : accès direct !
-    const hasAccess =
-      activeCurrentUser &&
-      (activeCurrentUser.role === "admin" ||
-        activeCurrentUser.role === "teacher" ||
-        (activeCurrentUser.role === "student" && activeCurrentUser.status === "active"));
+  // Ouverture protégée (Cours du prof, Résumés, TDs/DL, Annales & Concours)
+  const handleOpenProtectedPdf = (
+    url: string,
+    title: string,
+    docs?: PdfDocOption[],
+    initialIndex?: number,
+    category: LockCategory = "cours"
+  ) => {
+    if (hasPcAccess) {
+      setPdfModal({ isOpen: true, url, title, docs, initialIndex });
+    } else {
+      handleRequireAccess(title, category);
+    }
+  };
 
-    if (hasAccess) {
+  const handleOpenVideo = (url: string, title: string) => {
+    if (hasPcAccess) {
       setVideoModal({ isOpen: true, url, title });
     } else {
-      // Freemium verrouillé pour les visiteurs non connectés ou étudiants en attente
-      const isPending =
-        activeCurrentUser?.role === "student" && activeCurrentUser.status === "pending";
-
-      setFreemiumModal({
-        isOpen: true,
-        resourceTitle: title,
-        isPending: !!isPending,
-      });
+      handleRequireAccess(title, "video");
     }
   };
 
@@ -232,7 +269,7 @@ function EddamsPortal() {
 
           {/* Les 3 Cartes 3D Fondamentales */}
           <div className="w-full">
-            <GateCards3D onSelectSection={handleSelectSection} />
+            <GateCards3D onSelectSection={handleSelectSection} hasAccess={hasPcAccess} />
           </div>
         </div>
       )}
@@ -248,7 +285,11 @@ function EddamsPortal() {
         >
           {activeSection === "concours" && (
             <ConcoursWidget
-              onOpenPdf={handleOpenPdf}
+              hasAccess={hasPcAccess}
+              onRequireAccess={handleRequireAccess}
+              onOpenPdf={(url, title, docs, idx) =>
+                handleOpenProtectedPdf(url, title, docs, idx, "concours")
+              }
               onOpenVideo={handleOpenVideo}
               initialFiliere={filiereParam}
               onSelectFiliere={(fil) => {
@@ -259,7 +300,12 @@ function EddamsPortal() {
 
           {activeSection === "cours" && (
             <CoursesWidget
-              onOpenPdf={handleOpenPdf}
+              hasAccess={hasPcAccess}
+              onRequireAccess={handleRequireAccess}
+              onOpenPdf={(url, title, docs, idx) =>
+                handleOpenProtectedPdf(url, title, docs, idx, "cours")
+              }
+              onOpenFreePdf={handleOpenFreePdf}
               onOpenVideo={handleOpenVideo}
               initialNiveau={niveauParam}
               onSelectNiveau={(lvl) => {
@@ -274,13 +320,13 @@ function EddamsPortal() {
 
           {activeSection === "references" && (
             <ReferencesWidget
-              onOpenPdf={handleOpenPdf}
+              onOpenPdf={handleOpenFreePdf}
             />
           )}
         </main>
       )}
 
-      {/* 4. Modales Universelles Drive PDF, YouTube & Freemium Lock */}
+      {/* 4. Modales Universelles Drive PDF, YouTube & Verrouillage Abonnés */}
       <PdfViewerModal
         isOpen={pdfModal.isOpen}
         onClose={() => setPdfModal({ isOpen: false, url: null, title: "", docs: undefined, initialIndex: 0 })}
@@ -300,10 +346,11 @@ function EddamsPortal() {
       <FreemiumLockModal
         isOpen={freemiumModal.isOpen}
         onClose={() =>
-          setFreemiumModal({ isOpen: false, resourceTitle: "", isPending: false })
+          setFreemiumModal((prev) => ({ ...prev, isOpen: false }))
         }
         resourceTitle={freemiumModal.resourceTitle}
-        isPendingStudent={freemiumModal.isPending}
+        category={freemiumModal.category}
+        lockStatus={lockStatus}
         studentName={activeCurrentUser?.fullName || ""}
         studentEmail={activeCurrentUser?.email || ""}
         defaultPole="pc"

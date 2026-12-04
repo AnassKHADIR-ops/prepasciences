@@ -35,9 +35,11 @@ import {
   Compass,
   Award,
   Clock,
+  Lock,
 } from "lucide-react";
 import { LaurelAwardIcon } from "@/components/ui/AcademicIcons";
 import { useAuth } from "@/context/AuthContext";
+import type { LockCategory } from "@/components/video/FreemiumLockModal";
 import {
   getConcoursDB,
   resetConcoursDB,
@@ -56,6 +58,8 @@ import { SubjectTrainingModal } from "./SubjectTrainingModal";
 import type { PdfDocOption } from "./PdfViewerModal";
 
 interface ConcoursWidgetProps {
+  hasAccess?: boolean;
+  onRequireAccess?: (resourceTitle: string, category?: LockCategory) => void;
   onOpenPdf: (
     url: string,
     title: string,
@@ -76,6 +80,8 @@ function nextCorrigePartId(): string {
 }
 
 export function ConcoursWidget({
+  hasAccess = false,
+  onRequireAccess,
   onOpenPdf,
   onOpenVideo,
   initialFiliere = null,
@@ -552,15 +558,20 @@ export function ConcoursWidget({
     [openBlocksByFiliere, selectedFiliere]
   );
 
-  // Tout est replié par défaut : l'étudiant clique sur la banque qu'il souhaite consulter
-  const isBlockOpen = (id: string) => Boolean(currentOpenBlocks[id]);
+  // Tout est replié par défaut : l'étudiant abonné clique sur la banque qu'il souhaite consulter.
+  // Pour un visiteur non abonné, aucune banque ne se déplie : chaque clic ouvre la fenêtre d'inscription.
+  const isBlockOpen = (id: string) => hasAccess && Boolean(currentOpenBlocks[id]);
 
-  const toggleBlock = (id: string) => {
+  const toggleBlock = (block: ConcoursBlock) => {
+    if (!hasAccess) {
+      onRequireAccess?.(`${block.titre} (${selectedFiliere})`, "concours");
+      return;
+    }
     setOpenBlocksByFiliere((prev) => {
       const base = prev[selectedFiliere] ?? {};
       return {
         ...prev,
-        [selectedFiliere]: { ...base, [id]: !base[id] },
+        [selectedFiliere]: { ...base, [block.id]: !base[block.id] },
       };
     });
   };
@@ -689,12 +700,37 @@ export function ConcoursWidget({
         </div>
       )}
 
+      {/* Bandeau Aperçu Abonnés (visiteurs non abonnés uniquement) */}
+      {!hasAccess && (
+        <div className="rounded-2xl bg-gradient-to-r from-amber-50 via-purple-50/70 to-indigo-50/70 dark:from-amber-950/30 dark:via-purple-950/35 dark:to-indigo-950/35 border border-amber-200/90 dark:border-amber-500/30 px-4 py-3 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/15 dark:bg-amber-500/20 border border-amber-400/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+              <Lock className="w-4 h-4" />
+            </div>
+            <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+              <strong className="font-bold text-slate-900 dark:text-white">Aperçu du catalogue Concours :</strong>{" "}
+              sélectionnez votre filière pour découvrir nos banques. Pour déplier les concours, accéder aux corrections, vidéos et au classement par thèmes &amp; notions, inscrivez-vous et contactez notre support.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              onRequireAccess?.(`Catalogue Concours ${activeFiliereInfo.shortLabel} & Classification`, "concours")
+            }
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+          >
+            <Lock className="w-3.5 h-3.5" />
+            <span>Débloquer l&apos;accès</span>
+          </button>
+        </div>
+      )}
+
       {/* 2. Barre Unifiée de Filtrage : 5 Listes Déroulantes Organisées + Recherche */}
       <div>
         <div className="bg-white/95 dark:bg-[#0d1322] rounded-2xl border border-purple-200/70 dark:border-purple-500/25 p-3 sm:p-3.5 shadow-xs mb-4 space-y-2.5">
-          {/* Ligne 1 : 5 Listes Déroulantes (Filière, Banque, Matière, Thème, Notion précise) */}
+          {/* Ligne 1 : 5 Listes Déroulantes (Filière libre + 4 filtres de classification cadenassés pour non abonnés) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-center">
-            {/* Liste déroulante 1 : Filière CPGE */}
+            {/* Liste déroulante 1 : Filière CPGE (toujours libre pour inspecter les banques de sa filière) */}
             <div className="concours-select-wrap">
               <label htmlFor="concours-filiere-select" className="sr-only">
                 Filière CPGE
@@ -716,162 +752,300 @@ export function ConcoursWidget({
               <ChevronDown className="concours-select-chevron w-4 h-4" aria-hidden="true" />
             </div>
 
-            {/* Liste déroulante 2 : Banque de Concours */}
-            <div className="concours-select-wrap">
-              <label htmlFor="concours-bank-select" className="sr-only">
-                Banque de concours
-              </label>
-              <select
-                id="concours-bank-select"
-                name="banque"
-                value={effectiveFilter}
-                data-active={effectiveFilter !== "all"}
-                onChange={(e) => {
-                  setActiveFilter(e.target.value);
-                  collapseCurrentFiliere();
-                }}
-                className="concours-select"
-              >
-                {filterOptions.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.id === "all"
-                      ? `🏛️ Banque : Toutes (${f.count})`
-                      : `${f.label} (${f.count})`}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="concours-select-chevron w-4 h-4" aria-hidden="true" />
-            </div>
+            {hasAccess ? (
+              <>
+                {/* Liste déroulante 2 : Banque de Concours */}
+                <div className="concours-select-wrap">
+                  <label htmlFor="concours-bank-select" className="sr-only">
+                    Banque de concours
+                  </label>
+                  <select
+                    id="concours-bank-select"
+                    name="banque"
+                    value={effectiveFilter}
+                    data-active={effectiveFilter !== "all"}
+                    onChange={(e) => {
+                      setActiveFilter(e.target.value);
+                      collapseCurrentFiliere();
+                    }}
+                    className="concours-select"
+                  >
+                    {filterOptions.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.id === "all"
+                          ? `🏛️ Banque : Toutes (${f.count})`
+                          : `${f.label} (${f.count})`}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="concours-select-chevron w-4 h-4" aria-hidden="true" />
+                </div>
 
-            {/* Liste déroulante 3 : Matière */}
-            <div className="concours-select-wrap">
-              <label htmlFor="concours-matiere-select" className="sr-only">
-                Matière
-              </label>
-              <select
-                id="concours-matiere-select"
-                name="matiere"
-                value={activeMatiere}
-                data-active={activeMatiere !== "all"}
-                onChange={(e) => {
-                  setActiveMatiere(e.target.value as MatiereFilter);
-                  collapseCurrentFiliere();
-                }}
-                className="concours-select"
-              >
-                <option value="all">📚 Matière : Tout ({stats.totalEpreuves})</option>
-                {stats.physiqueCount > 0 && (
-                  <option value="physique">⚛️ Physique ({stats.physiqueCount})</option>
-                )}
-                {stats.chimieCount > 0 && (
-                  <option value="chimie">🧪 Chimie ({stats.chimieCount})</option>
-                )}
-              </select>
-              <ChevronDown className="concours-select-chevron w-4 h-4" aria-hidden="true" />
-            </div>
+                {/* Liste déroulante 3 : Matière */}
+                <div className="concours-select-wrap">
+                  <label htmlFor="concours-matiere-select" className="sr-only">
+                    Matière
+                  </label>
+                  <select
+                    id="concours-matiere-select"
+                    name="matiere"
+                    value={activeMatiere}
+                    data-active={activeMatiere !== "all"}
+                    onChange={(e) => {
+                      setActiveMatiere(e.target.value as MatiereFilter);
+                      collapseCurrentFiliere();
+                    }}
+                    className="concours-select"
+                  >
+                    <option value="all">📚 Matière : Tout ({stats.totalEpreuves})</option>
+                    {stats.physiqueCount > 0 && (
+                      <option value="physique">⚛️ Physique ({stats.physiqueCount})</option>
+                    )}
+                    {stats.chimieCount > 0 && (
+                      <option value="chimie">🧪 Chimie ({stats.chimieCount})</option>
+                    )}
+                  </select>
+                  <ChevronDown className="concours-select-chevron w-4 h-4" aria-hidden="true" />
+                </div>
 
-            {/* Liste déroulante 4 : Thème / Module CPGE */}
-            <div className="concours-select-wrap">
-              <label htmlFor="concours-theme-select" className="sr-only">
-                Thème ou module du programme
-              </label>
-              <select
-                id="concours-theme-select"
-                name="theme"
-                value={activeTheme}
-                data-active={activeTheme !== "all"}
-                onChange={(e) => {
-                  setActiveTheme(e.target.value);
-                  setActiveSousTheme("all");
-                  collapseCurrentFiliere();
-                }}
-                className="concours-select"
-              >
-                {THEMES_MODULES.map((thm) => {
-                  const count = thm.id === "all" ? stats.totalEpreuves : themeCounts[thm.id] || 0;
-                  if (thm.id !== "all" && count === 0) return null;
-                  return (
-                    <option key={thm.id} value={thm.id}>
-                      {thm.id === "all"
-                        ? "🧭 Thème : Tous les modules"
-                        : `${thm.icon} ${thm.label} (${count})`}
+                {/* Liste déroulante 4 : Thème / Module CPGE */}
+                <div className="concours-select-wrap">
+                  <label htmlFor="concours-theme-select" className="sr-only">
+                    Thème ou module du programme
+                  </label>
+                  <select
+                    id="concours-theme-select"
+                    name="theme"
+                    value={activeTheme}
+                    data-active={activeTheme !== "all"}
+                    onChange={(e) => {
+                      setActiveTheme(e.target.value);
+                      setActiveSousTheme("all");
+                      collapseCurrentFiliere();
+                    }}
+                    className="concours-select"
+                  >
+                    {THEMES_MODULES.map((thm) => {
+                      const count = thm.id === "all" ? stats.totalEpreuves : themeCounts[thm.id] || 0;
+                      if (thm.id !== "all" && count === 0) return null;
+                      return (
+                        <option key={thm.id} value={thm.id}>
+                          {thm.id === "all"
+                            ? "🧭 Thème : Tous les modules"
+                            : `${thm.icon} ${thm.label} (${count})`}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <ChevronDown className="concours-select-chevron w-4 h-4" aria-hidden="true" />
+                </div>
+
+                {/* Liste déroulante 5 : Notion précise / Sous-thème */}
+                <div className="concours-select-wrap">
+                  <label htmlFor="concours-soustheme-select" className="sr-only">
+                    Notion précise du programme
+                  </label>
+                  <select
+                    id="concours-soustheme-select"
+                    name="sousTheme"
+                    value={effectiveSousTheme}
+                    data-active={effectiveSousTheme !== "all"}
+                    onChange={(e) => {
+                      setActiveSousTheme(e.target.value);
+                      if (e.target.value !== "all") {
+                        const matchingIds = filiereBlocks
+                          .filter((b) =>
+                            b.sujets.some((s) => (s.sousThemes || []).includes(e.target.value))
+                          )
+                          .slice(0, 2)
+                          .map((b) => b.id);
+                        expandBlocksForFiliere(matchingIds);
+                      } else {
+                        collapseCurrentFiliere();
+                      }
+                    }}
+                    className="concours-select"
+                  >
+                    <option value="all">
+                      {`🎯 Notion : Toutes (${availableSousThemes.length})`}
                     </option>
-                  );
-                })}
-              </select>
-              <ChevronDown className="concours-select-chevron w-4 h-4" aria-hidden="true" />
-            </div>
-
-            {/* Liste déroulante 5 : Notion précise / Sous-thème */}
-            <div className="concours-select-wrap">
-              <label htmlFor="concours-soustheme-select" className="sr-only">
-                Notion précise du programme
-              </label>
-              <select
-                id="concours-soustheme-select"
-                name="sousTheme"
-                value={effectiveSousTheme}
-                data-active={effectiveSousTheme !== "all"}
-                onChange={(e) => {
-                  setActiveSousTheme(e.target.value);
-                  if (e.target.value !== "all") {
-                    const matchingIds = filiereBlocks
-                      .filter((b) =>
-                        b.sujets.some((s) => (s.sousThemes || []).includes(e.target.value))
-                      )
-                      .slice(0, 2)
-                      .map((b) => b.id);
-                    expandBlocksForFiliere(matchingIds);
-                  } else {
-                    collapseCurrentFiliere();
+                    {availableSousThemes.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {`${st.shortLabel} (${sousThemeCounts[st.id] || 0})`}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="concours-select-chevron w-4 h-4" aria-hidden="true" />
+                </div>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onRequireAccess?.(
+                      `Filtrage par Banque de Concours (${activeFiliereInfo.shortLabel})`,
+                      "classification"
+                    )
                   }
-                }}
-                className="concours-select"
-              >
-                <option value="all">
-                  {`🎯 Notion : Toutes (${availableSousThemes.length})`}
-                </option>
-                {availableSousThemes.map((st) => (
-                  <option key={st.id} value={st.id}>
-                    {`${st.shortLabel} (${sousThemeCounts[st.id] || 0})`}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="concours-select-chevron w-4 h-4" aria-hidden="true" />
-            </div>
-          </div>
+                  className="concours-select flex items-center justify-between gap-2 text-left opacity-95 hover:border-amber-400 dark:hover:border-amber-500/60"
+                  title="Réservé aux abonnés — cliquez pour débloquer le filtrage par banque"
+                >
+                  <span className="min-w-0 flex-1 truncate">{`🏛️ Banque : Toutes (${stats.concours})`}</span>
+                  <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+                </button>
 
-          {/* Ligne 2 : Champ Recherche */}
-          <div className="relative min-w-0">
-            <label htmlFor="concours-search-input" className="sr-only">
-              Rechercher une épreuve en {activeFiliereInfo.shortLabel}
-            </label>
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-500 dark:text-purple-400" />
-            <input
-              id="concours-search-input"
-              type="text"
-              placeholder={`Rechercher une épreuve en ${activeFiliereInfo.shortLabel} (ex: 2025, plongée, induction, Carnot, Michelson, RMN...)`}
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                collapseCurrentFiliere();
-              }}
-              className="w-full h-[2.5rem] pl-10 pr-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#090d18] text-[13px] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-[#0d1322] focus:border-purple-600 dark:focus:border-purple-400 focus:ring-3 focus:ring-purple-600/15 transition-all outline-hidden"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery("");
-                  collapseCurrentFiliere();
-                }}
-                aria-label="Effacer la recherche"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onRequireAccess?.(
+                      `Filtrage par Matière Physique / Chimie (${activeFiliereInfo.shortLabel})`,
+                      "classification"
+                    )
+                  }
+                  className="concours-select flex items-center justify-between gap-2 text-left opacity-95 hover:border-amber-400 dark:hover:border-amber-500/60"
+                  title="Réservé aux abonnés — cliquez pour débloquer le filtrage par matière"
+                >
+                  <span className="min-w-0 flex-1 truncate">{`📚 Matière : Tout (${stats.totalEpreuves})`}</span>
+                  <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onRequireAccess?.(
+                      `Classement par Thèmes & Modules (${activeFiliereInfo.shortLabel})`,
+                      "classification"
+                    )
+                  }
+                  className="concours-select flex items-center justify-between gap-2 text-left opacity-95 hover:border-amber-400 dark:hover:border-amber-500/60"
+                  title="Réservé aux abonnés — cliquez pour débloquer le classement par thèmes"
+                >
+                  <span className="min-w-0 flex-1 truncate">{`🧭 Thème : ${THEMES_MODULES.filter((t) => t.id !== "all" && (themeCounts[t.id] || 0) > 0).length} modules`}</span>
+                  <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onRequireAccess?.(
+                      `Classement par Notions précises (${availableSousThemes.length} notions — ${activeFiliereInfo.shortLabel})`,
+                      "classification"
+                    )
+                  }
+                  className="concours-select flex items-center justify-between gap-2 text-left opacity-95 hover:border-amber-400 dark:hover:border-amber-500/60"
+                  title="Réservé aux abonnés — cliquez pour débloquer le classement par notions"
+                >
+                  <span className="min-w-0 flex-1 truncate">{`🎯 Notions : ${availableSousThemes.length} notions`}</span>
+                  <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+                </button>
+              </>
             )}
           </div>
+
+          {/* Aperçu inspectable des Thèmes & Notions (verrouillés au clic) pour les visiteurs non abonnés */}
+          {!hasAccess && (
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <Lock className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span>Aperçu des thèmes &amp; notions classés (cliquez pour débloquer après inscription) :</span>
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {THEMES_MODULES.filter((t) => t.id !== "all" && (themeCounts[t.id] || 0) > 0).map(
+                  (thm) => (
+                    <button
+                      key={thm.id}
+                      type="button"
+                      onClick={() =>
+                        onRequireAccess?.(
+                          `Thème « ${thm.label} » (${themeCounts[thm.id] || 0} sujets en ${activeFiliereInfo.shortLabel})`,
+                          "classification"
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-50 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700/80 hover:border-amber-400 dark:hover:border-amber-500/60 hover:bg-amber-50/50 dark:hover:bg-amber-950/30 transition-colors cursor-pointer"
+                    >
+                      <span aria-hidden="true">{thm.icon}</span>
+                      <span>{thm.label}</span>
+                      <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                    </button>
+                  )
+                )}
+                {availableSousThemes.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onRequireAccess?.(
+                        `${availableSousThemes.length} notions précises du programme (${activeFiliereInfo.shortLabel})`,
+                        "classification"
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-50 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 border border-purple-200/90 dark:border-purple-500/35 hover:bg-purple-100 dark:hover:bg-purple-900/60 transition-colors cursor-pointer"
+                  >
+                    <span>+ {availableSousThemes.length} notions ciblées</span>
+                    <Lock className="w-2.5 h-2.5 shrink-0" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Ligne 2 : Champ Recherche (libre pour abonnés, verrouillé au clic pour non abonnés) */}
+          {hasAccess ? (
+            <div className="relative min-w-0">
+              <label htmlFor="concours-search-input" className="sr-only">
+                Rechercher une épreuve en {activeFiliereInfo.shortLabel}
+              </label>
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-500 dark:text-purple-400" />
+              <input
+                id="concours-search-input"
+                type="text"
+                placeholder={`Rechercher une épreuve en ${activeFiliereInfo.shortLabel} (ex: 2025, plongée, induction, Carnot, Michelson, RMN...)`}
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  collapseCurrentFiliere();
+                }}
+                className="w-full h-[2.5rem] pl-10 pr-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#090d18] text-[13px] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-[#0d1322] focus:border-purple-600 dark:focus:border-purple-400 focus:ring-3 focus:ring-purple-600/15 transition-all outline-hidden"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    collapseCurrentFiliere();
+                  }}
+                  aria-label="Effacer la recherche"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                onRequireAccess?.(
+                  `Recherche intelligente d'épreuves (${activeFiliereInfo.shortLabel})`,
+                  "classification"
+                )
+              }
+              className="w-full h-[2.5rem] px-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#090d18] hover:border-amber-400 dark:hover:border-amber-500/60 text-[13px] text-slate-500 dark:text-slate-400 flex items-center justify-between gap-3 transition-colors cursor-pointer text-left"
+            >
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <Search className="w-4 h-4 text-purple-500/70 dark:text-purple-400/70 shrink-0" />
+                <span className="truncate">
+                  Rechercher une épreuve par notion, thème ou année en {activeFiliereInfo.shortLabel}...
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-500/30 text-[10.5px] font-bold shrink-0">
+                <Lock className="w-3 h-3" />
+                <span>Abonnés</span>
+              </span>
+            </button>
+          )}
 
           {/* Bandeau discret des filtres actifs (visible UNIQUEMENT lorsqu'un filtre est appliqué) */}
           {hasActiveSearchOrFilter && (
@@ -1038,7 +1212,15 @@ export function ConcoursWidget({
                 >
                   {/* Header de bloc */}
                   <div
-                    onClick={() => toggleBlock(block.id)}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => toggleBlock(block)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        toggleBlock(block);
+                      }
+                    }}
                     className="flex items-center gap-3 sm:gap-4 p-3.5 sm:p-5 cursor-pointer select-none hover:bg-purple-50/40 dark:hover:bg-purple-950/20 transition-colors"
                   >
                     <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-purple-50 dark:bg-purple-950/60 border border-purple-200/80 dark:border-purple-500/30 flex items-center justify-center text-xl sm:text-2xl shrink-0 shadow-2xs">
@@ -1110,11 +1292,18 @@ export function ConcoursWidget({
                         </div>
                       )}
 
-                      <ChevronDown
-                        className={`w-5 h-5 text-purple-600 dark:text-purple-400 transition-transform duration-200 shrink-0 ${
-                          isOpen ? "rotate-180" : ""
-                        }`}
-                      />
+                      {hasAccess ? (
+                        <ChevronDown
+                          className={`w-5 h-5 text-purple-600 dark:text-purple-400 transition-transform duration-200 shrink-0 ${
+                            isOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/90 dark:border-amber-500/35 shrink-0">
+                          <Lock className="w-3.5 h-3.5 shrink-0" />
+                          <span className="hidden sm:inline">Verrouillé</span>
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -1856,7 +2045,7 @@ export function ConcoursWidget({
       )}
       {/* ── MODAL D'ENTRAÎNEMENT INTELLIGENT : CONCOURS CORRESPONDANTS & EXERCICES CIBLÉS ── */}
       <SubjectTrainingModal
-        isOpen={Boolean(trainingTarget)}
+        isOpen={hasAccess && Boolean(trainingTarget)}
         block={trainingTarget?.block ?? null}
         epreuve={trainingTarget?.epreuve ?? null}
         allBlocks={concoursData}

@@ -1,15 +1,16 @@
 "use client";
 
 import React from "react";
-import { BookOpen, Trophy, BookmarkCheck, ArrowRight } from "lucide-react";
+import { BookOpen, Trophy, BookmarkCheck, ArrowRight, Lock, CheckCircle2 } from "lucide-react";
 
 export type SectionType = "cours" | "concours" | "references";
 
 interface GateCards3DProps {
   onSelectSection: (section: SectionType) => void;
+  hasAccess?: boolean;
 }
 
-export function GateCards3D({ onSelectSection }: GateCards3DProps) {
+export function GateCards3D({ onSelectSection, hasAccess = false }: GateCards3DProps) {
   const cards: {
     id: SectionType;
     badge: string;
@@ -67,9 +68,27 @@ export function GateCards3D({ onSelectSection }: GateCards3DProps) {
                       {card.icon}
                     </div>
 
-                    <span className="text-[10.5px] font-bold font-mono tracking-wider uppercase px-3 py-1 rounded-full bg-[#F6F7FA] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700">
-                      {card.count}
-                    </span>
+                    <div className="flex flex-col items-end gap-1.5">
+                      <span className="text-[10.5px] font-bold font-mono tracking-wider uppercase px-3 py-1 rounded-full bg-[#F6F7FA] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700">
+                        {card.count}
+                      </span>
+                      {card.id === "references" ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/90 dark:border-emerald-500/35">
+                          <CheckCircle2 className="w-3 h-3 shrink-0" />
+                          <span>Accès libre · Gratuit</span>
+                        </span>
+                      ) : hasAccess ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/90 dark:border-purple-500/35">
+                          <CheckCircle2 className="w-3 h-3 shrink-0" />
+                          <span>Accès complet actif</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/90 dark:border-amber-500/35">
+                          <Lock className="w-3 h-3 shrink-0" />
+                          <span>Aperçu · Abonnés</span>
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#9A7828] dark:text-[#D4B26A] mb-1.5">

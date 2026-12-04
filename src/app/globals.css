@@ -837,6 +837,16 @@ html, body {
   background-color: #ffffff;
 }
 
+button.concours-select {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.875rem;
+}
+
 .concours-select:focus-visible {
   outline: none;
   border-color: #7c3aed;
@@ -1381,6 +1391,22 @@ dialog.ps-training-dialog::backdrop {
   background: rgba(8, 13, 26, 0.72);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
+}
+
+dialog.ps-lock-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: min(29rem, calc(100vw - 1.5rem));
+  width: 100%;
+  overflow: visible;
+}
+
+dialog.ps-lock-dialog::backdrop {
+  background: rgba(5, 11, 29, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 

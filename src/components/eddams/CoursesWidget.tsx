@@ -54,6 +54,7 @@ import {
 } from "@/data/elearningPhysiqueData";
 import { VideothequeWidget } from "./VideothequeWidget";
 import type { PdfDocOption } from "./PdfViewerModal";
+import type { LockCategory } from "@/components/video/FreemiumLockModal";
 import { getConcoursDB } from "@/lib/concoursStore";
 import {
   buildChapterAnnalesIndex,
@@ -62,7 +63,10 @@ import {
 } from "@/lib/concoursCorrespondances";
 
 interface CoursesWidgetProps {
+  hasAccess?: boolean;
+  onRequireAccess?: (resourceTitle: string, category?: LockCategory) => void;
   onOpenPdf: (url: string, title: string, docs?: PdfDocOption[], initialIndex?: number) => void;
+  onOpenFreePdf?: (url: string, title: string) => void;
   onOpenVideo: (url: string, title: string) => void;
   initialNiveau?: "sup" | "spe" | null;
   onSelectNiveau?: (niveau: "sup" | "spe" | null) => void;
@@ -512,6 +516,7 @@ function ChapterDocumentPreviewCard({
   badgeText,
   footnote,
   onOpen,
+  isLocked = false,
   isTeacherView,
   onEdit,
   onDelete,
@@ -525,6 +530,7 @@ function ChapterDocumentPreviewCard({
   badgeText: string;
   footnote?: string;
   onOpen: () => void;
+  isLocked?: boolean;
   isTeacherView?: boolean;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -532,11 +538,13 @@ function ChapterDocumentPreviewCard({
   const isActif = Boolean(url && url.trim() !== "");
   const isCours = variant === "cours";
 
+  // Si verrouillé (visiteur non abonné), ne jamais charger l'aperçu réel Drive de la page 1 du cours privé
   const srcs = useMemo(() => {
+    if (isLocked) return [];
     if (thumbnail && thumbnail.trim()) return getDriveImageUrls(thumbnail);
     if (url && extractDriveFileId(url)) return getDriveImageUrls(url);
     return [];
-  }, [thumbnail, url]);
+  }, [isLocked, thumbnail, url]);
 
   const [imgIdx, setImgIdx] = useState(0);
   const [imgFailed, setImgFailed] = useState(false);
@@ -690,12 +698,19 @@ function ChapterDocumentPreviewCard({
           <span>{badgeText}</span>
         </span>
 
-        {/* Pastille discrète d'ouverture au survol */}
+        {/* Pastille discrète d'ouverture ou cadenas si verrouillé */}
         {isActif && (
-          <span className="absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-[#162A4A]/92 dark:bg-purple-600/95 text-white shadow-sm opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all">
-            <Eye className="w-3 h-3" />
-            <span>Lire PDF</span>
-          </span>
+          isLocked ? (
+            <span className="absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-amber-500/95 text-slate-950 shadow-sm">
+              <Lock className="w-3 h-3" />
+              <span>Abonnés</span>
+            </span>
+          ) : (
+            <span className="absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-[#162A4A]/92 dark:bg-purple-600/95 text-white shadow-sm opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all">
+              <Eye className="w-3 h-3" />
+              <span>Lire PDF</span>
+            </span>
+          )
         )}
       </div>
 
@@ -714,13 +729,20 @@ function ChapterDocumentPreviewCard({
 
         <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[10.5px] text-slate-500 dark:text-slate-400">
           <span className="truncate">{footnote || chapTitre}</span>
-          <span
-            className={`font-semibold shrink-0 ${
-              isCours ? "text-[#162A4A] dark:text-purple-300" : "text-[#9A7828] dark:text-[#E3C789]"
-            }`}
-          >
-            Ouvrir →
-          </span>
+          {isLocked ? (
+            <span className="inline-flex items-center gap-1 font-bold shrink-0 text-amber-700 dark:text-amber-400">
+              <Lock className="w-3 h-3" />
+              <span>Déverrouiller</span>
+            </span>
+          ) : (
+            <span
+              className={`font-semibold shrink-0 ${
+                isCours ? "text-[#162A4A] dark:text-purple-300" : "text-[#9A7828] dark:text-[#E3C789]"
+              }`}
+            >
+              Ouvrir →
+            </span>
+          )}
         </div>
       </div>
     </article>
@@ -733,6 +755,8 @@ function UnifiedChapterVideoCard({
   index,
   chapTitre,
   viewMode = "grid",
+  isLocked = false,
+  onRequireAccess,
   onOpenPdf,
   onOpenVideo,
   isTeacherView,
@@ -753,6 +777,8 @@ function UnifiedChapterVideoCard({
   totalCount?: number;
   chapTitre: string;
   viewMode?: "grid" | "list";
+  isLocked?: boolean;
+  onRequireAccess?: (resourceTitle: string, category?: LockCategory) => void;
   onOpenPdf: (url: string, title: string, docs?: PdfDocOption[], initialIndex?: number) => void;
   onOpenVideo: (url: string, title: string) => void;
   isTeacherView?: boolean;
@@ -961,30 +987,41 @@ function UnifiedChapterVideoCard({
               <button
                 type="button"
                 onClick={() =>
-                  onOpenPdf(
-                    attachedPdfs[0].url,
-                    `${attachedPdfs[0].titre || "Support PDF"} : ${titre} — ${chapTitre}`
-                  )
+                  isLocked
+                    ? onRequireAccess?.(`${attachedPdfs[0].titre || "Support PDF"} : ${titre} — ${chapTitre}`, "cours")
+                    : onOpenPdf(
+                        attachedPdfs[0].url,
+                        `${attachedPdfs[0].titre || "Support PDF"} : ${titre} — ${chapTitre}`
+                      )
                 }
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-[11.5px] font-semibold rounded-full bg-[#EBF1F8] dark:bg-blue-950/60 text-[#162A4A] dark:text-blue-200 hover:bg-[#dce7f4] dark:hover:bg-blue-900/60 border border-[#162A4A]/15 dark:border-blue-500/30 transition-colors cursor-pointer"
               >
                 <FileText className="w-3 h-3" />
                 <span>Support PDF</span>
+                {isLocked && <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />}
               </button>
             )}
 
             {hasMultiplePdfs && (
               <button
                 type="button"
-                aria-expanded={pdfsDrawerOpen}
-                onClick={() => setPdfsDrawerOpen((prev) => !prev)}
+                aria-expanded={!isLocked && pdfsDrawerOpen}
+                onClick={() =>
+                  isLocked
+                    ? onRequireAccess?.(`Supports PDF (${attachedPdfs.length}) : ${titre} — ${chapTitre}`, "cours")
+                    : setPdfsDrawerOpen((prev) => !prev)
+                }
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-[11.5px] font-semibold rounded-full bg-[#EBF1F8] dark:bg-blue-950/60 text-[#162A4A] dark:text-blue-200 hover:bg-[#dce7f4] border border-[#162A4A]/15 dark:border-blue-500/30 transition-colors cursor-pointer"
               >
                 <FileText className="w-3 h-3" />
                 <span>Supports ({attachedPdfs.length})</span>
-                <ChevronDown
-                  className={`w-3 h-3 transition-transform duration-200 ${pdfsDrawerOpen ? "rotate-180" : ""}`}
-                />
+                {isLocked ? (
+                  <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
+                ) : (
+                  <ChevronDown
+                    className={`w-3 h-3 transition-transform duration-200 ${pdfsDrawerOpen ? "rotate-180" : ""}`}
+                  />
+                )}
               </button>
             )}
 
@@ -996,7 +1033,7 @@ function UnifiedChapterVideoCard({
               >
                 <PlayCircle className="w-3.5 h-3.5" />
                 <span>Regarder</span>
-                <Lock className="w-2.5 h-2.5 opacity-80" />
+                {isLocked && <Lock className="w-2.5 h-2.5 opacity-90" />}
               </button>
             )}
 
@@ -1091,10 +1128,12 @@ function UnifiedChapterVideoCard({
               ) : (
                 <span />
               )}
-              <span className="inline-flex items-center gap-1 text-[9.5px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-slate-950/75 text-[#E3C789] backdrop-blur-xs border border-[#C6A15B]/35">
-                <Lock className="w-2.5 h-2.5" />
-                Membre
-              </span>
+              {isLocked && (
+                <span className="inline-flex items-center gap-1 text-[9.5px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-amber-500/95 text-slate-950 shadow-xs">
+                  <Lock className="w-2.5 h-2.5" />
+                  Abonnés
+                </span>
+              )}
             </div>
 
             <div className="self-center w-11 h-11 rounded-full bg-[#B82924]/95 group-hover:bg-[#941D19] group-hover:scale-105 flex items-center justify-center text-white shadow-lg transition-all pointer-events-auto">
@@ -1143,10 +1182,12 @@ function UnifiedChapterVideoCard({
               <button
                 type="button"
                 onClick={() =>
-                  onOpenPdf(
-                    attachedPdfs[0].url,
-                    `${attachedPdfs[0].titre || "Support PDF"} : ${titre} — ${chapTitre}`
-                  )
+                  isLocked
+                    ? onRequireAccess?.(`${attachedPdfs[0].titre || "Support PDF"} : ${titre} — ${chapTitre}`, "cours")
+                    : onOpenPdf(
+                        attachedPdfs[0].url,
+                        `${attachedPdfs[0].titre || "Support PDF"} : ${titre} — ${chapTitre}`
+                      )
                 }
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-[11.5px] font-semibold rounded-full bg-[#EBF1F8] dark:bg-blue-950/60 text-[#162A4A] dark:text-blue-200 hover:bg-[#dce7f4] dark:hover:bg-blue-900/60 border border-[#162A4A]/15 dark:border-blue-500/30 transition-colors cursor-pointer"
                 title={attachedPdfs[0].titre || "Support PDF"}
@@ -1155,21 +1196,30 @@ function UnifiedChapterVideoCard({
                 <span className="truncate max-w-[110px]">
                   {attachedPdfs[0].titre || "Support PDF"}
                 </span>
+                {isLocked && <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400 shrink-0" />}
               </button>
             )}
 
             {hasMultiplePdfs && (
               <button
                 type="button"
-                aria-expanded={pdfsDrawerOpen}
-                onClick={() => setPdfsDrawerOpen((prev) => !prev)}
+                aria-expanded={!isLocked && pdfsDrawerOpen}
+                onClick={() =>
+                  isLocked
+                    ? onRequireAccess?.(`Supports PDF (${attachedPdfs.length}) : ${titre} — ${chapTitre}`, "cours")
+                    : setPdfsDrawerOpen((prev) => !prev)
+                }
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-[11.5px] font-semibold rounded-full bg-[#EBF1F8] dark:bg-blue-950/60 text-[#162A4A] dark:text-blue-200 hover:bg-[#dce7f4] border border-[#162A4A]/15 dark:border-blue-500/30 transition-colors cursor-pointer"
               >
                 <FileText className="w-3 h-3" />
                 <span>Supports ({attachedPdfs.length})</span>
-                <ChevronDown
-                  className={`w-3 h-3 transition-transform duration-200 ${pdfsDrawerOpen ? "rotate-180" : ""}`}
-                />
+                {isLocked ? (
+                  <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
+                ) : (
+                  <ChevronDown
+                    className={`w-3 h-3 transition-transform duration-200 ${pdfsDrawerOpen ? "rotate-180" : ""}`}
+                  />
+                )}
               </button>
             )}
 
@@ -1181,6 +1231,7 @@ function UnifiedChapterVideoCard({
               >
                 <PlayCircle className="w-3.5 h-3.5" />
                 <span>Regarder</span>
+                {isLocked && <Lock className="w-2.5 h-2.5 opacity-90" />}
               </button>
             )}
           </div>
@@ -1221,6 +1272,8 @@ function ConcoursExtractCard({
   index,
   chapTitre,
   viewMode = "grid",
+  isLocked = false,
+  onRequireAccess,
   onOpenPdf,
   onOpenVideo,
   isTeacherView,
@@ -1241,6 +1294,8 @@ function ConcoursExtractCard({
   totalCount?: number;
   chapTitre: string;
   viewMode?: "grid" | "list";
+  isLocked?: boolean;
+  onRequireAccess?: (resourceTitle: string, category?: LockCategory) => void;
   onOpenPdf?: (url: string, title: string, docs?: PdfDocOption[], initialIndex?: number) => void;
   onOpenVideo: (url: string, title: string) => void;
   isTeacherView?: boolean;
@@ -1446,30 +1501,41 @@ function ConcoursExtractCard({
               <button
                 type="button"
                 onClick={() =>
-                  onOpenPdf(
-                    attachedPdfs[0].url,
-                    `${attachedPdfs[0].titre || "Support Concours"} : ${titre} — ${chapTitre}`
-                  )
+                  isLocked
+                    ? onRequireAccess?.(`${attachedPdfs[0].titre || "Support Concours"} : ${titre} — ${chapTitre}`, "concours")
+                    : onOpenPdf(
+                        attachedPdfs[0].url,
+                        `${attachedPdfs[0].titre || "Support Concours"} : ${titre} — ${chapTitre}`
+                      )
                 }
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-[11.5px] font-semibold rounded-full bg-[#F8F3E6] dark:bg-amber-950/60 text-[#7D601E] dark:text-[#E3C789] hover:bg-[#efe6cf] border border-[#C6A15B]/35 transition-colors cursor-pointer"
               >
                 <FileText className="w-3 h-3" />
                 <span>Sujet / Corrigé</span>
+                {isLocked && <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />}
               </button>
             )}
 
             {hasMultiplePdfs && onOpenPdf && (
               <button
                 type="button"
-                aria-expanded={pdfsDrawerOpen}
-                onClick={() => setPdfsDrawerOpen((prev) => !prev)}
+                aria-expanded={!isLocked && pdfsDrawerOpen}
+                onClick={() =>
+                  isLocked
+                    ? onRequireAccess?.(`Documents Concours (${attachedPdfs.length}) : ${titre} — ${chapTitre}`, "concours")
+                    : setPdfsDrawerOpen((prev) => !prev)
+                }
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-[11.5px] font-semibold rounded-full bg-[#F8F3E6] dark:bg-amber-950/60 text-[#7D601E] dark:text-[#E3C789] border border-[#C6A15B]/35 transition-colors cursor-pointer"
               >
                 <FileText className="w-3 h-3" />
                 <span>Docs ({attachedPdfs.length})</span>
-                <ChevronDown
-                  className={`w-3 h-3 transition-transform duration-200 ${pdfsDrawerOpen ? "rotate-180" : ""}`}
-                />
+                {isLocked ? (
+                  <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
+                ) : (
+                  <ChevronDown
+                    className={`w-3 h-3 transition-transform duration-200 ${pdfsDrawerOpen ? "rotate-180" : ""}`}
+                  />
+                )}
               </button>
             )}
 
@@ -1481,6 +1547,7 @@ function ConcoursExtractCard({
               >
                 <PlayCircle className="w-3.5 h-3.5" />
                 <span>Corrigé vidéo</span>
+                {isLocked && <Lock className="w-2.5 h-2.5 opacity-90" />}
               </button>
             )}
 
@@ -1567,10 +1634,12 @@ function ConcoursExtractCard({
                 <Trophy className="w-2.5 h-2.5" />
                 {vid.badge || "Concours"}
               </span>
-              <span className="inline-flex items-center gap-1 text-[9.5px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-slate-950/75 text-white/90 border border-white/15">
-                <Lock className="w-2.5 h-2.5" />
-                Membre
-              </span>
+              {isLocked && (
+                <span className="inline-flex items-center gap-1 text-[9.5px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-amber-500/95 text-slate-950 shadow-xs">
+                  <Lock className="w-2.5 h-2.5" />
+                  Abonnés
+                </span>
+              )}
             </div>
 
             <div className="self-center w-11 h-11 rounded-full bg-[#9A7828]/95 group-hover:bg-[#7D601E] group-hover:scale-105 flex items-center justify-center text-white shadow-lg transition-all pointer-events-auto">
@@ -1607,30 +1676,41 @@ function ConcoursExtractCard({
               <button
                 type="button"
                 onClick={() =>
-                  onOpenPdf(
-                    attachedPdfs[0].url,
-                    `${attachedPdfs[0].titre || "Support Concours"} : ${titre} — ${chapTitre}`
-                  )
+                  isLocked
+                    ? onRequireAccess?.(`${attachedPdfs[0].titre || "Support Concours"} : ${titre} — ${chapTitre}`, "concours")
+                    : onOpenPdf(
+                        attachedPdfs[0].url,
+                        `${attachedPdfs[0].titre || "Support Concours"} : ${titre} — ${chapTitre}`
+                      )
                 }
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-[11.5px] font-semibold rounded-full bg-[#F8F3E6] dark:bg-amber-950/60 text-[#7D601E] dark:text-[#E3C789] hover:bg-[#efe6cf] border border-[#C6A15B]/35 transition-colors cursor-pointer"
               >
                 <FileText className="w-3 h-3" />
                 <span className="truncate max-w-[115px]">{attachedPdfs[0].titre || "Sujet / Corrigé"}</span>
+                {isLocked && <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400 shrink-0" />}
               </button>
             )}
 
             {hasMultiplePdfs && onOpenPdf && (
               <button
                 type="button"
-                aria-expanded={pdfsDrawerOpen}
-                onClick={() => setPdfsDrawerOpen((prev) => !prev)}
+                aria-expanded={!isLocked && pdfsDrawerOpen}
+                onClick={() =>
+                  isLocked
+                    ? onRequireAccess?.(`Documents Concours (${attachedPdfs.length}) : ${titre} — ${chapTitre}`, "concours")
+                    : setPdfsDrawerOpen((prev) => !prev)
+                }
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-[11.5px] font-semibold rounded-full bg-[#F8F3E6] dark:bg-amber-950/60 text-[#7D601E] dark:text-[#E3C789] border border-[#C6A15B]/35 transition-colors cursor-pointer"
               >
                 <FileText className="w-3 h-3" />
                 <span>Docs ({attachedPdfs.length})</span>
-                <ChevronDown
-                  className={`w-3 h-3 transition-transform duration-200 ${pdfsDrawerOpen ? "rotate-180" : ""}`}
-                />
+                {isLocked ? (
+                  <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
+                ) : (
+                  <ChevronDown
+                    className={`w-3 h-3 transition-transform duration-200 ${pdfsDrawerOpen ? "rotate-180" : ""}`}
+                  />
+                )}
               </button>
             )}
 
@@ -1642,6 +1722,7 @@ function ConcoursExtractCard({
               >
                 <PlayCircle className="w-3.5 h-3.5" />
                 <span>Corrigé</span>
+                {isLocked && <Lock className="w-2.5 h-2.5 opacity-90" />}
               </button>
             )}
           </div>
@@ -1877,6 +1958,8 @@ function CourseFicheCard({
   onOpenPdf,
   docBundle,
   docIndex,
+  isLocked = false,
+  onRequireAccess,
   isTeacherView,
   onEdit,
   onDelete,
@@ -1886,6 +1969,8 @@ function CourseFicheCard({
   onOpenPdf: (url: string, title: string, docs?: PdfDocOption[], initialIndex?: number) => void;
   docBundle?: PdfDocOption[];
   docIndex?: number;
+  isLocked?: boolean;
+  onRequireAccess?: (resourceTitle: string, category?: LockCategory) => void;
   isTeacherView?: boolean;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -1900,7 +1985,12 @@ function CourseFicheCard({
       chapTitre={chapTitre}
       badgeText="Fiche Résumé"
       footnote="Synthèse & méthodes"
+      isLocked={isLocked}
       onOpen={() => {
+        if (isLocked) {
+          onRequireAccess?.(`${fiche.titre} — ${chapTitre}`, "cours");
+          return;
+        }
         if (docBundle && docBundle.length > 1 && docIndex !== undefined) {
           onOpenPdf(fiche.url, `${chapTitre}`, docBundle, docIndex);
         } else {
@@ -1919,6 +2009,8 @@ function CourseExerciseLine({
   item,
   index,
   chapTitre,
+  isLocked = false,
+  onRequireAccess,
   onOpenPdf,
   onOpenVideo,
   isTeacherView,
@@ -1927,6 +2019,8 @@ function CourseExerciseLine({
   item: CourseExercise;
   index: number;
   chapTitre: string;
+  isLocked?: boolean;
+  onRequireAccess?: (resourceTitle: string, category?: LockCategory) => void;
   onOpenPdf: (url: string, title: string, docs?: PdfDocOption[], initialIndex?: number) => void;
   onOpenVideo: (url: string, title: string) => void;
   isTeacherView?: boolean;
@@ -2006,11 +2100,16 @@ function CourseExerciseLine({
           {enonceUrl && (
             <button
               type="button"
-              onClick={() => openPdfWithBundle(enonceUrl, `Énoncé : ${titre} — ${chapTitre}`)}
+              onClick={() =>
+                isLocked
+                  ? onRequireAccess?.(`Énoncé : ${titre} — ${chapTitre}`, "td")
+                  : openPdfWithBundle(enonceUrl, `Énoncé : ${titre} — ${chapTitre}`)
+              }
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full bg-[#EBF1F8] dark:bg-blue-950/60 text-[#162A4A] dark:text-blue-200 hover:bg-[#dce7f4] dark:hover:bg-blue-900/60 border border-[#162A4A]/15 dark:border-blue-500/30 transition-colors cursor-pointer"
             >
               <FileText className="w-3.5 h-3.5" />
               <span>Énoncé</span>
+              {isLocked && <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />}
             </button>
           )}
 
@@ -2018,7 +2117,12 @@ function CourseExerciseLine({
             <button
               type="button"
               onClick={() =>
-                corrigesList[0].type === "video"
+                isLocked
+                  ? onRequireAccess?.(
+                      `${corrigesList[0].titre || "Corrigé"} : ${titre} — ${chapTitre}`,
+                      corrigesList[0].type === "video" ? "video" : "td"
+                    )
+                  : corrigesList[0].type === "video"
                   ? onOpenVideo(corrigesList[0].url, `${corrigesList[0].titre} : ${titre} — ${chapTitre}`)
                   : openPdfWithBundle(corrigesList[0].url, `${corrigesList[0].titre} : ${titre} — ${chapTitre}`)
               }
@@ -2030,22 +2134,30 @@ function CourseExerciseLine({
                 <CheckCircle2 className="w-3.5 h-3.5" />
               )}
               <span>{corrigesList[0].titre || "Corrigé"}</span>
-              <Lock className="w-2.5 h-2.5 opacity-60" />
+              {isLocked && <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />}
             </button>
           )}
 
           {hasMultipleCorriges && (
             <button
               type="button"
-              aria-expanded={corrDrawerOpen}
-              onClick={() => setCorrDrawerOpen((prev) => !prev)}
+              aria-expanded={!isLocked && corrDrawerOpen}
+              onClick={() =>
+                isLocked
+                  ? onRequireAccess?.(`Corrigés (${corrigesList.length}) : ${titre} — ${chapTitre}`, "td")
+                  : setCorrDrawerOpen((prev) => !prev)
+              }
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full bg-[#EAF5EF] dark:bg-emerald-950/60 text-[#1E6B47] dark:text-emerald-300 hover:bg-[#daf0e4] dark:hover:bg-emerald-900/60 border border-[#1E6B47]/20 dark:border-emerald-500/30 transition-colors cursor-pointer"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Corrigés ({corrigesList.length})</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-200 ${corrDrawerOpen ? "rotate-180" : ""}`}
-              />
+              {isLocked ? (
+                <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
+              ) : (
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${corrDrawerOpen ? "rotate-180" : ""}`}
+                />
+              )}
             </button>
           )}
 
@@ -2057,7 +2169,7 @@ function CourseExerciseLine({
             >
               <PlayCircle className="w-3.5 h-3.5" />
               <span>Vidéo</span>
-              <Lock className="w-2.5 h-2.5 opacity-80" />
+              {isLocked && <Lock className="w-2.5 h-2.5 opacity-90" />}
             </button>
           )}
 
@@ -2078,7 +2190,7 @@ function CourseExerciseLine({
       </div>
 
       {/* Tiroir fluide multi-corrigés (0fr -> 1fr) */}
-      {hasMultipleCorriges && (
+      {hasMultipleCorriges && !isLocked && (
         <div className="ps-drawer" data-open={corrDrawerOpen ? "true" : "false"} inert={!corrDrawerOpen}>
           <div className="ps-drawer-inner">
             <div className="px-4 pb-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 bg-[#FAFBFD] dark:bg-[#0A101E] flex flex-wrap items-center gap-2">
@@ -2099,7 +2211,6 @@ function CourseExerciseLine({
                     <CheckCircle2 className="w-3.5 h-3.5" />
                   )}
                   <span>{corr.titre || `Corrigé ${cIdx + 1}`}</span>
-                  <Lock className="w-2.5 h-2.5 opacity-60" />
                 </button>
               ))}
             </div>
@@ -2111,7 +2222,10 @@ function CourseExerciseLine({
 }
 
 export function CoursesWidget({
+  hasAccess = false,
+  onRequireAccess,
   onOpenPdf,
+  onOpenFreePdf,
   onOpenVideo,
   initialNiveau,
   onSelectNiveau,
@@ -3439,12 +3553,38 @@ export function CoursesWidget({
 
           {courseViewMode === "videotheque" ? (
             <VideothequeWidget
+              hasAccess={hasAccess}
               onOpenVideo={onOpenVideo}
-              onOpenPdf={onOpenPdf}
+              onOpenPdf={onOpenFreePdf || onOpenPdf}
               initialFiliere={selectedFiliere}
             />
           ) : (
             <div className="max-w-[1460px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
+              {/* Bandeau Aperçu Abonnés pour les visiteurs non abonnés */}
+              {!hasAccess && (
+                <div className="rounded-2xl bg-gradient-to-r from-amber-50 via-purple-50/70 to-indigo-50/70 dark:from-amber-950/30 dark:via-purple-950/35 dark:to-indigo-950/35 border border-amber-200/90 dark:border-amber-500/30 px-4 py-3 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start sm:items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-amber-500/15 dark:bg-amber-500/20 border border-amber-400/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                      <Lock className="w-4 h-4" />
+                    </div>
+                    <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+                      <strong className="font-bold text-slate-900 dark:text-white">Mode Aperçu des Cours &amp; TDs :</strong>{" "}
+                      explorez l&apos;organisation des modules et chapitres. Les polycopiés de cours, vidéos HD, TDs, devoirs libres et annales classées par chapitre sont réservés aux étudiants abonnés.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onRequireAccess?.("Cours, Vidéos, TDs & Annales classées CPGE", "cours")
+                    }
+                    className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Débloquer l&apos;accès</span>
+                  </button>
+                </div>
+              )}
+
               {/* 3. BARRE DE FILTRES MODULES (PILLS HORIZONTALES) & RECHERCHE */}
               <div className="space-y-3 pt-1">
                 {/* Pilules de Modules — 1 clic, sans menu déroulant lourd */}
@@ -3971,7 +4111,12 @@ export function CoursesWidget({
                                         chapTitre={chapter.titre}
                                         badgeText="Polycopié Officiel"
                                         footnote={`Pr. H. Eddams · ${selectedFiliere === "ALL" ? "Toutes filières" : `Filière ${selectedFiliere}`}`}
+                                        isLocked={!hasAccess}
                                         onOpen={() => {
+                                          if (!hasAccess) {
+                                            onRequireAccess?.(`${chapterPdf.titre} — ${chapter.titre}`, "cours");
+                                            return;
+                                          }
                                           if (coursAndFichesDocs.length > 1) {
                                             onOpenPdf(chapterPdf.url, chapter.titre, coursAndFichesDocs, 0);
                                           } else {
@@ -4019,6 +4164,8 @@ export function CoursesWidget({
                                                 onOpenPdf={onOpenPdf}
                                                 docBundle={coursAndFichesDocs}
                                                 docIndex={docIdx >= 0 ? docIdx : undefined}
+                                                isLocked={!hasAccess}
+                                                onRequireAccess={onRequireAccess}
                                                 isTeacherView={isTeacherView}
                                                 onEdit={
                                                   isTeacherView
@@ -4130,6 +4277,8 @@ export function CoursesWidget({
                                           totalCount={displayedCourseVideos.length}
                                           chapTitre={chapter.titre}
                                           viewMode={videoViewMode}
+                                          isLocked={!hasAccess}
+                                          onRequireAccess={onRequireAccess}
                                           onOpenPdf={onOpenPdf}
                                           onOpenVideo={onOpenVideo}
                                           isTeacherView={isTeacherView}
@@ -4205,7 +4354,7 @@ export function CoursesWidget({
                               {/* ── SECTION 3 : EXTRAITS DE CONCOURS & ANNALES PDF DU CHAPITRE ── */}
                               {showConcours && (
                                 <div className="space-y-5">
-                                  {/* 3A. Annales de Concours PDF correspondantes (2000–2026) */}
+                                  {/* 3A. Annales de Concours PDF correspondantes (2000–2026) — masquées derrière cadenas pour non abonnés */}
                                   {chapterAnnales.all.length > 0 && (
                                     <div className="space-y-3">
                                       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
@@ -4217,9 +4366,15 @@ export function CoursesWidget({
                                           <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-200 border border-purple-200/80 dark:border-purple-500/30 tabular-nums">
                                             {visibleAnnales.length}
                                           </span>
+                                          {!hasAccess && (
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/90 dark:border-amber-500/35">
+                                              <Lock className="w-2.5 h-2.5" />
+                                              <span>Abonnés</span>
+                                            </span>
+                                          )}
                                         </div>
 
-                                        {selectedFiliere !== "ALL" && (
+                                        {hasAccess && selectedFiliere !== "ALL" && (
                                           <div
                                             role="group"
                                             aria-label="Portée filière des annales"
@@ -4263,7 +4418,36 @@ export function CoursesWidget({
                                         )}
                                       </div>
 
-                                      {displayedAnnales.length > 0 ? (
+                                      {!hasAccess ? (
+                                        <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0E1525] border border-amber-200/90 dark:border-amber-500/30 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                          <div className="flex items-start gap-3.5 min-w-0">
+                                            <div className="w-11 h-11 rounded-2xl bg-amber-500/15 dark:bg-amber-500/20 border border-amber-400/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                                              <Lock className="w-5 h-5" />
+                                            </div>
+                                            <div className="space-y-1">
+                                              <h4 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                                                {chapterAnnales.all.length} annale{chapterAnnales.all.length > 1 ? "s" : ""} de concours classée{chapterAnnales.all.length > 1 ? "s" : ""} pour ce chapitre
+                                              </h4>
+                                              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl">
+                                                La sélection et le classement des épreuves de concours (CNC, Mines-Ponts, Centrale, CCINP, X-ENS) reliées à <strong>{chapter.titre}</strong> avec leurs corrections sont réservés aux étudiants abonnés.
+                                              </p>
+                                            </div>
+                                          </div>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              onRequireAccess?.(
+                                                `Annales de concours classées — ${chapter.titre} (${chapterAnnales.all.length} sujets)`,
+                                                "annales"
+                                              )
+                                            }
+                                            className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                                          >
+                                            <Lock className="w-3.5 h-3.5" />
+                                            <span>Déverrouiller les annales</span>
+                                          </button>
+                                        </div>
+                                      ) : displayedAnnales.length > 0 ? (
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                                           {displayedAnnales.map((match, mIdx) => {
                                             const ep = match.epreuve;
@@ -4384,7 +4568,7 @@ export function CoursesWidget({
                                         </div>
                                       )}
 
-                                      {visibleAnnales.length > 6 && (
+                                      {hasAccess && visibleAnnales.length > 6 && (
                                         <div className="text-center pt-1">
                                           <button
                                             type="button"
@@ -4481,6 +4665,8 @@ export function CoursesWidget({
                                             totalCount={displayedConcoursVideos.length}
                                             chapTitre={chapter.titre}
                                             viewMode={concoursViewMode}
+                                            isLocked={!hasAccess}
+                                            onRequireAccess={onRequireAccess}
                                             onOpenPdf={onOpenPdf}
                                             onOpenVideo={onOpenVideo}
                                             isTeacherView={isTeacherView}
@@ -4582,6 +4768,8 @@ export function CoursesWidget({
                                           item={td}
                                           index={tIdx}
                                           chapTitre={chapter.titre}
+                                          isLocked={!hasAccess}
+                                          onRequireAccess={onRequireAccess}
                                           onOpenPdf={onOpenPdf}
                                           onOpenVideo={onOpenVideo}
                                           isTeacherView={isTeacherView}

@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useDeferredValue, useSyncExternalStore } from "react";
 import { CourseBookCard, LivreReference } from "./CourseBookCard";
 import { PC_REFERENCES_DATA, COLLECTIONS_LIST } from "./pcReferencesData";
-import { Search, BookmarkCheck, BookOpen, X, Plus, ChevronDown, SlidersHorizontal } from "lucide-react";
+import { Search, BookmarkCheck, BookOpen, X, Plus, ChevronDown, SlidersHorizontal, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 interface ReferencesWidgetProps {
@@ -169,6 +169,10 @@ export function ReferencesWidget({ onOpenPdf }: ReferencesWidgetProps) {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/90 dark:border-emerald-500/35">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            <span>Accès libre · Gratuit</span>
+          </span>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-100/80 dark:bg-purple-950/70 text-purple-800 dark:text-purple-200 border border-purple-200/90 dark:border-purple-500/30">
             <span>📚</span>
             <span>

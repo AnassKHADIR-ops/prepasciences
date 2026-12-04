@@ -17,6 +17,7 @@ import {
   Download,
   Flame,
   Award,
+  Lock,
 } from "lucide-react";
 import { CrestIcon } from "@/components/ui/AcademicIcons";
 import {
@@ -34,6 +35,7 @@ interface VideothequeWidgetProps {
   onOpenVideo: (url: string, title: string) => void;
   onOpenPdf: (url: string, title: string) => void;
   initialFiliere?: FiliereCPGE | "ALL";
+  hasAccess?: boolean;
 }
 
 const DOMAINES_LIST: { id: string; label: string; icon: string }[] = [
@@ -57,6 +59,7 @@ export function VideothequeWidget({
   onOpenVideo,
   onOpenPdf,
   initialFiliere = "PSI",
+  hasAccess = false,
 }: VideothequeWidgetProps) {
   const [selectedFiliere, setSelectedFiliere] = useState<FiliereCPGE | "ALL">(initialFiliere);
   const [selectedNiveau, setSelectedNiveau] = useState<NiveauCPGE>("tous");
@@ -442,11 +445,19 @@ export function VideothequeWidget({
                               </span>
                             )}
 
-                            {video.concoursTag && (
-                              <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-rose-600 text-white">
-                                {video.concoursTag}
-                              </span>
-                            )}
+                            <div className="flex items-center gap-1">
+                              {video.concoursTag && (
+                                <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-rose-600 text-white">
+                                  {video.concoursTag}
+                                </span>
+                              )}
+                              {!hasAccess && (
+                                <span className="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-500/95 text-slate-950 shadow-xs">
+                                  <Lock className="w-2.5 h-2.5" />
+                                  <span>Abonnés</span>
+                                </span>
+                              )}
+                            </div>
                           </div>
 
                           {/* Bouton Play Central */}
@@ -492,7 +503,8 @@ export function VideothequeWidget({
                           </div>
 
                           <span className="text-[11px] font-bold text-purple-700 dark:text-purple-400 group-hover:underline inline-flex items-center gap-1">
-                            Regarder
+                            {!hasAccess && <Lock className="w-3 h-3 text-amber-600 dark:text-amber-400" />}
+                            <span>{hasAccess ? "Regarder" : "Déverrouiller"}</span>
                           </span>
                         </div>
                       </div>
