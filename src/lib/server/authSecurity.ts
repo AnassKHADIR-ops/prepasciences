@@ -43,9 +43,29 @@ interface AdminAccountSpec {
   password: string;
 }
 
+export function normalizeEnvPassword(raw: string | undefined, envKey: string): string {
+  let val = (raw || "").trim();
+  if (!val) return "";
+  // Si quelqu'un a collé toute la ligne "ADMIN_EDDAMS_PASSWORD=monmdp" dans le champ Value de Vercel
+  const prefix = `${envKey}=`;
+  if (val.startsWith(prefix)) {
+    val = val.slice(prefix.length).trim();
+  }
+  // Si la valeur a été entourée accidentellement de guillemets ("...", '...') ou chevrons (<...>)
+  if (
+    val.length >= 2 &&
+    ((val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'")) ||
+      (val.startsWith("<") && val.endsWith(">")))
+  ) {
+    val = val.slice(1, -1).trim();
+  }
+  return val.normalize("NFC");
+}
+
 function getAdminAccounts(): AdminAccountSpec[] {
-  const eddamsPass = (process.env.ADMIN_EDDAMS_PASSWORD || "").trim() || "eddams";
-  const khadirPass = (process.env.ADMIN_KHADIR_PASSWORD || "").trim() || "admin";
+  const eddamsPass = normalizeEnvPassword(process.env.ADMIN_EDDAMS_PASSWORD, "ADMIN_EDDAMS_PASSWORD") || "eddams";
+  const khadirPass = normalizeEnvPassword(process.env.ADMIN_KHADIR_PASSWORD, "ADMIN_KHADIR_PASSWORD") || "admin";
   return [
     {
       id: "00000000-0000-0000-0000-000000000000",
@@ -136,8 +156,8 @@ export function verifyPassword(plainPassword: string, storedValue: string): bool
   }
 
   // Compatibilité transparente avec les anciens mots de passe en clair (seront re-hachés en scrypt dès la connexion)
-  const a = Buffer.from(plainPassword, "utf8");
-  const b = Buffer.from(storedValue, "utf8");
+  const a = Buffer.from(plainPassword.normalize("NFC"), "utf8");
+  const b = Buffer.from(storedValue.normalize("NFC"), "utf8");
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
 }

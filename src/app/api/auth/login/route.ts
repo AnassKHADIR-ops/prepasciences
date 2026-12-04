@@ -61,6 +61,17 @@ export async function POST(req: Request) {
         );
       }
       if (!verifyPassword(password, adminSpec.password)) {
+        const envKey =
+          adminSpec.email === "eddams@prepasciences.ma"
+            ? "ADMIN_EDDAMS_PASSWORD"
+            : "ADMIN_KHADIR_PASSWORD";
+        console.warn("[API /api/auth/login] Admin password mismatch", {
+          account: adminSpec.email,
+          envKey,
+          customEnvSet: Boolean((process.env[envKey] || "").trim()),
+          expectedLength: adminSpec.password.length,
+          receivedLength: password.length,
+        });
         return NextResponse.json(
           {
             success: false,
