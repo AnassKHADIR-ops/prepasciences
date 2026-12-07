@@ -354,11 +354,20 @@ const REMOVED_LEGACY_COURSE_AS_FICHE_IDS = new Set<string>([
 
 /**
  * Fusion additive non destructive : injecte dans un cache localStorage existant (v8)
- * les nouveaux modules, chapitres ou exercices séparés (ex-sep-*) ajoutés au catalogue statique
- * sans jamais écraser ni supprimer les ajouts locaux du professeur, et retire les anciennes
- * fiches statiques qui dupliquaient le polycopié de cours.
+ * les nouveaux modules, chapitres, polycopiés officiels, TDs officiels (+ corrigés) ou
+ * exercices séparés (ex-sep-*) ajoutés au catalogue statique sans jamais écraser ni
+ * supprimer les ajouts locaux du professeur, et retire les anciennes fiches statiques
+ * qui dupliquaient le polycopié de cours.
  */
-function mergeStaticCatalogAdditions(cached: ModuleCoursBlock[]): {
+function mergeStaticCatalogAdditions(
+  cached: ModuleCoursBlock[],
+  deletedSets?: {
+    modules?: Set<string>;
+    chapters?: Set<string>;
+    sessions?: Set<string>;
+    exercises?: Set<string>;
+  }
+): {
   data: ModuleCoursBlock[];
   changed: boolean;
 } {
@@ -375,6 +384,7 @@ function mergeStaticCatalogAdditions(cached: ModuleCoursBlock[]): {
       }
       return {
         ...c,
+        cours: [...(c.cours || [])],
         fiches: cleanedFiches,
         tds: [...(c.tds || [])],
       };
@@ -382,6 +392,7 @@ function mergeStaticCatalogAdditions(cached: ModuleCoursBlock[]): {
   }));
 
   for (const staticMod of PC_COURSES_DATA) {
+    if (deletedSets?.modules?.has(staticMod.id)) continue;
     const targetMod = result.find((m) => m.id === staticMod.id);
     if (!targetMod) {
       result.push(JSON.parse(JSON.stringify(staticMod)));
@@ -390,6 +401,7 @@ function mergeStaticCatalogAdditions(cached: ModuleCoursBlock[]): {
     }
 
     for (const staticChap of staticMod.chapitres) {
+      if (deletedSets?.chapters?.has(staticChap.id)) continue;
       const targetChap = targetMod.chapitres.find((c) => c.id === staticChap.id);
       if (!targetChap) {
         targetMod.chapitres.push(JSON.parse(JSON.stringify(staticChap)));
@@ -397,13 +409,67 @@ function mergeStaticCatalogAdditions(cached: ModuleCoursBlock[]): {
         continue;
       }
 
-      const existingTdIds = new Set((targetChap.tds || []).map((t) => t.id));
-      for (const staticTd of staticChap.tds || []) {
-        if (staticTd.id && staticTd.id.startsWith("ex-sep-") && !existingTdIds.has(staticTd.id)) {
-          targetChap.tds.push(JSON.parse(JSON.stringify(staticTd)));
-          existingTdIds.add(staticTd.id);
+      // 1. Injecter les nouveaux polycopiés officiels statiques (supports PDF sans vidéo)
+      const existingSessionIds = new Set((targetChap.cours || []).map((s) => s.id));
+      for (const staticSess of staticChap.cours || []) {
+        if (
+          staticSess.id &&
+          !staticSess.video &&
+          staticSess.support &&
+          !existingSessionIds.has(staticSess.id) &&
+          !deletedSets?.sessions?.has(staticSess.id)
+        ) {
+          targetChap.cours.push(JSON.parse(JSON.stringify(staticSess)));
+          existingSessionIds.add(staticSess.id);
           changed = true;
         }
+      }
+
+      // 2. Injecter les nouveaux TDs officiels / exercices séparés et compléter les corrigés manquants
+      const existingTdById = new Map((targetChap.tds || []).map((t) => [t.id, t]));
+      for (const staticTd of staticChap.tds || []) {
+        if (!staticTd.id) continue;
+        if (deletedSets?.exercises?.has(staticTd.id)) continue;
+
+        const existing = existingTdById.get(staticTd.id);
+        if (existing) {
+          // Remplacer l'ancien placeholder d'énoncé de td-meca-osc par le vrai TD Oscillateur.pdf
+          if (
+            staticTd.id === "td-meca-osc" &&
+            existing.enonce?.includes("1SvhBN53D6Yw_1mZkax1b5HjbTM9JU-eW") &&
+            staticTd.enonce &&
+            existing.enonce !== staticTd.enonce
+          ) {
+            existing.enonce = staticTd.enonce;
+            if (staticTd.sous) existing.sous = staticTd.sous;
+            changed = true;
+          }
+          // Compléter les corrigés nouvellement publiés pour un TD statique sans corrigé
+          const hasCorriges =
+            Boolean(existing.correction) ||
+            (Array.isArray(existing.corriges) && existing.corriges.length > 0);
+          if (!hasCorriges && staticTd.corriges && staticTd.corriges.length > 0) {
+            existing.correction = staticTd.correction || staticTd.corriges[0].url;
+            existing.corriges = JSON.parse(JSON.stringify(staticTd.corriges));
+            changed = true;
+          }
+          continue;
+        }
+
+        const clonedTd = JSON.parse(JSON.stringify(staticTd));
+        if (staticTd.id.startsWith("ex-sep-")) {
+          targetChap.tds.push(clonedTd);
+        } else {
+          // Placer les TDs officiels du professeur avant les exercices séparés (ex-sep-*)
+          const firstSepIdx = targetChap.tds.findIndex((t) => t.id?.startsWith("ex-sep-"));
+          if (firstSepIdx >= 0) {
+            targetChap.tds.splice(firstSepIdx, 0, clonedTd);
+          } else {
+            targetChap.tds.push(clonedTd);
+          }
+        }
+        existingTdById.set(staticTd.id, clonedTd);
+        changed = true;
       }
     }
   }
@@ -2376,7 +2442,12 @@ export async function syncCoursesFromSupabase(): Promise<ModuleCoursBlock[]> {
     });
 
     const { data: healedUrls } = migrateCoursesDriveUrls(updated);
-    const { data: healedUpdated } = mergeStaticCatalogAdditions(healedUrls);
+    const { data: healedUpdated } = mergeStaticCatalogAdditions(healedUrls, {
+      modules: deletedModuleSet,
+      chapters: deletedChapterSet,
+      sessions: deletedSessionSet,
+      exercises: deletedExerciseSet,
+    });
     saveCoursesDB(healedUpdated);
     if (
       cloudMeta.chapterOrderByLevel &&

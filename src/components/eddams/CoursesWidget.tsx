@@ -154,7 +154,7 @@ function getChapterOfficialPdf(chapter: ChapitreItem & { moduleId?: string; modu
 
   // 4. Mémento / Cours Résumé Général CPGE de référence par défaut
   return {
-    url: "https://drive.google.com/file/d/1gTE1aj2ffdwHrro3-QIGcYLLnpmMlfUj/preview",
+    url: "https://drive.google.com/file/d/1SSGNCrI8dKFy0Pfk6FY3bEgfqtW_1sv_/preview",
     titre: `Polycopié de Cours : ${chapter.titre}`,
     sous: "Cours de référence multi-filières CPGE · Pr. Hassan EDDAMS",
   };
