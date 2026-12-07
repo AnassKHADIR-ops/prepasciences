@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getServerSupabase } from "@/lib/server/supabaseAdmin";
 import {
+  escapeLikePattern,
   hashPassword,
   isServerAdminEmail,
   mapRowToSafeProfile,
@@ -59,10 +60,13 @@ export async function POST(req: Request) {
     const { data: existingData } = await supabase
       .from("profiles")
       .select("*")
-      .ilike("email", cleanEmail)
-      .maybeSingle();
+      .ilike("email", escapeLikePattern(cleanEmail))
+      .limit(1);
 
-    const existing = (existingData as SupabaseProfileRow | null) || null;
+    const existing =
+      Array.isArray(existingData) && existingData.length > 0
+        ? (existingData[0] as SupabaseProfileRow)
+        : null;
 
     if (existing) {
       const meta = parseServerNotes(existing.notes);

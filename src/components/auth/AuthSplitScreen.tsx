@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -60,11 +60,30 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [resetStep, setResetStep] = useState<1 | 2>(1);
 
+  const feedbackRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (errorMessage || successMessage || pendingStudentInfo) {
+      feedbackRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [errorMessage, successMessage, pendingStudentInfo]);
+
   const handleModeSwitch = (newMode: "login" | "register" | "forgot") => {
     setMode(newMode);
     setErrorMessage(null);
     setSuccessMessage(null);
     setPendingStudentInfo(null);
+    setPassword("");
+    if (newMode === "register") {
+      const lower = email.trim().toLowerCase();
+      if (
+        lower === "anass.khadir@usmba.ac.ma" ||
+        lower === "khadir@prepasciences.ma" ||
+        lower === "eddams@prepasciences.ma"
+      ) {
+        setEmail("");
+      }
+    }
     if (newMode === "forgot") {
       setResetStep(1);
       setGeneratedCode(null);
@@ -424,10 +443,10 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
 
         {/* Conteneur Formulaire */}
         <div className="relative z-10 w-full max-w-md mx-auto my-auto">
-          <div className="bg-[#0b1228]/85 backdrop-blur-2xl border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-black/80">
+          <div className="bg-[#0b1228]/85 backdrop-blur-2xl border border-white/10 rounded-3xl p-5 sm:p-7 shadow-2xl shadow-black/80">
             {/* Bascule fluide Connexion / Inscription (sauf en mode mot de passe oublié) */}
             {mode !== "forgot" ? (
-              <div className="flex p-1 rounded-2xl bg-white/[0.04] border border-white/10 mb-6">
+              <div className="flex p-1 rounded-2xl bg-white/[0.04] border border-white/10 mb-5">
                 <button
                   type="button"
                   onClick={() => handleModeSwitch("login")}
@@ -455,7 +474,7 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
                 </button>
               </div>
             ) : (
-              <div className="mb-6 flex items-center justify-between border-b border-white/10 pb-4">
+              <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-4">
                 <button
                   type="button"
                   onClick={() => handleModeSwitch("login")}
@@ -471,7 +490,7 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
             )}
 
             {/* Titre & Description du Formulaire */}
-            <div className="mb-6">
+            <div className="mb-5">
               <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
                 {mode === "login"
                   ? "Connexion au Portail"
@@ -488,87 +507,102 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
               </p>
             </div>
 
-            {/* Message d'Erreur */}
-            {errorMessage && (
-              <div className="p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-200 text-xs mb-4 flex items-start gap-2 animate-fadeIn">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
-                <p className="leading-relaxed">{errorMessage}</p>
-              </div>
-            )}
+            <div ref={feedbackRef} aria-live="polite">
+              {/* Message d'Erreur */}
+              {errorMessage && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-200 text-xs mb-4 flex items-start gap-2 animate-fadeIn"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
+                  <p className="leading-relaxed">{errorMessage}</p>
+                </div>
+              )}
 
-            {/* Message de Succès */}
-            {successMessage && (
-              <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-200 text-xs mb-4 flex items-start gap-2 animate-fadeIn">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
-                <p className="leading-relaxed">{successMessage}</p>
-              </div>
-            )}
+              {/* Message de Succès */}
+              {successMessage && (
+                <div
+                  role="status"
+                  className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-200 text-xs mb-4 flex items-start gap-2 animate-fadeIn"
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
+                  <p className="leading-relaxed">{successMessage}</p>
+                </div>
+              )}
 
-            {/* ALERTE SPÉCIALE ÉTUDIANT EN ATTENTE : BOUTONS WHATSAPP DIRECTS */}
-            {pendingStudentInfo && (
-              <div className="p-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-xs mb-5 space-y-3 animate-fadeIn">
-                <div className="flex items-start gap-2">
-                  <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-bold text-amber-300">
-                      Compte en attente de validation
-                    </p>
-                    <p className="text-slate-300 text-[11px] mt-0.5 leading-relaxed">
-                      Bonjour <strong>{pendingStudentInfo.name}</strong>. Cliquez ci-dessous pour notifier directement votre professeur sur WhatsApp et accélérer l&apos;activation :
-                    </p>
+              {/* ALERTE SPÉCIALE ÉTUDIANT EN ATTENTE : BOUTONS WHATSAPP DIRECTS */}
+              {pendingStudentInfo && (
+                <div className="p-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-xs mb-4 space-y-3 animate-fadeIn">
+                  <div className="flex items-start gap-2">
+                    <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold text-amber-300">
+                        Compte en attente de validation
+                      </p>
+                      <p className="text-slate-300 text-[11px] mt-0.5 leading-relaxed">
+                        Bonjour <strong>{pendingStudentInfo.name}</strong>. Cliquez ci-dessous pour notifier directement votre professeur sur WhatsApp et accélérer l&apos;activation :
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    {/* WhatsApp Pr. Khadir (Maths) */}
+                    <a
+                      href={`https://wa.me/212659041407?text=${encodeURIComponent(
+                        `Bonjour Pr. Anass Khadir,\n\nJe suis l'étudiant(e) : ${pendingStudentInfo.name}\nEmail : ${pendingStudentInfo.email}\n\nJe me suis inscrit(e) sur la plateforme et mon compte est en attente d'approbation. Pourriez-vous s'il vous plaît valider mon accès aux cours ?\n\nMerci d'avance pour votre aide !`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold text-[11px] flex items-center justify-center gap-1.5 transition-colors shadow-xs"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>WhatsApp Pr. Khadir</span>
+                    </a>
+
+                    {/* WhatsApp Pr. Eddams (Physique) */}
+                    <a
+                      href={`https://wa.me/212721729799?text=${encodeURIComponent(
+                        `Bonjour Pr. Hassan Eddams,\n\nJe suis l'étudiant(e) : ${pendingStudentInfo.name}\nEmail : ${pendingStudentInfo.email}\n\nJe me suis inscrit(e) sur la plateforme et mon compte est en attente d'approbation. Pourriez-vous s'il vous plaît valider mon accès aux cours ?\n\nMerci d'avance pour votre aide !`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2 px-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 transition-colors shadow-xs"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>WhatsApp Pr. Eddams</span>
+                    </a>
                   </div>
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                  {/* WhatsApp Pr. Khadir (Maths) */}
-                  <a
-                    href={`https://wa.me/212659041407?text=${encodeURIComponent(
-                      `Bonjour Pr. Anass Khadir,\n\nJe suis l'étudiant(e) : ${pendingStudentInfo.name}\nEmail : ${pendingStudentInfo.email}\n\nJe me suis inscrit(e) sur la plateforme et mon compte est en attente d'approbation. Pourriez-vous s'il vous plaît valider mon accès aux cours ?\n\nMerci d'avance pour votre aide !`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="py-2 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold text-[11px] flex items-center justify-center gap-1.5 transition-colors shadow-xs"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    <span>WhatsApp Pr. Khadir</span>
-                  </a>
-
-                  {/* WhatsApp Pr. Eddams (Physique) */}
-                  <a
-                    href={`https://wa.me/212721729799?text=${encodeURIComponent(
-                      `Bonjour Pr. Hassan Eddams,\n\nJe suis l'étudiant(e) : ${pendingStudentInfo.name}\nEmail : ${pendingStudentInfo.email}\n\nJe me suis inscrit(e) sur la plateforme et mon compte est en attente d'approbation. Pourriez-vous s'il vous plaît valider mon accès aux cours ?\n\nMerci d'avance pour votre aide !`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="py-2 px-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 transition-colors shadow-xs"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    <span>WhatsApp Pr. Eddams</span>
-                  </a>
-                </div>
-              </div>
-            )}
+              )}
+            </div>
 
             {/* ═══════════════════════════════════════════════════════════ */}
             {/* FORMULAIRE 1 : CONNEXION & INSCRIPTION                       */}
             {/* ═══════════════════════════════════════════════════════════ */}
             {mode !== "forgot" ? (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form key={mode} onSubmit={handleSubmit} method="post" className="space-y-3.5">
                 {/* CHAMP 1 : NOM & PRÉNOM (mode inscription) */}
                 {mode === "register" && (
                   <div className="animate-fadeIn">
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5 font-mono">
+                    <label
+                      htmlFor="auth-fullname"
+                      className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5 font-mono"
+                    >
                       Nom & Prénom <span className="text-cyan-400">*</span>
                     </label>
                     <div className="relative">
                       <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                       <input
+                        id="auth-fullname"
+                        name="fullName"
                         type="text"
                         required
+                        autoComplete="name"
+                        enterKeyHint="next"
                         placeholder="Votre nom et prénom"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-900/90 border border-white/10 rounded-xl text-white placeholder:text-slate-500 focus:border-purple-400 focus:ring-2 focus:ring-purple-400/20 outline-hidden transition-all"
+                        className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-900/90 border border-white/10 rounded-xl text-white placeholder:text-slate-500 focus:border-purple-400 focus:ring-2 focus:ring-purple-400/20 outline-hidden transition-all"
                       />
                     </div>
                   </div>
@@ -576,18 +610,27 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
 
                 {/* CHAMP 2 : ADRESSE E-MAIL */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5 font-mono">
+                  <label
+                    htmlFor={mode === "login" ? "auth-login-email" : "auth-register-email"}
+                    className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5 font-mono"
+                  >
                     Adresse e-mail <span className="text-cyan-400">*</span>
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <input
+                      id={mode === "login" ? "auth-login-email" : "auth-register-email"}
+                      name={mode === "login" ? "username" : "email"}
                       type="email"
                       required
+                      autoComplete={mode === "login" ? "username" : "email"}
+                      spellCheck={false}
+                      autoCapitalize="none"
+                      enterKeyHint="next"
                       placeholder="Votre adresse e-mail"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-900/90 border border-white/10 rounded-xl text-white placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 outline-hidden transition-all"
+                      className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-900/90 border border-white/10 rounded-xl text-white placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 outline-hidden transition-all"
                     />
                   </div>
                 </div>
@@ -596,7 +639,10 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
                 {mode === "register" && (
                   <div className="animate-fadeIn">
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 font-mono">
+                      <label
+                        htmlFor="auth-phone"
+                        className="block text-xs font-bold uppercase tracking-wider text-slate-300 font-mono"
+                      >
                         Téléphone WhatsApp <span className="text-cyan-400">*</span>
                       </label>
                       <span className="text-[10px] text-cyan-400/80 font-mono">
@@ -606,12 +652,17 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
                     <div className="relative">
                       <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                       <input
+                        id="auth-phone"
+                        name="phone"
                         type="tel"
                         required
+                        autoComplete="tel"
+                        inputMode="tel"
+                        enterKeyHint="next"
                         placeholder="+212 6 XX XX XX XX"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-900/90 border border-white/10 rounded-xl text-white placeholder:text-slate-500 focus:border-purple-400 focus:ring-2 focus:ring-purple-400/20 outline-hidden transition-all font-mono"
+                        className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-900/90 border border-white/10 rounded-xl text-white placeholder:text-slate-500 focus:border-purple-400 focus:ring-2 focus:ring-purple-400/20 outline-hidden transition-all font-mono"
                       />
                     </div>
                   </div>
@@ -664,7 +715,10 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
                 {/* CHAMP 3 : MOT DE PASSE */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 font-mono">
+                    <label
+                      htmlFor={mode === "login" ? "auth-current-password" : "auth-new-password"}
+                      className="block text-xs font-bold uppercase tracking-wider text-slate-300 font-mono"
+                    >
                       Mot de passe <span className="text-cyan-400">*</span>
                     </label>
 
@@ -682,16 +736,22 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
                   <div className="relative">
                     <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <input
+                      id={mode === "login" ? "auth-current-password" : "auth-new-password"}
+                      name={mode === "login" ? "password" : "new-password"}
                       type={showPassword ? "text" : "password"}
                       required
-                      placeholder="••••••••"
+                      minLength={mode === "register" ? 4 : undefined}
+                      autoComplete={mode === "login" ? "current-password" : "new-password"}
+                      enterKeyHint="done"
+                      placeholder={mode === "register" ? "Au moins 4 caractères" : "••••••••"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full pl-10 pr-11 py-2.5 text-xs sm:text-sm bg-slate-900/90 border border-white/10 rounded-xl text-white placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 outline-hidden transition-all"
+                      className="w-full pl-10 pr-11 py-2.5 text-sm bg-slate-900/90 border border-white/10 rounded-xl text-white placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 outline-hidden transition-all"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
+                      aria-pressed={showPassword}
                       className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
                       aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                     >

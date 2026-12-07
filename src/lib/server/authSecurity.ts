@@ -114,6 +114,14 @@ export function isServerAdminEmail(email?: string | null): boolean {
   return ADMIN_EMAIL_SET.has(email.trim().toLowerCase());
 }
 
+/**
+ * Échappe les jokers SQL LIKE/ILIKE (% et _) afin qu'une adresse e-mail contenant
+ * un underscore (ex: prenom_nom@gmail.com) corresponde uniquement à elle-même.
+ */
+export function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
 export function resolveAdminByIdentifier(identifier: string): AdminAccountSpec | null {
   const clean = identifier.trim().toLowerCase().replace(/[\s-]/g, "");
   const accounts = getAdminAccounts();

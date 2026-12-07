@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getServerSupabase } from "@/lib/server/supabaseAdmin";
 import {
   checkRateLimit,
+  escapeLikePattern,
   getClientIp,
   hashPassword,
   isRowDeleted,
@@ -63,10 +64,10 @@ export async function POST(req: Request) {
     const { data, error } = await supabase
       .from("profiles")
       .select("*")
-      .ilike("email", cleanEmail)
-      .maybeSingle();
+      .ilike("email", escapeLikePattern(cleanEmail))
+      .limit(1);
 
-    const row = (data as SupabaseProfileRow | null) || null;
+    const row = Array.isArray(data) && data.length > 0 ? (data[0] as SupabaseProfileRow) : null;
     if (error || !row || isRowDeleted(row)) {
       return NextResponse.json(
         { success: false, error: "Utilisateur introuvable." },

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getServerSupabase } from "@/lib/server/supabaseAdmin";
 import {
   checkRateLimit,
+  escapeLikePattern,
   getClientIp,
   hashPassword,
   isRowDeleted,
@@ -18,15 +19,58 @@ export const dynamic = "force-dynamic";
 const ALLOWED_FILIERES = new Set<UserProfile["filiere"]>(["MP", "MP*", "TSI", "Autre"]);
 const ALLOWED_OFFERS = new Set<StudentOffer>(["pc", "maths", "integral"]);
 
+function classifySupabaseWriteError(
+  error: { code?: string; message?: string; status?: number } | null | undefined,
+  usingServiceRole: boolean
+): { status: number; message: string } {
+  const code = error?.code || "";
+  const rawMsg = (error?.message || "").toLowerCase();
+
+  if (code === "23505" || rawMsg.includes("duplicate key") || rawMsg.includes("unique constraint")) {
+    return {
+      status: 409,
+      message: "Un compte existe déjà avec cette adresse email. Veuillez vous connecter.",
+    };
+  }
+
+  if (code === "42501" || rawMsg.includes("row-level security")) {
+    return {
+      status: 503,
+      message: usingServiceRole
+        ? "Inscription temporairement indisponible (règle de sécurité Supabase). Contactez vos professeurs sur WhatsApp."
+        : "Inscription temporairement indisponible : clé serveur SUPABASE_SERVICE_ROLE_KEY non configurée sur l'hébergement. Contactez vos professeurs sur WhatsApp.",
+    };
+  }
+
+  if (
+    rawMsg.includes("invalid api key") ||
+    rawMsg.includes("jwt") ||
+    code === "PGRST301" ||
+    error?.status === 401
+  ) {
+    return {
+      status: 503,
+      message:
+        "Configuration serveur Supabase invalide (clé API). Contactez l'administration sur WhatsApp.",
+    };
+  }
+
+  return {
+    status: 500,
+    message: "Impossible d'enregistrer votre demande sur le serveur. Veuillez réessayer.",
+  };
+}
+
 export async function POST(req: Request) {
   try {
     const ip = getClientIp(req);
-    const rate = checkRateLimit(`register:${ip}`, 10, 10 * 60 * 1000);
-    if (!rate.allowed) {
+    // Limite souple par IP pour autoriser les inscriptions simultanées depuis le Wi-Fi d'un internat CPGE
+    const ipRate = checkRateLimit(`register:ip:${ip}`, 40, 10 * 60 * 1000);
+    if (!ipRate.allowed) {
       return NextResponse.json(
         {
           success: false,
-          error: `Trop de tentatives d'inscription. Réessayez dans ${rate.retryAfterSec} secondes.`,
+          error: `Trop de tentatives d'inscription depuis ce réseau. Réessayez dans ${ipRate.retryAfterSec} secondes.`,
         },
         { status: 429 }
       );
@@ -66,6 +110,17 @@ export async function POST(req: Request) {
       );
     }
 
+    const emailRate = checkRateLimit(`register:email:${cleanEmail}`, 6, 10 * 60 * 1000);
+    if (!emailRate.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Trop de tentatives pour cette adresse email. Réessayez dans ${emailRate.retryAfterSec} secondes.`,
+        },
+        { status: 429 }
+      );
+    }
+
     if (cleanPassword.length < 4) {
       return NextResponse.json(
         { success: false, error: "Le mot de passe doit comporter au moins 4 caractères." },
@@ -84,7 +139,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const { client: supabase } = getServerSupabase();
+    const { client: supabase, usingServiceRole } = getServerSupabase();
     if (!supabase) {
       return NextResponse.json(
         {
@@ -95,13 +150,26 @@ export async function POST(req: Request) {
       );
     }
 
-    const { data: existingData } = await supabase
+    const { data: existingRows, error: existingError } = await supabase
       .from("profiles")
       .select("*")
-      .ilike("email", cleanEmail)
-      .maybeSingle();
+      .ilike("email", escapeLikePattern(cleanEmail))
+      .limit(1);
 
-    const existingRow = (existingData as SupabaseProfileRow | null) || null;
+    if (existingError) {
+      console.error("[API /api/auth/register] lookup error:", {
+        code: existingError.code,
+        message: existingError.message,
+        usingServiceRole,
+      });
+      const mapped = classifySupabaseWriteError(existingError, usingServiceRole);
+      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status });
+    }
+
+    const existingRow =
+      Array.isArray(existingRows) && existingRows.length > 0
+        ? (existingRows[0] as SupabaseProfileRow)
+        : null;
     if (existingRow && !isRowDeleted(existingRow)) {
       return NextResponse.json(
         {
@@ -145,13 +213,15 @@ export async function POST(req: Request) {
         .maybeSingle();
 
       if (error || !updated) {
-        console.error("[API /api/auth/register] reactivate error:", error);
+        console.error("[API /api/auth/register] reactivate error:", {
+          code: error?.code,
+          message: error?.message,
+          usingServiceRole,
+        });
+        const mapped = classifySupabaseWriteError(error, usingServiceRole);
         return NextResponse.json(
-          {
-            success: false,
-            error: "Impossible d'enregistrer votre demande sur le serveur. Veuillez réessayer.",
-          },
-          { status: 500 }
+          { success: false, error: mapped.message },
+          { status: mapped.status }
         );
       }
 
@@ -181,14 +251,13 @@ export async function POST(req: Request) {
       .maybeSingle();
 
     if (error || !inserted) {
-      console.error("[API /api/auth/register] insert error:", error);
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Impossible d'enregistrer votre demande sur le serveur. Veuillez réessayer.",
-        },
-        { status: 500 }
-      );
+      console.error("[API /api/auth/register] insert error:", {
+        code: error?.code,
+        message: error?.message,
+        usingServiceRole,
+      });
+      const mapped = classifySupabaseWriteError(error, usingServiceRole);
+      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status });
     }
 
     return NextResponse.json({

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getServerSupabase } from "@/lib/server/supabaseAdmin";
 import {
+  escapeLikePattern,
   getSecurityStatus,
   hashPassword,
   isRowDeleted,
@@ -128,10 +129,13 @@ export async function POST(req: Request) {
     const { data: existingData } = await supabase
       .from("profiles")
       .select("*")
-      .ilike("email", cleanEmail)
-      .maybeSingle();
+      .ilike("email", escapeLikePattern(cleanEmail))
+      .limit(1);
 
-    const existingRow = (existingData as SupabaseProfileRow | null) || null;
+    const existingRow =
+      Array.isArray(existingData) && existingData.length > 0
+        ? (existingData[0] as SupabaseProfileRow)
+        : null;
     if (existingRow && !isRowDeleted(existingRow)) {
       return NextResponse.json(
         { success: false, error: "Un compte actif existe déjà avec cette adresse email." },

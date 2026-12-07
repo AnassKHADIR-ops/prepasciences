@@ -3,6 +3,7 @@ import { getServerSupabase } from "@/lib/server/supabaseAdmin";
 import {
   attachSessionCookie,
   checkRateLimit,
+  escapeLikePattern,
   getClientIp,
   getSecurityStatus,
   hashPassword,
@@ -121,10 +122,16 @@ export async function POST(req: Request) {
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
-        .ilike("email", cleanId)
-        .maybeSingle();
-      if (!error && data) {
-        row = data as SupabaseProfileRow;
+        .ilike("email", escapeLikePattern(cleanId))
+        .limit(1);
+      if (error) {
+        console.error("[API /api/auth/login] lookup error:", {
+          code: error.code,
+          message: error.message,
+          usingServiceRole,
+        });
+      } else if (Array.isArray(data) && data.length > 0) {
+        row = data[0] as SupabaseProfileRow;
       }
     } else {
       const normalized = cleanId.replace(/[\s-]/g, "");
