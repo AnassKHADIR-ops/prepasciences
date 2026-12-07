@@ -2,6 +2,15 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
 let cachedClient: SupabaseClient | null = null;
 let cachedUsingServiceRole = false;
+let cachedKeyType: "sb_secret" | "jwt" | "sb_publishable" | "other" | "none" = "none";
+
+function detectKeyType(key: string): "sb_secret" | "jwt" | "sb_publishable" | "other" | "none" {
+  if (!key) return "none";
+  if (key.startsWith("sb_secret_")) return "sb_secret";
+  if (key.startsWith("sb_publishable_")) return "sb_publishable";
+  if (key.startsWith("eyJ")) return "jwt";
+  return "other";
+}
 
 /**
  * Nettoie une variable d'environnement serveur (espaces, guillemets, chevrons,
@@ -37,16 +46,21 @@ export function normalizeServerEnv(raw: string | undefined, envKey: string): str
 export function getServerSupabase(): {
   client: SupabaseClient | null;
   usingServiceRole: boolean;
+  keyType: "sb_secret" | "jwt" | "sb_publishable" | "other" | "none";
 } {
   if (cachedClient) {
-    return { client: cachedClient, usingServiceRole: cachedUsingServiceRole };
+    return {
+      client: cachedClient,
+      usingServiceRole: cachedUsingServiceRole,
+      keyType: cachedKeyType,
+    };
   }
 
   const supabaseUrl =
     normalizeServerEnv(process.env.NEXT_PUBLIC_SUPABASE_URL, "NEXT_PUBLIC_SUPABASE_URL") ||
     normalizeServerEnv(process.env.SUPABASE_URL, "SUPABASE_URL");
 
-  const serviceRoleKey =
+  const rawServiceRoleKey =
     normalizeServerEnv(process.env.SUPABASE_SERVICE_ROLE_KEY, "SUPABASE_SERVICE_ROLE_KEY") ||
     normalizeServerEnv(process.env.SUPABASE_SECRET_KEY, "SUPABASE_SECRET_KEY") ||
     normalizeServerEnv(process.env.SUPABASE_SERVICE_KEY, "SUPABASE_SERVICE_KEY");
@@ -58,12 +72,17 @@ export function getServerSupabase(): {
       "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
     );
 
-  const key = serviceRoleKey || anonKey;
+  // Ne pas considérer une clé publishable collée par erreur dans SUPABASE_SERVICE_ROLE_KEY comme une clé service_role
+  const isValidServiceKey =
+    Boolean(rawServiceRoleKey) && !rawServiceRoleKey.startsWith("sb_publishable_");
+  const key = isValidServiceKey ? rawServiceRoleKey : anonKey;
+
   if (!supabaseUrl || !key) {
-    return { client: null, usingServiceRole: false };
+    return { client: null, usingServiceRole: false, keyType: "none" };
   }
 
-  cachedUsingServiceRole = Boolean(serviceRoleKey);
+  cachedUsingServiceRole = isValidServiceKey;
+  cachedKeyType = detectKeyType(key);
   cachedClient = createClient(supabaseUrl, key, {
     auth: {
       persistSession: false,
@@ -71,5 +90,9 @@ export function getServerSupabase(): {
     },
   });
 
-  return { client: cachedClient, usingServiceRole: cachedUsingServiceRole };
+  return {
+    client: cachedClient,
+    usingServiceRole: cachedUsingServiceRole,
+    keyType: cachedKeyType,
+  };
 }

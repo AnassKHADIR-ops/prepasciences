@@ -21,10 +21,12 @@ const ALLOWED_OFFERS = new Set<StudentOffer>(["pc", "maths", "integral"]);
 
 function classifySupabaseWriteError(
   error: { code?: string; message?: string; status?: number } | null | undefined,
-  usingServiceRole: boolean
+  usingServiceRole: boolean,
+  keyType: string
 ): { status: number; message: string } {
-  const code = error?.code || "";
+  const code = error?.code || "UNKNOWN";
   const rawMsg = (error?.message || "").toLowerCase();
+  const diag = `[diag: code=${code}, sr=${usingServiceRole ? "on" : "off"}, key=${keyType}]`;
 
   if (code === "23505" || rawMsg.includes("duplicate key") || rawMsg.includes("unique constraint")) {
     return {
@@ -37,8 +39,8 @@ function classifySupabaseWriteError(
     return {
       status: 503,
       message: usingServiceRole
-        ? "Inscription temporairement indisponible (règle de sécurité Supabase). Contactez vos professeurs sur WhatsApp."
-        : "Inscription temporairement indisponible : clé serveur SUPABASE_SERVICE_ROLE_KEY non configurée sur l'hébergement. Contactez vos professeurs sur WhatsApp.",
+        ? `Inscription bloquée par une règle de sécurité Supabase. Contactez vos professeurs sur WhatsApp. ${diag}`
+        : `Inscription indisponible : la variable serveur SUPABASE_SERVICE_ROLE_KEY (clé secrète sb_secret_...) n'est pas active sur Vercel. ${diag}`,
     };
   }
 
@@ -50,14 +52,13 @@ function classifySupabaseWriteError(
   ) {
     return {
       status: 503,
-      message:
-        "Configuration serveur Supabase invalide (clé API). Contactez l'administration sur WhatsApp.",
+      message: `Configuration serveur Supabase invalide (clé API rejetée). Vérifiez SUPABASE_SERVICE_ROLE_KEY sur Vercel. ${diag}`,
     };
   }
 
   return {
     status: 500,
-    message: "Impossible d'enregistrer votre demande sur le serveur. Veuillez réessayer.",
+    message: `Impossible d'enregistrer votre demande sur le serveur. Veuillez réessayer. ${diag}`,
   };
 }
 
@@ -139,7 +140,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const { client: supabase, usingServiceRole } = getServerSupabase();
+    const { client: supabase, usingServiceRole, keyType } = getServerSupabase();
     if (!supabase) {
       return NextResponse.json(
         {
@@ -161,8 +162,9 @@ export async function POST(req: Request) {
         code: existingError.code,
         message: existingError.message,
         usingServiceRole,
+        keyType,
       });
-      const mapped = classifySupabaseWriteError(existingError, usingServiceRole);
+      const mapped = classifySupabaseWriteError(existingError, usingServiceRole, keyType);
       return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status });
     }
 
@@ -217,8 +219,9 @@ export async function POST(req: Request) {
           code: error?.code,
           message: error?.message,
           usingServiceRole,
+          keyType,
         });
-        const mapped = classifySupabaseWriteError(error, usingServiceRole);
+        const mapped = classifySupabaseWriteError(error, usingServiceRole, keyType);
         return NextResponse.json(
           { success: false, error: mapped.message },
           { status: mapped.status }
@@ -255,8 +258,9 @@ export async function POST(req: Request) {
         code: error?.code,
         message: error?.message,
         usingServiceRole,
+        keyType,
       });
-      const mapped = classifySupabaseWriteError(error, usingServiceRole);
+      const mapped = classifySupabaseWriteError(error, usingServiceRole, keyType);
       return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status });
     }
 
