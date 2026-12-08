@@ -21,6 +21,7 @@ import {
   Copy,
   Check,
   Sparkles,
+  UserCheck,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { MathMarkdown } from "./MathMarkdown";
@@ -28,9 +29,11 @@ import { AiTutorAvatar } from "./AiTutorAvatar";
 import {
   AiChatResponse,
   AiChatStatusResponse,
+  AiEscalateResponse,
+  AiEscalationReason,
+  AiEscalationSuggestion,
   AiImageAttachment,
   AiMode,
-  AiProviderName,
   AiResourceRecommendation,
   AiSubject,
 } from "@/types/ai";
@@ -40,13 +43,19 @@ interface ChatMessageItem {
   role: "user" | "assistant";
   text: string;
   imagePreview?: string;
+  hadPhoto?: boolean;
   resources?: AiResourceRecommendation[];
-  provider?: AiProviderName;
-  fallbackLocalOnly?: boolean;
+  escalation?: AiEscalationSuggestion;
+  escalationPoleOverride?: "maths" | "pc";
+  escalationState?: "idle" | "sending" | "sent" | "error";
+  escalationFeedback?: string;
   isError?: boolean;
 }
 
 const CALLOUT_STORAGE_KEY = "ps_ai_callout_dismissed_v1";
+
+const CONFIRM_YES_REGEX =
+  /^(oui+|ouais|yes|ok|okay|d ?accord|vas[- ]?y|envoie[- ]?le?|envoie|oui[,!.\s]+(envoie|transmets|svp|stp|merci|prof|au prof).*)$/i;
 
 const STARTER_PROMPTS: Array<{
   label: string;
@@ -63,7 +72,7 @@ const STARTER_PROMPTS: Array<{
     label: "Diagonalisation d'une matrice (Maths)",
     subject: "maths",
     prompt:
-      "Quelle est la méthode rigoureuse pour savoir si une matrice est diagonalisable en CPGE et où trouver des exercices de Maths sur ce chapitre ?",
+      "Quelle est la méthode rigoureuse pour savoir si une matrice est diagonalisable en CPGE ?",
   },
   {
     label: "Interféromètre de Michelson (Spé PC)",
@@ -148,19 +157,8 @@ async function compressImageFile(
   });
 }
 
-function getProviderLabel(provider?: AiProviderName): string | null {
-  switch (provider) {
-    case "gemini":
-      return "Gemini IA";
-    case "groq":
-      return "Groq IA";
-    case "openrouter":
-      return "OpenRouter IA";
-    case "local":
-      return "Orientation PrépaSciences";
-    default:
-      return null;
-  }
+function getProfessorDisplayName(pole: "maths" | "pc"): string {
+  return pole === "maths" ? "Pr. Anass Khadir (Maths)" : "Pr. Hassan Eddams (PC)";
 }
 
 export function AiTutorWidget() {
@@ -194,6 +192,17 @@ export function AiTutorWidget() {
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [isSending, setIsSending] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+
+  // Panneau rapide "Contacter un professeur / Signaler un problème"
+  const [showProfPanel, setShowProfPanel] = useState(false);
+  const [profPanelPole, setProfPanelPole] = useState<"maths" | "pc">("maths");
+  const [profPanelReason, setProfPanelReason] = useState<AiEscalationReason>("essai");
+  const [profPanelMessage, setProfPanelMessage] = useState("");
+  const [profPanelSending, setProfPanelSending] = useState(false);
+  const [profPanelFeedback, setProfPanelFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   // Masquer sur les écrans d'authentification plein écran
   const isHiddenRoute =
@@ -404,6 +413,138 @@ export function AiTutorWidget() {
     }
   };
 
+  // Envoi automatique côté serveur vers le WhatsApp du professeur (sans quitter le site)
+  const triggerMessageEscalation = useCallback(
+    async (targetMsg: ChatMessageItem, poleOverride?: "maths" | "pc") => {
+      if (!targetMsg.escalation || targetMsg.escalationState === "sending" || targetMsg.escalationState === "sent") {
+        return;
+      }
+
+      const pole = poleOverride || targetMsg.escalationPoleOverride || targetMsg.escalation.pole;
+      const reason = targetMsg.escalation.reason;
+
+      // Récupérer le dernier message de l'étudiant juste avant cette réponse IA
+      const msgIdx = messages.findIndex((m) => m.id === targetMsg.id);
+      const precedingUsers = messages
+        .slice(0, msgIdx >= 0 ? msgIdx : messages.length)
+        .filter((m) => m.role === "user");
+      const lastUserMsg = precedingUsers[precedingUsers.length - 1];
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === targetMsg.id
+            ? { ...m, escalationState: "sending", escalationFeedback: undefined }
+            : m
+        )
+      );
+
+      try {
+        const res = await fetch("/api/ai/escalate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            pole,
+            reason,
+            studentMessage: lastUserMsg?.text || targetMsg.escalation.summary,
+            aiSummary: targetMsg.escalation.summary,
+            hadPhoto: Boolean(lastUserMsg?.hadPhoto),
+            currentPath: pathname,
+          }),
+        });
+
+        const data = (await res.json().catch(() => ({}))) as AiEscalateResponse;
+
+        if (!res.ok || !data.success) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === targetMsg.id
+                ? {
+                    ...m,
+                    escalationState: "error",
+                    escalationFeedback:
+                      data.error || "Échec de la transmission automatique. Réessaie.",
+                  }
+                : m
+            )
+          );
+          return;
+        }
+
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === targetMsg.id
+              ? {
+                  ...m,
+                  escalationState: "sent",
+                  escalationFeedback:
+                    data.message ||
+                    `Message transmis automatiquement à ${getProfessorDisplayName(pole)}.`,
+                }
+              : m
+          )
+        );
+      } catch {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === targetMsg.id
+              ? {
+                  ...m,
+                  escalationState: "error",
+                  escalationFeedback: "Erreur réseau lors de la transmission au professeur.",
+                }
+              : m
+          )
+        );
+      }
+    },
+    [messages, pathname]
+  );
+
+  // Envoi manuel depuis le panneau rapide "Contacter un professeur / Signaler un problème"
+  const handleProfPanelSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (profPanelSending || !profPanelMessage.trim()) return;
+    setProfPanelSending(true);
+    setProfPanelFeedback(null);
+
+    try {
+      const res = await fetch("/api/ai/escalate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pole: profPanelPole,
+          reason: profPanelReason,
+          studentMessage: profPanelMessage.trim(),
+          currentPath: pathname,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as AiEscalateResponse;
+
+      if (!res.ok || !data.success) {
+        setProfPanelFeedback({
+          type: "error",
+          text: data.error || "Impossible d'envoyer pour le moment.",
+        });
+        return;
+      }
+
+      setProfPanelFeedback({
+        type: "success",
+        text:
+          data.message ||
+          `Message transmis automatiquement à ${getProfessorDisplayName(profPanelPole)}.`,
+      });
+      setProfPanelMessage("");
+    } catch {
+      setProfPanelFeedback({
+        type: "error",
+        text: "Erreur réseau. Vérifie ta connexion puis réessaie.",
+      });
+    } finally {
+      setProfPanelSending(false);
+    }
+  };
+
   const sendMessage = useCallback(
     async (overrideText?: string, overrideSubject?: AiSubject) => {
       if (isSending) return;
@@ -411,6 +552,27 @@ export function AiTutorWidget() {
       const imgToSend = overrideText !== undefined ? null : pendingImage;
 
       if (!text && !imgToSend) return;
+
+      // Raccourci naturel : si l'étudiant répond "oui" juste après une proposition d'envoi au professeur,
+      // on déclenche automatiquement la transmission WhatsApp sans qu'il quitte la conversation !
+      const lastMessage = messages[messages.length - 1];
+      if (
+        !imgToSend &&
+        lastMessage?.role === "assistant" &&
+        lastMessage.escalation &&
+        (!lastMessage.escalationState || lastMessage.escalationState === "idle") &&
+        CONFIRM_YES_REGEX.test(text)
+      ) {
+        const userConfirmMsg: ChatMessageItem = {
+          id: `u-${Date.now()}`,
+          role: "user",
+          text,
+        };
+        setMessages((prev) => [...prev, userConfirmMsg]);
+        setInputValue("");
+        await triggerMessageEscalation(lastMessage);
+        return;
+      }
 
       const activeSubject = overrideSubject || subject;
       if (overrideSubject) setSubject(overrideSubject);
@@ -420,6 +582,7 @@ export function AiTutorWidget() {
         role: "user",
         text: text || "Peux-tu analyser cette photo d'exercice et m'aider ?",
         imagePreview: imgToSend?.previewUrl,
+        hadPhoto: Boolean(imgToSend),
       };
 
       const historyPayload = messages
@@ -449,10 +612,6 @@ export function AiTutorWidget() {
 
         const data = (await res.json().catch(() => ({}))) as AiChatResponse;
 
-        if (data.quota) {
-          setStatus((prev) => (prev ? { ...prev, quota: data.quota! } : prev));
-        }
-
         if (!res.ok || !data.success) {
           setMessages((prev) => [
             ...prev,
@@ -463,6 +622,8 @@ export function AiTutorWidget() {
                 data.error ||
                 "Impossible de contacter le Tuteur IA pour le moment. Réessaie dans quelques secondes.",
               resources: data.resources,
+              escalation: data.escalation,
+              escalationState: data.escalation ? "idle" : undefined,
               isError: true,
             },
           ]);
@@ -476,8 +637,8 @@ export function AiTutorWidget() {
             role: "assistant",
             text: data.reply || "",
             resources: data.resources,
-            provider: data.provider,
-            fallbackLocalOnly: data.fallbackLocalOnly,
+            escalation: data.escalation,
+            escalationState: data.escalation ? "idle" : undefined,
           },
         ]);
       } catch {
@@ -494,7 +655,7 @@ export function AiTutorWidget() {
         setIsSending(false);
       }
     },
-    [inputValue, isSending, messages, mode, pathname, pendingImage, subject]
+    [inputValue, isSending, messages, mode, pathname, pendingImage, subject, triggerMessageEscalation]
   );
 
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -513,9 +674,11 @@ export function AiTutorWidget() {
     }
   };
 
+  // Navigation profonde : ouvre exactement le chapitre / TD / annale devant l'étudiant et le signale
   const handleNavigateInternal = (href: string) => {
     void closeDialog();
-    router.push(href);
+    const separator = href.includes("?") ? "&" : "?";
+    router.push(`${href}${separator}focus=${Date.now()}`);
   };
 
   if (isHiddenRoute) return null;
@@ -560,9 +723,8 @@ export function AiTutorWidget() {
           </div>
         )}
 
-        {/* Orbe animé compact + étiquette glissante au-dessus au survol (jamais en conflit avec QuickNavPill à gauche) */}
+        {/* Orbe animé compact + étiquette glissante au-dessus au survol */}
         <div className="relative flex items-center group pointer-events-auto">
-          {/* Étiquette élégante au-dessus de l'orbe au survol / focus (masquée si la bulle d'accueil est déjà visible) */}
           {!showCallout && (
             <div
               aria-hidden="true"
@@ -586,19 +748,16 @@ export function AiTutorWidget() {
             aria-expanded={isOpen}
             className="ps-ai-orb-float relative w-[54px] h-[54px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center bg-gradient-to-br from-[#162A4A] via-[#341D74] to-[#5B21B6] border border-[#E3C789]/45 shadow-[0_12px_32px_rgba(22,42,74,0.42),0_0_0_4px_rgba(91,33,182,0.12)] hover:shadow-[0_16px_40px_rgba(91,33,182,0.52),0_0_0_5px_rgba(227,199,137,0.28)] hover:scale-[1.06] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#5B21B6] transition-all duration-200 cursor-pointer"
           >
-            {/* Halo ambiant doux derrière l'orbe */}
             <span
               aria-hidden="true"
               className="ps-ai-halo pointer-events-none absolute -inset-1.5 rounded-full bg-gradient-to-tr from-[#5B21B6]/35 via-[#E3C789]/25 to-[#162A4A]/30 blur-md -z-10"
             />
 
-            {/* Mascotte SVG animée */}
             <AiTutorAvatar
               size="lg"
               className="w-[42px] h-[42px] sm:w-[46px] sm:h-[46px] drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
             />
 
-            {/* Pastille de présence en ligne */}
             <span
               aria-hidden="true"
               className="absolute top-0.5 right-0.5 flex h-3.5 w-3.5 items-center justify-center"
@@ -677,7 +836,7 @@ export function AiTutorWidget() {
               </div>
             </div>
 
-            {/* Barre de sélection Matière + Mode pédagogique + Quota */}
+            {/* Barre de sélection Matière + Mode pédagogique + Bouton direct Professeur (sans compteur quota) */}
             {isAuthorized && (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/12">
                 {/* Matière */}
@@ -743,31 +902,141 @@ export function AiTutorWidget() {
                   </button>
                 </div>
 
-                {/* Quota journalier restant */}
-                {status && status.quota.limit > 0 && (
-                  <span className="text-[10.5px] font-mono text-purple-100/85 bg-white/10 px-2 py-0.5 rounded-full">
-                    {status.quota.remaining}/{status.quota.limit} auj.
-                  </span>
-                )}
+                {/* Recours direct au professeur (envoi WhatsApp serveur automatique) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfPanelPole(
+                      subject === "maths"
+                        ? "maths"
+                        : subject === "pc" || pathname.startsWith("/eddams")
+                        ? "pc"
+                        : "maths"
+                    );
+                    setProfPanelFeedback(null);
+                    setShowProfPanel((v) => !v);
+                  }}
+                  aria-expanded={showProfPanel}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    showProfPanel
+                      ? "bg-white text-[#162A4A] border-white"
+                      : "bg-white/10 hover:bg-white/20 text-purple-50 border-white/15"
+                  }`}
+                  title="Transmettre un essai ou signaler un problème directement au professeur"
+                >
+                  <UserCheck className="w-3.5 h-3.5" />
+                  <span>Professeur</span>
+                </button>
               </div>
             )}
           </header>
 
-          {/* Bannière info pour Professeur/Admin si aucune clé IA n'est encore configurée */}
+          {/* Panneau direct d'envoi automatique au professeur (Maths / PC) */}
+          {isAuthorized && showProfPanel && (
+            <form
+              onSubmit={handleProfPanelSubmit}
+              className="shrink-0 px-4 py-3 bg-[#FAF8FF] dark:bg-[#0F172A] border-b border-purple-200/80 dark:border-purple-500/30 space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#162A4A] dark:text-white">
+                  Envoyer directement au professeur (sans quitter le site)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowProfPanel(false)}
+                  aria-label="Fermer le formulaire professeur"
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setProfPanelPole("maths")}
+                  className={`px-2.5 py-1 rounded-full font-semibold border cursor-pointer transition-colors ${
+                    profPanelPole === "maths"
+                      ? "bg-[#162A4A] text-white border-[#162A4A]"
+                      : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                  }`}
+                >
+                  Pr. Anass Khadir (Maths)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProfPanelPole("pc")}
+                  className={`px-2.5 py-1 rounded-full font-semibold border cursor-pointer transition-colors ${
+                    profPanelPole === "pc"
+                      ? "bg-[#5B21B6] text-white border-[#5B21B6]"
+                      : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                  }`}
+                >
+                  Pr. Hassan Eddams (PC)
+                </button>
+
+                <select
+                  value={profPanelReason}
+                  onChange={(e) => setProfPanelReason(e.target.value as AiEscalationReason)}
+                  aria-label="Motif"
+                  className="ml-auto px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-700 dark:text-slate-200"
+                >
+                  <option value="essai">Envoyer mon essai</option>
+                  <option value="blocage">Blocage sur un exercice</option>
+                  <option value="probleme">Signaler un problème</option>
+                </select>
+              </div>
+
+              <div className="flex items-end gap-2">
+                <textarea
+                  value={profPanelMessage}
+                  onChange={(e) => setProfPanelMessage(e.target.value)}
+                  rows={2}
+                  placeholder="Décris ton essai, ton blocage ou le problème rencontré..."
+                  className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#5B21B6] resize-none"
+                />
+                <button
+                  type="submit"
+                  disabled={profPanelSending || !profPanelMessage.trim()}
+                  className="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {profPanelSending ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Send className="w-3.5 h-3.5" />
+                  )}
+                  <span>Envoyer</span>
+                </button>
+              </div>
+
+              {profPanelFeedback && (
+                <p
+                  className={`text-[11px] font-medium ${
+                    profPanelFeedback.type === "success"
+                      ? "text-emerald-700 dark:text-emerald-400"
+                      : "text-rose-600 dark:text-rose-400"
+                  }`}
+                >
+                  {profPanelFeedback.text}
+                </p>
+              )}
+            </form>
+          )}
+
+          {/* Bannière info pour Professeur/Admin uniquement si aucune clé IA n'est configurée */}
           {isStaff && status && !status.providers.anyConfigured && (
             <div className="shrink-0 px-4 py-2.5 bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-500/30 text-[11.5px] text-amber-900 dark:text-amber-200 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <div>
-                <strong>Mode orientation active uniquement :</strong> ajoute{" "}
+                <strong>Configuration requise :</strong> ajoute{" "}
                 <code className="font-mono font-bold">GEMINI_API_KEY</code> et/ou{" "}
-                <code className="font-mono font-bold">GROQ_API_KEY</code> (gratuits) dans{" "}
-                <code className="font-mono">.env.local</code> et Vercel pour activer la résolution IA complète.
+                <code className="font-mono font-bold">GROQ_API_KEY</code> dans Vercel.
               </div>
             </div>
           )}
 
-          {/* ── ZONE PRINCIPALE ── */}
-          <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-4 bg-[#F6F7FA] dark:bg-[#070B14]">
+          {/* ── ZONE PRINCIPALE (scrollbar épurée sans flèches Windows) ── */}
+          <div className="ps-ai-scroll flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-4 bg-[#F6F7FA] dark:bg-[#070B14]">
             {statusLoading && !status ? (
               <div className="h-full flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 gap-3 text-sm">
                 <AiTutorAvatar size="lg" thinking />
@@ -871,8 +1140,8 @@ export function AiTutorWidget() {
                     <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
                       Pose une question de cours, colle un énoncé ou envoie la{" "}
                       <strong>photo d&apos;un exercice</strong> (Maths ou Physique-Chimie). Je
-                      t&apos;aide étape par étape et je t&apos;indique les bons chapitres, TDs et
-                      annales sur les deux plateformes.
+                      t&apos;aide étape par étape, je t&apos;ouvre directement le bon chapitre ou TD
+                      et je peux transmettre ton essai à ton professeur si besoin.
                     </p>
                   </div>
                 </div>
@@ -906,170 +1175,270 @@ export function AiTutorWidget() {
             ) : (
               /* Fil de conversation */
               <div className="space-y-4">
-                {messages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`flex flex-col ${
-                      msg.role === "user" ? "items-end" : "items-start"
-                    }`}
-                  >
+                {messages.map((msg) => {
+                  const activeEscalationPole =
+                    msg.escalationPoleOverride || msg.escalation?.pole || "maths";
+
+                  return (
                     <div
-                      className={`flex items-end gap-2 max-w-[96%] ${
-                        msg.role === "user" ? "flex-row-reverse" : "flex-row"
+                      key={msg.id}
+                      className={`flex flex-col ${
+                        msg.role === "user" ? "items-end" : "items-start"
                       }`}
                     >
-                      {msg.role === "assistant" && (
-                        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#162A4A] to-[#5B21B6] border border-[#E3C789]/35 flex items-center justify-center shrink-0 mb-0.5 shadow-2xs">
-                          <AiTutorAvatar size="sm" className="w-6 h-6" />
+                      <div
+                        className={`flex items-end gap-2 max-w-[96%] ${
+                          msg.role === "user" ? "flex-row-reverse" : "flex-row"
+                        }`}
+                      >
+                        {msg.role === "assistant" && (
+                          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#162A4A] to-[#5B21B6] border border-[#E3C789]/35 flex items-center justify-center shrink-0 mb-0.5 shadow-2xs">
+                            <AiTutorAvatar size="sm" className="w-6 h-6" />
+                          </div>
+                        )}
+
+                        <div
+                          className={`rounded-2xl px-3.5 py-3 shadow-2xs min-w-0 ${
+                            msg.role === "user"
+                              ? "bg-[#162A4A] dark:bg-purple-700 text-white rounded-br-md"
+                              : msg.isError
+                              ? "bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/35 text-rose-900 dark:text-rose-200 rounded-bl-md"
+                              : "bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 rounded-bl-md"
+                          }`}
+                        >
+                          {msg.imagePreview && (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={msg.imagePreview}
+                              alt="Photo d'exercice envoyée"
+                              className="mb-2 max-h-48 rounded-lg border border-white/20 object-contain bg-black/10"
+                            />
+                          )}
+
+                          {msg.role === "user" ? (
+                            <p className="text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">
+                              {msg.text}
+                            </p>
+                          ) : (
+                            <MathMarkdown content={msg.text} />
+                          )}
+
+                          {/* Pied de message 100 % anonyme (aucune mention de Gemini/Groq/OpenRouter) */}
+                          {msg.role === "assistant" && !msg.isError && (
+                            <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
+                              <span>Tuteur PrépaSciences</span>
+                              <button
+                                type="button"
+                                onClick={() => void handleCopyMessage(msg.id, msg.text)}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-[#5B21B6] dark:hover:text-purple-300 transition-colors cursor-pointer"
+                                aria-label="Copier la réponse"
+                              >
+                                {copiedId === msg.id ? (
+                                  <>
+                                    <Check className="w-3 h-3 text-emerald-500" />
+                                    <span className="text-emerald-600 dark:text-emerald-400">
+                                      Copié
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="w-3 h-3" />
+                                    <span>Copier</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Carte interactive d'envoi automatique au professeur (Maths / PC) */}
+                      {msg.role === "assistant" && msg.escalation && (
+                        <div className="mt-2 pl-9 w-full max-w-[96%]">
+                          <div className="rounded-xl p-3 bg-gradient-to-br from-[#F8FAFC] to-[#F3EEFD]/60 dark:from-[#0E1525] dark:to-purple-950/30 border border-purple-200/90 dark:border-purple-500/30 space-y-2.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-center gap-2 text-xs font-bold text-[#162A4A] dark:text-white">
+                                <UserCheck className="w-4 h-4 text-[#5B21B6] dark:text-[#E3C789] shrink-0" />
+                                <span>
+                                  {msg.escalation.reason === "probleme"
+                                    ? "Signaler directement au professeur"
+                                    : "Transmettre ton essai au professeur"}
+                                </span>
+                              </div>
+                            </div>
+
+                            {msg.escalationState === "sent" ? (
+                              <div className="flex items-start gap-2 text-xs text-emerald-700 dark:text-emerald-300 font-medium bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-500/30 rounded-lg px-3 py-2">
+                                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                                <span>{msg.escalationFeedback}</span>
+                              </div>
+                            ) : (
+                              <>
+                                <div className="flex items-center gap-1.5 text-[11px]">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setMessages((prev) =>
+                                        prev.map((m) =>
+                                          m.id === msg.id
+                                            ? { ...m, escalationPoleOverride: "maths" }
+                                            : m
+                                        )
+                                      )
+                                    }
+                                    className={`px-2.5 py-1 rounded-full font-semibold border cursor-pointer transition-colors ${
+                                      activeEscalationPole === "maths"
+                                        ? "bg-[#162A4A] text-white border-[#162A4A]"
+                                        : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                                    }`}
+                                  >
+                                    Pr. Anass Khadir (Maths)
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setMessages((prev) =>
+                                        prev.map((m) =>
+                                          m.id === msg.id
+                                            ? { ...m, escalationPoleOverride: "pc" }
+                                            : m
+                                        )
+                                      )
+                                    }
+                                    className={`px-2.5 py-1 rounded-full font-semibold border cursor-pointer transition-colors ${
+                                      activeEscalationPole === "pc"
+                                        ? "bg-[#5B21B6] text-white border-[#5B21B6]"
+                                        : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                                    }`}
+                                  >
+                                    Pr. Hassan Eddams (PC)
+                                  </button>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  disabled={msg.escalationState === "sending"}
+                                  onClick={() => void triggerMessageEscalation(msg)}
+                                  className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                                >
+                                  {msg.escalationState === "sending" ? (
+                                    <>
+                                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                      <span>Transmission en cours...</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Send className="w-3.5 h-3.5" />
+                                      <span>
+                                        Oui, envoyer automatiquement à{" "}
+                                        {getProfessorDisplayName(activeEscalationPole)}
+                                      </span>
+                                    </>
+                                  )}
+                                </button>
+
+                                {msg.escalationState === "error" && msg.escalationFeedback && (
+                                  <p className="text-[11px] text-rose-600 dark:text-rose-400">
+                                    {msg.escalationFeedback}
+                                  </p>
+                                )}
+                              </>
+                            )}
+                          </div>
                         </div>
                       )}
 
-                      <div
-                        className={`rounded-2xl px-3.5 py-3 shadow-2xs min-w-0 ${
-                          msg.role === "user"
-                            ? "bg-[#162A4A] dark:bg-purple-700 text-white rounded-br-md"
-                            : msg.isError
-                            ? "bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/35 text-rose-900 dark:text-rose-200 rounded-bl-md"
-                            : "bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 rounded-bl-md"
-                        }`}
-                      >
-                        {msg.imagePreview && (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={msg.imagePreview}
-                            alt="Photo d'exercice envoyée"
-                            className="mb-2 max-h-48 rounded-lg border border-white/20 object-contain bg-black/10"
-                          />
-                        )}
-
-                        {msg.role === "user" ? (
-                          <p className="text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">
-                            {msg.text}
-                          </p>
-                        ) : (
-                          <MathMarkdown content={msg.text} />
-                        )}
-
-                        {msg.role === "assistant" && !msg.isError && (
-                          <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
-                            <span>
-                              {getProviderLabel(msg.provider) || "Tuteur IA"} · CPGE
+                      {/* Cartes de ressources recommandées (uniquement quand strictement pertinentes, avec ouverture ciblée) */}
+                      {msg.role === "assistant" &&
+                        msg.resources &&
+                        msg.resources.length > 0 && (
+                          <div className="mt-2 pl-9 w-full max-w-[96%] space-y-1.5">
+                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1 block">
+                              Ouvrir directement sur PrépaSciences
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => void handleCopyMessage(msg.id, msg.text)}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-[#5B21B6] dark:hover:text-purple-300 transition-colors cursor-pointer"
-                              aria-label="Copier la réponse"
-                            >
-                              {copiedId === msg.id ? (
-                                <>
-                                  <Check className="w-3 h-3 text-emerald-500" />
-                                  <span className="text-emerald-600 dark:text-emerald-400">
-                                    Copié
-                                  </span>
-                                </>
-                              ) : (
-                                <>
-                                  <Copy className="w-3 h-3" />
-                                  <span>Copier</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                            <div className="grid grid-cols-1 gap-1.5">
+                              {msg.resources.map((res: AiResourceRecommendation) => {
+                                const isMaths = res.pole === "maths";
+                                const cardClass =
+                                  "flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 hover:border-[#5B21B6] dark:hover:border-purple-500/60 transition-colors text-left w-full cursor-pointer";
 
-                    {/* Cartes de ressources recommandées (Maths + PC) */}
-                    {msg.role === "assistant" &&
-                      msg.resources &&
-                      msg.resources.length > 0 && (
-                        <div className="mt-2 pl-9 w-full max-w-[96%] space-y-1.5">
-                          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1 block">
-                            Ressources recommandées sur PrépaSciences
-                          </span>
-                          <div className="grid grid-cols-1 gap-1.5">
-                            {msg.resources.map((res: AiResourceRecommendation) => {
-                              const isMaths = res.pole === "maths";
-                              const cardClass =
-                                "flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 hover:border-[#5B21B6] dark:hover:border-purple-500/60 transition-colors text-left w-full cursor-pointer";
-
-                              const inner = (
-                                <>
-                                  <div className="flex items-start gap-2.5 min-w-0">
-                                    <span
-                                      className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                                        isMaths
-                                          ? "bg-[#F8F3E6] dark:bg-amber-950/60 text-[#9A7828] dark:text-[#E3C789]"
-                                          : "bg-[#F3EEFD] dark:bg-purple-950/60 text-[#5B21B6] dark:text-purple-300"
-                                      }`}
-                                    >
-                                      {isMaths ? (
-                                        <BookOpen className="w-3.5 h-3.5" />
-                                      ) : (
-                                        <Atom className="w-3.5 h-3.5" />
-                                      )}
-                                    </span>
-                                    <div className="min-w-0">
-                                      <div className="flex items-center gap-1.5 flex-wrap">
-                                        <span className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1">
-                                          {res.title}
-                                        </span>
-                                        {res.badge && (
-                                          <span
-                                            className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold shrink-0 ${
-                                              isMaths
-                                                ? "bg-[#F8F3E6] dark:bg-amber-950/60 text-[#7D601E] dark:text-[#E3C789]"
-                                                : "bg-[#F3EEFD] dark:bg-purple-950/60 text-[#5B21B6] dark:text-purple-200"
-                                            }`}
-                                          >
-                                            {res.badge}
-                                          </span>
+                                const inner = (
+                                  <>
+                                    <div className="flex items-start gap-2.5 min-w-0">
+                                      <span
+                                        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                                          isMaths
+                                            ? "bg-[#F8F3E6] dark:bg-amber-950/60 text-[#9A7828] dark:text-[#E3C789]"
+                                            : "bg-[#F3EEFD] dark:bg-purple-950/60 text-[#5B21B6] dark:text-purple-300"
+                                        }`}
+                                      >
+                                        {isMaths ? (
+                                          <BookOpen className="w-3.5 h-3.5" />
+                                        ) : (
+                                          <Atom className="w-3.5 h-3.5" />
                                         )}
+                                      </span>
+                                      <div className="min-w-0">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                          <span className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1">
+                                            {res.title}
+                                          </span>
+                                          {res.badge && (
+                                            <span
+                                              className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold shrink-0 ${
+                                                isMaths
+                                                  ? "bg-[#F8F3E6] dark:bg-amber-950/60 text-[#7D601E] dark:text-[#E3C789]"
+                                                  : "bg-[#F3EEFD] dark:bg-purple-950/60 text-[#5B21B6] dark:text-purple-200"
+                                              }`}
+                                            >
+                                              {res.badge}
+                                            </span>
+                                          )}
+                                        </div>
+                                        <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                                          {res.subtitle}
+                                        </p>
                                       </div>
-                                      <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
-                                        {res.subtitle}
-                                      </p>
                                     </div>
-                                  </div>
-                                  {res.isExternal ? (
-                                    <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                  ) : (
-                                    <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                  )}
-                                </>
-                              );
+                                    {res.isExternal ? (
+                                      <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                    ) : (
+                                      <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                    )}
+                                  </>
+                                );
 
-                              if (res.isExternal) {
+                                if (res.isExternal) {
+                                  return (
+                                    <a
+                                      key={res.id}
+                                      href={res.href}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className={cardClass}
+                                    >
+                                      {inner}
+                                    </a>
+                                  );
+                                }
+
                                 return (
-                                  <a
+                                  <button
                                     key={res.id}
-                                    href={res.href}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
+                                    type="button"
+                                    onClick={() => handleNavigateInternal(res.href)}
                                     className={cardClass}
                                   >
                                     {inner}
-                                  </a>
+                                  </button>
                                 );
-                              }
-
-                              return (
-                                <button
-                                  key={res.id}
-                                  type="button"
-                                  onClick={() => handleNavigateInternal(res.href)}
-                                  className={cardClass}
-                                >
-                                  {inner}
-                                </button>
-                              );
-                            })}
+                              })}
+                            </div>
                           </div>
-                        </div>
-                      )}
-                  </div>
-                ))}
+                        )}
+                    </div>
+                  );
+                })}
 
                 {isSending && (
                   <div className="flex items-end gap-2">

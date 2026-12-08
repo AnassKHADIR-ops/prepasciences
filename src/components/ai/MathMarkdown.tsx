@@ -49,7 +49,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
       nodes.push(
         <span
           key={key}
-          className="inline-block align-baseline mx-0.5 max-w-full overflow-x-auto"
+          className="inline align-baseline mx-0.5"
           dangerouslySetInnerHTML={{ __html: renderKatex(tex, false) }}
         />
       );
@@ -58,7 +58,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
       nodes.push(
         <span
           key={key}
-          className="inline-block align-baseline mx-0.5 max-w-full overflow-x-auto"
+          className="inline align-baseline mx-0.5"
           dangerouslySetInnerHTML={{ __html: renderKatex(tex, false) }}
         />
       );
@@ -99,7 +99,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
     } else if (token.startsWith("*") && token.endsWith("*")) {
       nodes.push(
         <em key={key} className="italic">
-          {token.slice(1, -1)}
+          {renderInline(token.slice(1, -1), `${key}-i`)}
         </em>
       );
     } else {
@@ -298,7 +298,7 @@ export function MathMarkdown({ content, className = "" }: MathMarkdownProps) {
             return (
               <div
                 key={key}
-                className="my-2 px-3 py-2.5 rounded-xl bg-slate-50/95 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 overflow-x-auto text-center"
+                className="ps-ai-math-block my-2 px-3 py-2.5 rounded-xl bg-slate-50/95 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 text-center"
                 dangerouslySetInnerHTML={{ __html: renderKatex(block.tex, true) }}
               />
             );

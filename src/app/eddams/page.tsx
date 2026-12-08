@@ -26,6 +26,10 @@ function EddamsPortal() {
   const rawNiveau = searchParams.get("niveau");
   const niveauParam: "sup" | "spe" | null =
     rawNiveau === "sup" || rawNiveau === "spe" ? rawNiveau : null;
+  const chapitreParam = searchParams.get("chapitre");
+  const tdParam = searchParams.get("td");
+  const sousThemeParam = searchParams.get("sousTheme");
+  const focusToken = searchParams.get("focus") || `${chapitreParam || ""}|${tdParam || ""}|${sousThemeParam || ""}`;
   const rawFiliere = searchParams.get("filiere")?.toUpperCase();
   const filiereParam: FiliereConcours | null =
     rawFiliere === "MP" ||
@@ -290,6 +294,8 @@ function EddamsPortal() {
               }
               onOpenVideo={handleOpenVideo}
               initialFiliere={filiereParam}
+              initialSousTheme={sousThemeParam}
+              focusToken={focusToken}
               onSelectFiliere={(fil) => {
                 router.replace(`/eddams?rubrique=concours&filiere=${fil}`, { scroll: false });
               }}
@@ -306,6 +312,9 @@ function EddamsPortal() {
               onOpenFreePdf={handleOpenFreePdf}
               onOpenVideo={handleOpenVideo}
               initialNiveau={niveauParam}
+              initialChapterId={chapitreParam}
+              initialTdId={tdParam}
+              focusToken={focusToken}
               onSelectNiveau={(lvl) => {
                 if (lvl) {
                   router.push(`/eddams?rubrique=cours&niveau=${lvl}`);

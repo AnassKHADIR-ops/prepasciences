@@ -69,6 +69,9 @@ interface CoursesWidgetProps {
   onOpenFreePdf?: (url: string, title: string) => void;
   onOpenVideo: (url: string, title: string) => void;
   initialNiveau?: "sup" | "spe" | null;
+  initialChapterId?: string | null;
+  initialTdId?: string | null;
+  focusToken?: string;
   onSelectNiveau?: (niveau: "sup" | "spe" | null) => void;
 }
 
@@ -2015,6 +2018,8 @@ function CourseExerciseLine({
   onOpenVideo,
   isTeacherView,
   onDelete,
+  domId,
+  isHighlighted = false,
 }: {
   item: CourseExercise;
   index: number;
@@ -2025,6 +2030,8 @@ function CourseExerciseLine({
   onOpenVideo: (url: string, title: string) => void;
   isTeacherView?: boolean;
   onDelete?: () => void;
+  domId?: string;
+  isHighlighted?: boolean;
 }) {
   const titre = item.titre || `Exercice ${index + 1}`;
   const sous = item.sous || "";
@@ -2075,7 +2082,22 @@ function CourseExerciseLine({
   };
 
   return (
-    <div className="bg-white dark:bg-[#0E1525] rounded-xl border border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-purple-500/40 transition-all overflow-hidden">
+    <div
+      id={domId}
+      className={`scroll-mt-28 rounded-xl border transition-all overflow-hidden ${
+        isHighlighted
+          ? "ps-ai-spotlight bg-[#FAF7FF] dark:bg-purple-950/35 border-[#5B21B6]"
+          : "bg-white dark:bg-[#0E1525] border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-purple-500/40"
+      }`}
+    >
+      {isHighlighted && (
+        <div className="px-3.5 py-1.5 bg-gradient-to-r from-[#162A4A] via-[#3B1F7A] to-[#5B21B6] text-white text-[11px] font-semibold flex items-center justify-between gap-2">
+          <span>Indiqué par le Tuteur IA — Cliquez sur « Énoncé » ou « Corrigé » pour l&apos;ouvrir</span>
+          <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#E3C789] text-[#162A4A] font-bold text-[10px]">
+            À ouvrir
+          </span>
+        </div>
+      )}
       <div className="p-3.5 sm:px-4 sm:py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
         {/* Côté Gauche : Numéro + Titre + Sous-titre */}
         <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -2228,6 +2250,9 @@ export function CoursesWidget({
   onOpenFreePdf,
   onOpenVideo,
   initialNiveau,
+  initialChapterId = null,
+  initialTdId = null,
+  focusToken = "",
   onSelectNiveau,
 }: CoursesWidgetProps) {
   const {
@@ -2758,6 +2783,57 @@ export function CoursesWidget({
   const [chapterTabs, setChapterTabs] = useState<Record<string, ChapterTabId>>({});
   const [chapterVideoView, setChapterVideoView] = useState<Record<string, "grid" | "list">>({});
   const [chapterConcoursView, setChapterConcoursView] = useState<Record<string, "grid" | "list">>({});
+
+  // Mise en évidence & ouverture automatique lorsqu'un lien du Tuteur IA cible un chapitre ou un TD précis
+  const [aiSpotlight, setAiSpotlight] = useState<{
+    chapterId: string | null;
+    tdId: string | null;
+  }>({ chapterId: null, tdId: null });
+
+  useEffect(() => {
+    if (!initialChapterId) return;
+
+    const timer = window.setTimeout(() => {
+      setCourseViewMode("chapitres");
+      setSearchQuery("");
+      setModuleSelection({ niveau: selectedNiveau, moduleId: "all" });
+      setOpenState({ niveau: selectedNiveau, ids: new Set([initialChapterId]) });
+
+      if (initialTdId) {
+        setChapterTabs((prev) => ({ ...prev, [initialChapterId]: "td" }));
+        setExpandedTdChapters((prev) => {
+          const next = new Set(prev);
+          next.add(initialChapterId);
+          return next;
+        });
+      }
+
+      setAiSpotlight({
+        chapterId: initialChapterId,
+        tdId: initialTdId || null,
+      });
+    }, 0);
+
+    const scrollTimer = window.setTimeout(() => {
+      const targetEl = initialTdId
+        ? document.getElementById(`ai-td-${initialTdId}`) ||
+          document.getElementById(`ai-ch-${initialChapterId}`)
+        : document.getElementById(`ai-ch-${initialChapterId}`);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 240);
+
+    const clearTimer = window.setTimeout(() => {
+      setAiSpotlight({ chapterId: null, tdId: null });
+    }, 11000);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(scrollTimer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [initialChapterId, initialTdId, focusToken, selectedNiveau]);
 
   // Compteurs 6 KPI réactifs aux filtres actifs (module, filière, recherche)
   const heroStats = useMemo(() => {
@@ -3742,10 +3818,13 @@ export function CoursesWidget({
                   const isChapterDragging = draggedChapterId === chapter.id;
                   const isChapterDragOver = dragOverChapterId === chapter.id && draggedChapterId !== chapter.id;
                   const displayOrderNum = String(chIdx + 1).padStart(2, "0");
+                  const isChapterSpotlight =
+                    aiSpotlight.chapterId === chapter.id && !aiSpotlight.tdId;
 
                   return (
                     <article
                       key={chapter.id}
+                      id={`ai-ch-${chapter.id}`}
                       draggable={isTeacherView && !draggedVideo}
                       onDragStart={(e) => {
                         if (!draggedVideo) {
@@ -3772,8 +3851,10 @@ export function CoursesWidget({
                           handleDropOnChapter(chapter, draggedVideo.isConcours);
                         }
                       }}
-                      className={`relative bg-white dark:bg-[#0E1525] rounded-2xl border transition-all duration-200 overflow-hidden ${
-                        isChapterDragging
+                      className={`scroll-mt-24 relative bg-white dark:bg-[#0E1525] rounded-2xl border transition-all duration-200 overflow-hidden ${
+                        isChapterSpotlight
+                          ? "ps-ai-spotlight border-[#5B21B6]"
+                          : isChapterDragging
                           ? "opacity-45 scale-[0.99] border-[#5B21B6] ring-2 ring-[#5B21B6]/40"
                           : isChapterDragOver
                           ? "border-[#5B21B6] ring-4 ring-[#5B21B6]/25 shadow-xl"
@@ -3784,6 +3865,14 @@ export function CoursesWidget({
                           : "border-slate-200/90 dark:border-slate-800 shadow-[0_1px_3px_rgba(15,23,42,0.03)] hover:border-slate-300 dark:hover:border-slate-700"
                       }`}
                     >
+                      {isChapterSpotlight && (
+                        <div className="px-4 py-1.5 bg-gradient-to-r from-[#162A4A] via-[#3B1F7A] to-[#5B21B6] text-white text-[11px] font-semibold flex items-center justify-between gap-2">
+                          <span>Chapitre ouvert et signalé par le Tuteur IA</span>
+                          <span className="px-2 py-0.5 rounded-full bg-[#E3C789] text-[#162A4A] font-bold text-[10px]">
+                            Recommandé
+                          </span>
+                        </div>
+                      )}
                       {/* Filet latéral discret d'identité module */}
                       <div
                         className="pointer-events-none absolute inset-y-0 left-0 w-[3.5px]"
@@ -4762,24 +4851,34 @@ export function CoursesWidget({
 
                                   {tds.length > 0 ? (
                                     <div className="space-y-2">
-                                      {displayedTds.map((td, tIdx) => (
-                                        <CourseExerciseLine
-                                          key={td.id || tIdx}
-                                          item={td}
-                                          index={tIdx}
-                                          chapTitre={chapter.titre}
-                                          isLocked={!hasAccess}
-                                          onRequireAccess={onRequireAccess}
-                                          onOpenPdf={onOpenPdf}
-                                          onOpenVideo={onOpenVideo}
-                                          isTeacherView={isTeacherView}
-                                          onDelete={
-                                            isTeacherView && td.id
-                                              ? () => deleteExercise(chapter.moduleId, chapter.id, td.id!)
-                                              : undefined
-                                          }
-                                        />
-                                      ))}
+                                      {displayedTds.map((td, tIdx) => {
+                                        const tdDomKey = td.id || td.titre;
+                                        const isTdSpotlight =
+                                          aiSpotlight.chapterId === chapter.id &&
+                                          Boolean(aiSpotlight.tdId) &&
+                                          (td.id === aiSpotlight.tdId || td.titre === aiSpotlight.tdId);
+
+                                        return (
+                                          <CourseExerciseLine
+                                            key={td.id || tIdx}
+                                            domId={`ai-td-${tdDomKey}`}
+                                            isHighlighted={isTdSpotlight}
+                                            item={td}
+                                            index={tIdx}
+                                            chapTitre={chapter.titre}
+                                            isLocked={!hasAccess}
+                                            onRequireAccess={onRequireAccess}
+                                            onOpenPdf={onOpenPdf}
+                                            onOpenVideo={onOpenVideo}
+                                            isTeacherView={isTeacherView}
+                                            onDelete={
+                                              isTeacherView && td.id
+                                                ? () => deleteExercise(chapter.moduleId, chapter.id, td.id!)
+                                                : undefined
+                                            }
+                                          />
+                                        );
+                                      })}
 
                                       {tds.length > 6 && (
                                         <div className="text-center pt-1.5">

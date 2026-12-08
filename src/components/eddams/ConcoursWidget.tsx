@@ -4,6 +4,7 @@ import React, {
   useState,
   useMemo,
   useCallback,
+  useEffect,
   useDeferredValue,
   useSyncExternalStore,
 } from "react";
@@ -68,6 +69,8 @@ interface ConcoursWidgetProps {
   ) => void;
   onOpenVideo: (url: string, title: string) => void;
   initialFiliere?: FiliereConcours | null;
+  initialSousTheme?: string | null;
+  focusToken?: string;
   onSelectFiliere?: (filiere: FiliereConcours) => void;
 }
 
@@ -85,6 +88,8 @@ export function ConcoursWidget({
   onOpenPdf,
   onOpenVideo,
   initialFiliere = null,
+  initialSousTheme = null,
+  focusToken = "",
   onSelectFiliere,
 }: ConcoursWidgetProps) {
   const { currentUser, isTeacher, isAdmin, teacherViewMode, toggleTeacherViewMode } = useAuth();
@@ -212,6 +217,48 @@ export function ConcoursWidget({
       })
       .filter(Boolean) as ConcoursBlock[];
   }, [concoursData, selectedFiliere]);
+
+  // Ouverture & filtrage automatique lorsqu'un lien du Tuteur IA cible un sous-thème d'annales
+  const [aiHighlightedSousTheme, setAiHighlightedSousTheme] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!initialSousTheme || !SOUS_THEME_MAP[initialSousTheme]) return;
+    const meta = SOUS_THEME_MAP[initialSousTheme];
+
+    const timer = window.setTimeout(() => {
+      setActiveFilter("all");
+      setActiveMatiere("all");
+      setSearchQuery("");
+      setActiveTheme(meta.themeParent || "all");
+      setActiveSousTheme(initialSousTheme);
+      setAiHighlightedSousTheme(initialSousTheme);
+
+      const matchingIds = filiereBlocks
+        .filter((b) => b.sujets.some((s) => (s.sousThemes || []).includes(initialSousTheme)))
+        .slice(0, 3)
+        .map((b) => b.id);
+      if (matchingIds.length > 0) {
+        expandBlocksForFiliere(matchingIds);
+      }
+    }, 0);
+
+    const scrollTimer = window.setTimeout(() => {
+      const targetEl = document.getElementById("ai-concours-results");
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 240);
+
+    const clearTimer = window.setTimeout(() => {
+      setAiHighlightedSousTheme(null);
+    }, 10000);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(scrollTimer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [initialSousTheme, focusToken, filiereBlocks, expandBlocksForFiliere]);
 
   // ══════════════════════════════════════════════════════════════════════════
   // ÉTATS ET GESTIONNAIRES MODALS D'ADMINISTRATION
@@ -1169,7 +1216,24 @@ export function ConcoursWidget({
         </div>
 
         {/* 4. Liste des Blocs Concours de la Filière Active */}
-        <div className="space-y-4">
+        <div id="ai-concours-results" className="scroll-mt-24 space-y-4">
+          {aiHighlightedSousTheme && SOUS_THEME_MAP[aiHighlightedSousTheme] && (
+            <div className="ps-ai-spotlight rounded-2xl bg-gradient-to-r from-[#162A4A] via-[#3B1F7A] to-[#5B21B6] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs sm:text-sm font-semibold">
+                Annales sélectionnées par le Tuteur IA :{" "}
+                <span className="text-[#E3C789] font-bold">
+                  {SOUS_THEME_MAP[aiHighlightedSousTheme].label}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAiHighlightedSousTheme(null)}
+                className="px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-semibold cursor-pointer transition-colors"
+              >
+                OK
+              </button>
+            </div>
+          )}
           {filteredBlocks.length === 0 ? (
             <div className="p-12 text-center bg-white dark:bg-[#0d1322] rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 text-slate-500 dark:text-slate-400 space-y-3">
               <p className="font-semibold text-slate-700 dark:text-slate-300">

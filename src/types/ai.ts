@@ -4,6 +4,8 @@ export type AiMode = "guide" | "solution";
 
 export type AiProviderName = "gemini" | "groq" | "openrouter" | "local";
 
+export type AiEscalationReason = "essai" | "blocage" | "probleme";
+
 export interface AiResourceRecommendation {
   id: string;
   pole: "pc" | "maths";
@@ -13,6 +15,13 @@ export interface AiResourceRecommendation {
   href: string;
   isExternal?: boolean;
   badge?: string;
+}
+
+export interface AiEscalationSuggestion {
+  pole: "maths" | "pc";
+  reason: AiEscalationReason;
+  professorName: string;
+  summary: string;
 }
 
 export interface AiHistoryMessage {
@@ -58,15 +67,38 @@ export interface AiChatStatusResponse {
   userRole?: "student" | "teacher" | "admin";
   quota: AiQuotaInfo;
   providers: AiProviderStatus;
+  whatsappRelay?: {
+    mathsConfigured: boolean;
+    pcConfigured: boolean;
+  };
 }
 
 export interface AiChatResponse {
   success: boolean;
   reply?: string;
   resources?: AiResourceRecommendation[];
+  escalation?: AiEscalationSuggestion;
   provider?: AiProviderName;
   model?: string;
   quota?: AiQuotaInfo;
   fallbackLocalOnly?: boolean;
+  error?: string;
+}
+
+export interface AiEscalateRequest {
+  pole: "maths" | "pc";
+  reason: AiEscalationReason;
+  studentMessage: string;
+  aiSummary?: string;
+  hadPhoto?: boolean;
+  currentPath?: string;
+}
+
+export interface AiEscalateResponse {
+  success: boolean;
+  deliveredVia?: "callmebot" | "whatsapp_cloud" | "webhook" | "queued";
+  professorName?: string;
+  message?: string;
+  needsProfessorSetup?: boolean;
   error?: string;
 }

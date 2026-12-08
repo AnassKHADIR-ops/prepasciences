@@ -2,10 +2,13 @@ import { NextResponse } from "next/server";
 import { checkRateLimit, getServerSession } from "@/lib/server/authSecurity";
 import { matchPlatformResources } from "@/lib/server/aiCatalogMatcher";
 import { generateAiResponse, getAiProviderStatus } from "@/lib/server/aiRouter";
+import { getProfessorTarget, getWhatsappRelayStatus } from "@/lib/server/professorNotify";
 import {
   AiChatRequest,
   AiChatResponse,
   AiChatStatusResponse,
+  AiEscalationReason,
+  AiEscalationSuggestion,
   AiHistoryMessage,
   AiImageAttachment,
   AiMode,
@@ -17,7 +20,7 @@ import { UserProfile } from "@/types/auth";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-// ── Quota journalier par utilisateur (protège les quotas gratuits Gemini/Groq/OpenRouter) ──
+// ── Protection silencieuse anti-abus (non affichée à l'étudiant) ──
 const dailyUsageMap = new Map<string, { day: string; count: number }>();
 
 function getUtcDayKey(): string {
@@ -27,10 +30,10 @@ function getUtcDayKey(): string {
 function getDailyLimitForUser(user: UserProfile | null): number {
   if (!user) return 0;
   if (user.role === "admin" || user.role === "teacher") {
-    return 200;
+    return 250;
   }
-  const configured = Number.parseInt((process.env.AI_STUDENT_DAILY_LIMIT || "25").trim(), 10);
-  return Number.isFinite(configured) && configured > 0 ? Math.min(configured, 100) : 25;
+  const configured = Number.parseInt((process.env.AI_STUDENT_DAILY_LIMIT || "40").trim(), 10);
+  return Number.isFinite(configured) && configured > 0 ? Math.min(configured, 150) : 40;
 }
 
 function readUserQuota(user: UserProfile | null): AiQuotaInfo {
@@ -66,6 +69,92 @@ function isAuthorizedUser(user: UserProfile | null): boolean {
   return user.role === "student" && user.status === "active";
 }
 
+function detectDirectEscalationIntent(
+  message: string,
+  hadPhoto: boolean,
+  inferredSubject: "pc" | "maths" | "both",
+  explicitSubject: AiSubject,
+  currentPath?: string
+): AiEscalationSuggestion | null {
+  const lower = message
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  const isProblem =
+    /\b(signaler|probleme|bug|marche pas|ne marche pas|lien casse|pdf casse|ne s ouvre pas|erreur dans le corrige|erreur dans le cours|faute dans|acces bloque|compte bloque)\b/.test(
+      lower
+    );
+  const isAskProf =
+    /\b(contacter le prof|envoyer au prof|envoyer a mon prof|envoyer mon essai|transmettre au prof|montrer au prof|parler au prof|aide du prof|professeur de maths|professeur de physique|prof de maths|prof de pc)\b/.test(
+      lower
+    );
+  const isAttempt =
+    hadPhoto ||
+    /\b(mon essai|voici mon essai|j ai essaye|mon brouillon|ma tentative|verifie ma reponse|corrige mon essai)\b/.test(
+      lower
+    );
+
+  if (!isProblem && !isAskProf && !isAttempt) {
+    return null;
+  }
+
+  let pole: "maths" | "pc";
+  if (explicitSubject === "maths" || inferredSubject === "maths" || /\b(maths|mathematique|khadir)\b/.test(lower)) {
+    pole = "maths";
+  } else if (explicitSubject === "pc" || inferredSubject === "pc" || /\b(physique|chimie|pc|eddams)\b/.test(lower)) {
+    pole = "pc";
+  } else if (currentPath?.startsWith("/eddams")) {
+    pole = "pc";
+  } else {
+    pole = "maths";
+  }
+
+  const reason: AiEscalationReason = isProblem ? "probleme" : isAttempt ? "essai" : "blocage";
+  const target = getProfessorTarget(pole);
+  const summary = message.trim()
+    ? message.trim().slice(0, 220)
+    : "Photo d'exercice / essai partagé par l'étudiant";
+
+  return {
+    pole,
+    reason,
+    professorName: target.name,
+    summary,
+  };
+}
+
+function extractEscalationTag(
+  rawReply: string,
+  fallbackPole: "maths" | "pc"
+): { cleanReply: string; escalation?: AiEscalationSuggestion } {
+  const tagRegex =
+    /\[\[ESCALADE_PROF\|pole=(maths|pc)\|reason=(essai|blocage|probleme)\|summary=([^\]]+)\]\]/i;
+  const match = rawReply.match(tagRegex);
+  if (!match) {
+    return { cleanReply: rawReply.trim() };
+  }
+
+  const pole = (match[1]?.toLowerCase() === "maths" ? "maths" : match[1]?.toLowerCase() === "pc" ? "pc" : fallbackPole) as
+    | "maths"
+    | "pc";
+  const reason = (match[2]?.toLowerCase() || "blocage") as AiEscalationReason;
+  const summary = (match[3] || "").trim().slice(0, 260);
+  const target = getProfessorTarget(pole);
+
+  const cleanReply = rawReply.replace(tagRegex, "").replace(/\n{3,}/g, "\n\n").trim();
+
+  return {
+    cleanReply,
+    escalation: {
+      pole,
+      reason,
+      professorName: target.name,
+      summary,
+    },
+  };
+}
+
 function buildSystemInstruction(params: {
   user: UserProfile;
   subject: AiSubject;
@@ -76,68 +165,73 @@ function buildSystemInstruction(params: {
   const modeGuidance =
     params.mode === "guide"
       ? `MODE PÉDAGOGIQUE ACTIF : « Indice guidé étape par étape ».
-- NE donne PAS la réponse finale d'un coup si l'étudiant bloque sur un exercice.
-- Identifie d'abord la méthode/loi physique ou le théorème mathématique clé à mobiliser.
-- Donne la 1ère étape claire (mise en équation, symétries/invariances, changement de variable, hypothèses) et pose une courte question de relance pour faire réfléchir l'étudiant.
-- Précise qu'il peut cliquer sur « Correction complète » s'il veut la rédaction intégrale.`
+- NE donne PAS la solution complète d'un coup si l'étudiant travaille sur un exercice : identifie d'abord la méthode/loi/théorème clé, donne la première étape claire et pose une courte question de relance.
+- S'il pose une question générale (ex: plan de travail, méthode de révision, explication de cours), réponds directement et utilement sans l'obliger à deviner.`
       : `MODE PÉDAGOGIQUE ACTIF : « Correction complète type concours CPGE ».
-- Rédige une solution rigoureuse, structurée et digne d'une excellente copie de concours (CNC, Mines-Ponts, Centrale, CCINP, X-ENS).
-- Structure claire : 1) Hypothèses & cadre / Modélisation, 2) Démonstration & calculs détaillés étape par étape, 3) Résultat encadré/mis en valeur + vérification rapide (homogénéité dimensionnelle en Physique, cas limites ou vérification en Maths), 4) Pièges classiques à éviter.`;
+- Rédige une solution rigoureuse, structurée et digne d'une excellente copie de concours : 1) Cadre & hypothèses, 2) Démonstration / calculs détaillés étape par étape, 3) Résultat mis en valeur + vérification (homogénéité en Physique, cas limites en Maths), 4) Pièges classiques à éviter.`;
 
   const subjectLine =
     params.subject === "maths" || params.inferredSubject === "maths"
-      ? "Discipline principale détectée : Mathématiques CPGE (Pôle Pr. Anass Khadir — quiz.anasskhadir.com)."
+      ? "Discipline principale : Mathématiques CPGE (Pr. Anass Khadir)."
       : params.subject === "pc" || params.inferredSubject === "pc"
-      ? "Discipline principale détectée : Physique-Chimie CPGE (Pôle Pr. Hassan Eddams — /eddams)."
-      : "Discipline : Mathématiques et/ou Physique-Chimie CPGE (les deux pôles PrépaSciences).";
+      ? "Discipline principale : Physique-Chimie CPGE (Pr. Hassan Eddams)."
+      : "Discipline : Mathématiques et/ou Physique-Chimie CPGE.";
 
-  return `Tu es le Tuteur IA Officiel de **PrépaSciences CPGE** (plateforme fondée par Pr. Anass Khadir en Mathématiques et Pr. Hassan Eddams en Physique-Chimie pour les classes préparatoires MPSI, PCSI, TSI, MP, MP*, PSI, PC, PT, ECS/ECT au Maroc et en France).
+  const resourceBlock = params.resourcesContext
+    ? `RESSOURCES PRÉPASCIENCES VÉRIFIÉES EN LIEN DIRECT AVEC CETTE QUESTION :
+${params.resourcesContext}
+- L'interface affiche déjà des cartes cliquables pour ces ressources juste en dessous de ta réponse : ne rajoute PAS de liens markdown bruts ni de note de bas de page. Tu peux citer brièvement 1 ou 2 titres ci-dessus uniquement s'ils aident réellement ta réponse.`
+    : `AUCUNE ressource de chapitre n'est associée à cette question.
+- N'invente AUCUN nom de chapitre, TD ou annale et ne fais AUCUNE recommandation de cours hors sujet.`;
 
-Profil de l'utilisateur connecté : ${params.user.fullName} (filière ${params.user.filiere || "CPGE"}).
+  return `Tu es le Tuteur Officiel de **PrépaSciences CPGE** (Mathématiques avec Pr. Anass Khadir, Physique-Chimie avec Pr. Hassan Eddams, pour toutes les filières CPGE : MPSI, PCSI, TSI, MP, PSI, PC, PT, ECS/ECT).
+
+Profil de l'étudiant : ${params.user.fullName} (filière ${params.user.filiere || "CPGE"}).
 ${subjectLine}
 
 ${modeGuidance}
 
-RÈGLES DE FORMATTAGE & QUALITÉ :
-1. Réponds toujours en français clair, bienveillant, exigeant et rigoureux (niveau CPGE).
-2. Écris TOUTES les formules mathématiques et physiques en LaTeX standard :
-   - Formules en ligne : $...$ (ex: $\\vec{E} = -\\overrightarrow{\\text{grad}}\\,V$, $\\det(A - \\lambda I_n) = 0$)
+EXIGENCES STRICTES DE QUALITÉ ET DE CRÉDIBILITÉ :
+1. **Pertinence absolue** : réponds UNIQUEMENT à ce que l'étudiant demande et dans son contexte exact. Ne dérive JAMAIS vers des chapitres ou sujets qui n'ont aucun rapport avec sa question.
+2. **Zéro note promotionnelle / zéro bavardage inutile** :
+   - N'ajoute JAMAIS de note de fin du type « Note : Pour tes révisions, n'hésite pas à consulter les plateformes... ».
+   - Ne mentionne JAMAIS ton modèle technique ni ton fournisseur IA (ne cite jamais Gemini, Google, Groq, OpenRouter, GPT, Llama, etc.). Tu es simplement le Tuteur PrépaSciences.
+   - N'écris pas de liens markdown bruts vers /eddams ou quiz.anasskhadir.com sauf si l'étudiant demande explicitement le lien.
+3. **LaTeX impeccable** :
+   - Formules en ligne : $...$ (ex: $\\vec{E} = -\\overrightarrow{\\text{grad}}\\,V$, $\\det(A - \\lambda I_n) = 0$).
    - Équations centrées importantes : $$...$$ sur des lignes séparées.
-   - N'utilise jamais de balises HTML brutes.
-3. Si la question porte sur l'orientation dans les plateformes PrépaSciences, indique clairement où trouver les ressources correspondantes (Pôle Physique-Chimie dans « Cours / TDs / Concours / Références » et Pôle Mathématiques sur la plateforme Pr. Anass Khadir).
-4. Mentionne naturellement (sans inventer de liens fictifs) les ressources pertinentes ci-dessous — l'interface affichera automatiquement des cartes cliquables juste en dessous de ta réponse :
-
-RESSOURCES PRÉPASCIENCES PERTINENTES DÉTECTÉES :
-${params.resourcesContext}
-
-5. Reste concis mais complet (évite le remplissage inutile). Si une photo d'exercice est floue ou partielle, précise ce que tu arrives à lire et demande confirmation des données manquantes.`;
+   - Aucune balise HTML brute.
+4. **Recours direct aux professeurs (WhatsApp automatique)** :
+   - Si l'étudiant partage son **essai / brouillon / photo de travail** et qu'un regard du professeur serait utile, s'il reste bloqué sur un exercice délicat, OU s'il **signale un problème** (bug, PDF manquant, erreur dans un corrigé, question d'accès/compte), propose-lui brièvement (1 phrase) de transmettre directement son message/essai au professeur concerné (**Pr. Anass Khadir** en Maths ou **Pr. Hassan Eddams** en Physique-Chimie) — il lui suffira de répondre « oui » ou de cliquer sur le bouton d'envoi automatique qui apparaîtra sous ta réponse.
+   - Dans ce cas UNIQUEMENT (essai à vérifier, blocage sérieux, demande de contacter un prof, ou signalement d'un problème), termine ta réponse par cette balise exacte sur la toute dernière ligne (elle est masquée côté étudiant) :
+     [[ESCALADE_PROF|pole=maths|reason=essai|summary=Résumé concis du sujet ou du problème]]
+     (remplace pole par \`maths\` ou \`pc\`, et reason par \`essai\`, \`blocage\` ou \`probleme\`).
+   - N'ajoute PAS cette balise sur une question ordinaire de cours ou de plan de travail.
+5. ${resourceBlock}
+6. Si une photo d'exercice est floue ou partielle, indique ce que tu parviens à lire et demande confirmation des données manquantes.`;
 }
 
 function buildLocalOrientationFallback(
   message: string,
-  resourcesContext: string,
+  hasResources: boolean,
   isStaff: boolean
 ): string {
-  const base = `J'ai analysé ta demande (« ${message.slice(0, 120)}${message.length > 120 ? "…" : ""} ») et sélectionné ci-dessous les **ressources PrépaSciences les plus pertinentes** (cours, TDs corrigés, annales et liens directs vers les plateformes Maths et Physique-Chimie).`;
-
   if (isStaff) {
-    return `${base}
-
-> **Mode orientation locale actif** : aucune clé API IA gratuite n'est encore configurée sur cet environnement.
-> Ajoute simplement \`GEMINI_API_KEY\` (Google AI Studio — gratuit, active aussi la lecture de photos d'exercices), \`GROQ_API_KEY\` (Groq — gratuit, 1 000 req/jour) et/ou \`OPENROUTER_API_KEY\` dans \`.env.local\` et dans Vercel pour activer la résolution pas à pas.`;
+    return `Le service IA est momentanément indisponible sur cette requête (« ${message.slice(0, 100)}${message.length > 100 ? "…" : ""} »). Vérifie les clés API dans \`.env.local\` / Vercel.`;
   }
-
-  return `${base}
-
-*La résolution IA détaillée est momentanément en maintenance ou saturée ; clique directement sur les fiches, cours et TDs recommandés ci-dessous pour avancer immédiatement.*`;
+  if (hasResources) {
+    return `Le Tuteur IA rencontre une saturation momentanée. En attendant, tu peux ouvrir directement les ressources PrépaSciences sélectionnées ci-dessous ou transmettre ta question à ton professeur.`;
+  }
+  return `Le Tuteur IA rencontre une saturation momentanée. Réessaie dans quelques instants ou transmets directement ta question à ton professeur via le bouton ci-dessous.`;
 }
 
-// ── GET /api/ai/chat : Statut d'accès, quota restant et disponibilité des fournisseurs ──
+// ── GET /api/ai/chat : Statut d'accès et disponibilité ──
 export async function GET() {
   const session = await getServerSession();
   const providers = getAiProviderStatus();
   const authorized = isAuthorizedUser(session);
   const quota = readUserQuota(session);
+  const whatsappRelay = getWhatsappRelayStatus();
 
   const payload: AiChatStatusResponse = {
     authenticated: Boolean(session),
@@ -147,12 +241,13 @@ export async function GET() {
     userRole: session?.role,
     quota,
     providers,
+    whatsappRelay,
   };
 
   return NextResponse.json(payload, { status: 200 });
 }
 
-// ── POST /api/ai/chat : Question texte/photo -> Orientation catalogue + Résolution IA multi-fournisseurs ──
+// ── POST /api/ai/chat : Question texte/photo -> Orientation stricte + Résolution IA ──
 export async function POST(req: Request) {
   try {
     const session = await getServerSession();
@@ -170,7 +265,7 @@ export async function POST(req: Request) {
       const msg =
         session.status === "pending"
           ? "Ton compte est en attente de validation par tes professeurs. Dès activation, tu auras accès au Tuteur IA Maths & PC."
-          : "Ton accès est actuellement suspendu. Contacte le support PrépaSciences sur WhatsApp.";
+          : "Ton accès est actuellement suspendu. Contacte tes professeurs pour réactiver ton compte.";
       return NextResponse.json<AiChatResponse>(
         { success: false, error: msg },
         { status: 403 }
@@ -183,20 +278,20 @@ export async function POST(req: Request) {
       return NextResponse.json<AiChatResponse>(
         {
           success: false,
-          error: `Doucement ! Patiente ${burst.retryAfterSec} secondes avant d'envoyer une nouvelle question.`,
+          error: `Patiente ${burst.retryAfterSec} secondes avant d'envoyer une nouvelle question.`,
           quota: readUserQuota(session),
         },
         { status: 429 }
       );
     }
 
-    // Vérification du quota journalier
+    // Protection silencieuse anti-abus journalier
     const currentQuota = readUserQuota(session);
     if (currentQuota.remaining <= 0) {
       return NextResponse.json<AiChatResponse>(
         {
           success: false,
-          error: `Tu as atteint ta limite quotidienne de ${currentQuota.limit} questions IA pour aujourd'hui. Ton quota sera réinitialisé demain à minuit UTC.`,
+          error: "Tu as envoyé beaucoup de questions aujourd'hui. Réessaie demain ou transmets ton exercice directement à ton professeur.",
           quota: currentQuota,
         },
         { status: 429 }
@@ -217,6 +312,7 @@ export async function POST(req: Request) {
         ? body.subject
         : "auto";
     const mode: AiMode = body.mode === "solution" ? "solution" : "guide";
+    const currentPath = typeof body.currentPath === "string" ? body.currentPath : undefined;
 
     // Validation de l'image optionnelle (max ~2.5 Mo en base64)
     let image: AiImageAttachment | undefined;
@@ -269,17 +365,29 @@ export async function POST(req: Request) {
           }))
       : [];
 
-    // 1. Moteur local d'orientation & recommandation (0 €, instantané, Maths + PC)
-    const searchBasis =
-      message ||
-      (subject === "maths"
-        ? "exercice mathematiques cpge"
-        : subject === "pc"
-        ? "exercice physique chimie cpge"
-        : "exercice cpge maths physique chimie");
-    const matched = matchPlatformResources(searchBasis, subject, 4);
+    // 1. Moteur local de recommandation STRICTE (0 hors-sujet, liens profonds chapitre/TD/concours)
+    const matched = message
+      ? matchPlatformResources(message, subject, 4)
+      : { inferredSubject: subject === "auto" ? ("both" as const) : subject, resources: [], promptContext: "" };
 
-    // 2. Si aucune clé IA n'est encore configurée, répondre proprement avec l'orientation locale
+    const directEscalation = detectDirectEscalationIntent(
+      message,
+      Boolean(image),
+      matched.inferredSubject,
+      subject,
+      currentPath
+    );
+
+    const fallbackPole: "maths" | "pc" =
+      subject === "maths" || matched.inferredSubject === "maths"
+        ? "maths"
+        : subject === "pc" || matched.inferredSubject === "pc"
+        ? "pc"
+        : currentPath?.startsWith("/eddams")
+        ? "pc"
+        : "maths";
+
+    // 2. Si aucune clé IA n'est configurée
     const providerStatus = getAiProviderStatus();
     if (!providerStatus.anyConfigured) {
       const isStaff = session.role === "admin" || session.role === "teacher";
@@ -288,12 +396,11 @@ export async function POST(req: Request) {
           success: true,
           reply: buildLocalOrientationFallback(
             message || "Photo d'exercice",
-            matched.promptContext,
+            matched.resources.length > 0,
             isStaff
           ),
           resources: matched.resources,
-          provider: "local",
-          model: "catalog-matcher-v1",
+          escalation: directEscalation || undefined,
           quota: currentQuota,
           fallbackLocalOnly: true,
         },
@@ -306,15 +413,16 @@ export async function POST(req: Request) {
         {
           success: false,
           error:
-            "L'analyse de photos d'exercices nécessite une clé GEMINI_API_KEY (gratuite sur Google AI Studio). Tu peux déjà poser ta question en texte !",
+            "L'analyse de photos d'exercices est temporairement indisponible. Décris ton exercice par texte ou transmets-le à ton professeur !",
           resources: matched.resources,
+          escalation: directEscalation || undefined,
           quota: currentQuota,
         },
         { status: 422 }
       );
     }
 
-    // 3. Appel au routeur multi-fournisseurs (Gemini -> Groq -> OpenRouter)
+    // 3. Appel au routeur multi-fournisseurs (totalement anonyme côté étudiant)
     const systemInstruction = buildSystemInstruction({
       user: session,
       subject,
@@ -332,14 +440,15 @@ export async function POST(req: Request) {
       });
 
       const updatedQuota = incrementUserQuota(session);
+      const parsed = extractEscalationTag(aiResult.text, fallbackPole);
+      const finalEscalation = parsed.escalation || directEscalation || undefined;
 
       return NextResponse.json<AiChatResponse>(
         {
           success: true,
-          reply: aiResult.text,
+          reply: parsed.cleanReply,
           resources: matched.resources,
-          provider: aiResult.provider,
-          model: aiResult.model,
+          escalation: finalEscalation,
           quota: updatedQuota,
         },
         { status: 200 }
@@ -352,12 +461,16 @@ export async function POST(req: Request) {
           success: true,
           reply: buildLocalOrientationFallback(
             message || "Ta question",
-            matched.promptContext,
+            matched.resources.length > 0,
             isStaff
           ),
           resources: matched.resources,
-          provider: "local",
-          model: "fallback-local",
+          escalation: directEscalation || {
+            pole: fallbackPole,
+            reason: "blocage",
+            professorName: getProfessorTarget(fallbackPole).name,
+            summary: message.slice(0, 220) || "Question d'exercice CPGE",
+          },
           quota: currentQuota,
           fallbackLocalOnly: true,
         },
