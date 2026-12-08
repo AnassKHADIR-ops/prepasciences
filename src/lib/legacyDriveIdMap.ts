@@ -8,13 +8,13 @@ import { ModuleCoursBlock } from "@/types/courses";
 import { getDriveImageUrls } from "./driveUtils";
 
 export const LEGACY_DRIVE_ID_MAP: Record<string, string> = {
-  // ── Migrations v1 -> v4 (Ressources update Déc 2026 / PrepaSciences_Organise) ──
-  "13E4XVUfG_9qhKkPUHj22U0SZXcs-YkV6": "10iNGv8QvvP-ZxQVKm9DAOyjnry88z-VP", // Site/sup/Cours/Cours complet/électronique/electr.pdf (v4 Déc 2026)
+  // ── Migrations v1 -> v3 (PrepaSciences_Organise) ──
+  "13E4XVUfG_9qhKkPUHj22U0SZXcs-YkV6": "16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK", // Site/sup/Cours/Cours complet/électronique/electr.pdf
   "1iM7YxwyBKkIDLv1SBYmfJHc7QgSNHxjf": "1SSGNCrI8dKFy0Pfk6FY3bEgfqtW_1sv_", // Site/sup/Cours/Cours résumé/cours_résumé.pdf
-  "1bua37-sdAoCzxTZlZeDTrIdZ9NMyc-c-": "1fqVTDI-RjbnvFZH2JmmZAwZToDLcNKLb", // Site/sup/Cours/Cours complet/Thermodynamique/thermodynamique.pdf (v4 Déc 2026)
-  "1zYe4Rhy3vnx8af57zkroLgGflWFCn0L4": "1V8EPRce19pH9FORXNJ0El8a6cd7_Hyle", // Site/sup/Cours/Cours complet/Mécanique/mecanique_complet.pdf (v4 Déc 2026)
-  "1osVzESQuM2FeoF-gDTZova3nPuBdF0u3": "1qY95uFP11qjAtAhk_RIYLhmEhm66nikZ", // Site/sup/Cours/Cours complet/Optique géomètrique/OptiqueGeoem.pdf (v4 Déc 2026)
-  "1cCXZC130ZRRkysF5U0bLjBEcwHImVRRp": "1rwDSWJzoIHpEjj5x2eiUzn_TlF7JbP1a", // Site/sup/Cours/Cours complet/Électromagnétisme/electromagnetisme.pdf (v4 Déc 2026)
+  "1bua37-sdAoCzxTZlZeDTrIdZ9NMyc-c-": "1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt", // Site/sup/Cours/Cours complet/Thermodynamique/thermodynamique.pdf
+  "1zYe4Rhy3vnx8af57zkroLgGflWFCn0L4": "1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL", // Site/sup/Cours/Cours complet/Mécanique/mecanique_complet.pdf
+  "1osVzESQuM2FeoF-gDTZova3nPuBdF0u3": "1yq-mfP2tWqRHvk4TG7iAYu90kVuQyNXO", // Site/sup/Cours/Cours complet/Optique géomètrique/OptiqueGeoem.pdf
+  "1cCXZC130ZRRkysF5U0bLjBEcwHImVRRp": "1IXFL4x4WRXmseqj3QpjGGyigOEgUetfE", // Site/sup/Cours/Cours complet/Électromagnétisme/electromagnetisme.pdf
   "1D2ZHT8AA9MuKc3C7w_W45dSDa9yuZogb": "1YgEMY3tNsiAYBgbM2lJPeNQly4o6x9HQ", // Site/sup/Tds/électronique/Circuits électrique dans l'ARQS/elect1.pdf
   "1Cxm5r_BtXbB3WzDmFhSMk6oz-qsGH0ck": "1vGrKZbQlsuKEhQtInHAr3IGFlwmKVzxo", // Site/sup/Tds/électronique/Circuits électrique dans l'ARQS/corr_elec1.pdf
   "1btgmDBTLrQeZzrt2UVDzQQMUQ2WEqGj0": "1kT1VzsQLUjxQg3U7g-6QcaI6irVQV3yF", // Site/sup/Tds/électronique/Ponts diviseurs et théorèmes généraux en électrocinétique/elect2.pdf
@@ -46,8 +46,8 @@ export const LEGACY_DRIVE_ID_MAP: Record<string, string> = {
   "1yOL0NVR3J_317ROACaQlqK3YR3ZY3PWj": "1GHeEEAhtnciJ_i3yAg3_npTJntXCJz6n", // Site/sup/Tds/Mécanique/Forces centrales/mec5.pdf
   "1c7q1bi5OMAIay-f1_c_xqg4JCFNUw-mH": "1TzDfO9vchPimQJ6HdCWA3083ZtexlEDK", // Site/sup/Tds/Mécanique/Changement de référentiel/TDRefNonGal.pdf
   "1iAGffnI1qbdxwGyTAi1JYuGFaKDLBsH4": "1AbTyHyVyCeqYSyTSTqioKPpMjl6v2qPN", // Site/sup/Tds/Mécanique/Changement de référentiel/correctionTD.pdf
-  "11Ax0w7Eh5ZtHNl2DCKJEqnZUXve4qR9g": "1m4obkqGXGAcm8ohzhfXw4rF5_8fg93De", // Site/sup/Tds/Optique géomètrique/Les lois de l'optique géométrique/optG.pdf (v4 Déc 2026)
-  "1XNI_L3JI3GIAXbG82uFpfmM86LIoJS-c": "1wzD05KNnPTgMs1fJsd34G-rcrpMBPtlG", // Site/sup/Tds/Optique géomètrique/Formation des images et instruments d'optique/optG.pdf (v4 Déc 2026)
+  "11Ax0w7Eh5ZtHNl2DCKJEqnZUXve4qR9g": "1l5ch_Mcg7VD8Ns_SSnyLwWj6Rz4ym9J_", // Site/sup/Tds/Optique géomètrique/Les lois de l'optique géométrique/optG.pdf
+  "1XNI_L3JI3GIAXbG82uFpfmM86LIoJS-c": "1b55wsdFEeaBx_YbBJHZDIo9dmUQqv1m0", // Site/sup/Tds/Optique géomètrique/Formation des images et instruments d'optique/optG.pdf
   "1TyN8Nyfi_5V3haPG95gIJ39TGKO4AqsV": "1TG3Cs2c0D7E28NJVGPYudfyj-kb_Ca3u", // Site/sup/Tds/Électromagnétisme/Électrostatique/Electrostatique.pdf
   "1Sf0OyjR2yPrn6MVmEOEJnR23tsT3u66c": "1pz0QNJhshzgEu-bmYkOb8e4867VLAPeb", // Site/sup/Tds/Électromagnétisme/Électrostatique/correc_Electrostatique.pdf
   "1MPhYLRuchVRW7DpdK6RR9NoPAZvrm4gi": "11cfGWWTqmFLd5yoOPvsuD5RA-9kofOY9", // Site/sup/Tds/Électromagnétisme/Magnétostatique/magnétostatique_Td.pdf
@@ -59,13 +59,13 @@ export const LEGACY_DRIVE_ID_MAP: Record<string, string> = {
   "1R5MSxKUKLu7DihUyi85FbYeOUjgAsOmY": "1YPJGKYVI6Np_lWabFGxQkLLkVtBzJX0F", // Site/spé/Physique des ondes/Physique des ondes.pdf
   "16vt_GRsFEgrQzpRnOZIeyuD5uBdHuU2G": "1Nxj6Huyzj6XSuSfxgwIybwXpyEQEIzfp", // Site/spé/Physique quantique/Physique quantique.pdf
   "1NPZxjL3QCNWkQtUfyeoOVhfB7nXqk4Sx": "1j2U0ey-yZjOWKXkqT2e0JdqRZQEOZ5sk", // Site/Livres/Tout en un/Physique - PSI - Tout en un - J'int_gre (Proetudes.blogspot.com).pdf
-  // ── Migrations v2 -> v4 (Ressources update Déc 2026 / PrepaSciences_Organise) ──
-  "1skMdQrO91YjipjWSZrxlMvIHE3iCEzAc": "10iNGv8QvvP-ZxQVKm9DAOyjnry88z-VP", // Site/sup/Cours/Cours complet/électronique/electr.pdf (v4 Déc 2026)
+  // ── Migrations v2 -> v3 (PrepaSciences_Organise) ──
+  "1skMdQrO91YjipjWSZrxlMvIHE3iCEzAc": "16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK", // Site/sup/Cours/Cours complet/électronique/electr.pdf
   "1gTE1aj2ffdwHrro3-QIGcYLLnpmMlfUj": "1SSGNCrI8dKFy0Pfk6FY3bEgfqtW_1sv_", // Site/sup/Cours/Cours résumé/cours_résumé.pdf
-  "1F5L27IFx8XZQENpMTLucRi8I_1d6JIwa": "1fqVTDI-RjbnvFZH2JmmZAwZToDLcNKLb", // Site/sup/Cours/Cours complet/Thermodynamique/thermodynamique.pdf (v4 Déc 2026)
-  "1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR": "1V8EPRce19pH9FORXNJ0El8a6cd7_Hyle", // Site/sup/Cours/Cours complet/Mécanique/mecanique_complet.pdf (v4 Déc 2026)
-  "1UD0yH9UgARDl6kzplGdVwyUsD6vp5BRH": "1qY95uFP11qjAtAhk_RIYLhmEhm66nikZ", // Site/sup/Cours/Cours complet/Optique géomètrique/OptiqueGeoem.pdf (v4 Déc 2026)
-  "1TyWHCN095dR6VKonMrGh3UFsE6smHpeG": "1rwDSWJzoIHpEjj5x2eiUzn_TlF7JbP1a", // Site/sup/Cours/Cours complet/Électromagnétisme/electromagnetisme.pdf (v4 Déc 2026)
+  "1F5L27IFx8XZQENpMTLucRi8I_1d6JIwa": "1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt", // Site/sup/Cours/Cours complet/Thermodynamique/thermodynamique.pdf
+  "1qzQxaSV8mz9YWWeyopDV1mxhx2cRZNKR": "1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL", // Site/sup/Cours/Cours complet/Mécanique/mecanique_complet.pdf
+  "1UD0yH9UgARDl6kzplGdVwyUsD6vp5BRH": "1yq-mfP2tWqRHvk4TG7iAYu90kVuQyNXO", // Site/sup/Cours/Cours complet/Optique géomètrique/OptiqueGeoem.pdf
+  "1TyWHCN095dR6VKonMrGh3UFsE6smHpeG": "1IXFL4x4WRXmseqj3QpjGGyigOEgUetfE", // Site/sup/Cours/Cours complet/Électromagnétisme/electromagnetisme.pdf
   "1APic59fSLXzCECOcl1_78UcgLckttq_a": "1YgEMY3tNsiAYBgbM2lJPeNQly4o6x9HQ", // Site/sup/Tds/électronique/Circuits électrique dans l'ARQS/elect1.pdf
   "1bZ3lIJ5adOs27wXseV4dhLgRxXiRewSF": "1vGrKZbQlsuKEhQtInHAr3IGFlwmKVzxo", // Site/sup/Tds/électronique/Circuits électrique dans l'ARQS/corr_elec1.pdf
   "1L60xbS9IHvGM3xaTLAfRKLX5hgDoumnT": "1kT1VzsQLUjxQg3U7g-6QcaI6irVQV3yF", // Site/sup/Tds/électronique/Ponts diviseurs et théorèmes généraux en électrocinétique/elect2.pdf
@@ -97,8 +97,8 @@ export const LEGACY_DRIVE_ID_MAP: Record<string, string> = {
   "1R_54UdKy6-VQsPwABRIhaq5o31AsYdEk": "1GHeEEAhtnciJ_i3yAg3_npTJntXCJz6n", // Site/sup/Tds/Mécanique/Forces centrales/mec5.pdf
   "1dNjO6BN6iedHWltyPp4xckyJel9E8Cg2": "1TzDfO9vchPimQJ6HdCWA3083ZtexlEDK", // Site/sup/Tds/Mécanique/Changement de référentiel/TDRefNonGal.pdf
   "1HP52B_t4tgRQV9kNdZMm4vI28FshYuNx": "1AbTyHyVyCeqYSyTSTqioKPpMjl6v2qPN", // Site/sup/Tds/Mécanique/Changement de référentiel/correctionTD.pdf
-  "1cdNuKT21Jj1m5Fm_IRiESGWOQ73Ql__J": "1m4obkqGXGAcm8ohzhfXw4rF5_8fg93De", // Site/sup/Tds/Optique géomètrique/Les lois de l'optique géométrique/optG.pdf (v4 Déc 2026)
-  "19LG39GKxfvYNhTEAKnGjMO2KvrxHMWXo": "1wzD05KNnPTgMs1fJsd34G-rcrpMBPtlG", // Site/sup/Tds/Optique géomètrique/Formation des images et instruments d'optique/optG.pdf (v4 Déc 2026)
+  "1cdNuKT21Jj1m5Fm_IRiESGWOQ73Ql__J": "1l5ch_Mcg7VD8Ns_SSnyLwWj6Rz4ym9J_", // Site/sup/Tds/Optique géomètrique/Les lois de l'optique géométrique/optG.pdf
+  "19LG39GKxfvYNhTEAKnGjMO2KvrxHMWXo": "1b55wsdFEeaBx_YbBJHZDIo9dmUQqv1m0", // Site/sup/Tds/Optique géomètrique/Formation des images et instruments d'optique/optG.pdf
   "1ou2dKv8FhSMulgkBk7tV9ddv4U_eUb8i": "1TG3Cs2c0D7E28NJVGPYudfyj-kb_Ca3u", // Site/sup/Tds/Électromagnétisme/Électrostatique/Electrostatique.pdf
   "19gtiBjCkT3tHHl8-ZAiccYcY5jubrder": "1pz0QNJhshzgEu-bmYkOb8e4867VLAPeb", // Site/sup/Tds/Électromagnétisme/Électrostatique/correc_Electrostatique.pdf
   "1XXVKUNVStEg7rn3_pBQ4SV46j3KVBYKA": "11cfGWWTqmFLd5yoOPvsuD5RA-9kofOY9", // Site/sup/Tds/Électromagnétisme/Magnétostatique/magnétostatique_Td.pdf
@@ -110,14 +110,62 @@ export const LEGACY_DRIVE_ID_MAP: Record<string, string> = {
   "1mb_34Nf__tMzYDX7JGuwluSA1RuhV5zS": "1YPJGKYVI6Np_lWabFGxQkLLkVtBzJX0F", // Site/spé/Physique des ondes/Physique des ondes.pdf
   "1j4vcSVhiScS9Y9vqP99Rydmf4y94Ager": "1Nxj6Huyzj6XSuSfxgwIybwXpyEQEIzfp", // Site/spé/Physique quantique/Physique quantique.pdf
   "1lSHvIGbh-hmoWddMAlCrfM0di_4pVKRp": "1j2U0ey-yZjOWKXkqT2e0JdqRZQEOZ5sk", // Site/Livres/Tout en un/Physique - PSI - Tout en un - J'int_gre (Proetudes.blogspot.com).pdf
-  // ── Migrations v3 -> v4 (Ressources update Déc 2026 — Pr. Hassan Eddams) ──
-  "16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK": "10iNGv8QvvP-ZxQVKm9DAOyjnry88z-VP", // Sup Cours Complet : Électronique (v4 Déc 2026)
-  "1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt": "1fqVTDI-RjbnvFZH2JmmZAwZToDLcNKLb", // Sup Cours Complet : Thermodynamique (v4 Déc 2026)
-  "1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL": "1V8EPRce19pH9FORXNJ0El8a6cd7_Hyle", // Sup Cours Complet : Mécanique (mecanique_complet.pdf v4 Déc 2026)
-  "1yq-mfP2tWqRHvk4TG7iAYu90kVuQyNXO": "1qY95uFP11qjAtAhk_RIYLhmEhm66nikZ", // Sup Cours Complet : Optique Géométrique (v4 Déc 2026)
-  "1IXFL4x4WRXmseqj3QpjGGyigOEgUetfE": "1rwDSWJzoIHpEjj5x2eiUzn_TlF7JbP1a", // Sup Cours Complet : Électromagnétisme (v4 Déc 2026)
-  "1l5ch_Mcg7VD8Ns_SSnyLwWj6Rz4ym9J_": "1m4obkqGXGAcm8ohzhfXw4rF5_8fg93De", // Sup TD 1 : Les lois de l'optique géométrique (v4 Déc 2026)
-  "1b55wsdFEeaBx_YbBJHZDIo9dmUQqv1m0": "1wzD05KNnPTgMs1fJsd34G-rcrpMBPtlG", // Sup TD 2 : Formation des images et instruments d'optique (v4 Déc 2026)
+  // ── Migrations Ressources update (temp Déc 2026) -> PrepaSciences_Organise (permanent) ──
+  "10iNGv8QvvP-ZxQVKm9DAOyjnry88z-VP": "16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK",
+  "1fqVTDI-RjbnvFZH2JmmZAwZToDLcNKLb": "1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt",
+  "1V8EPRce19pH9FORXNJ0El8a6cd7_Hyle": "1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL",
+  "1qY95uFP11qjAtAhk_RIYLhmEhm66nikZ": "1yq-mfP2tWqRHvk4TG7iAYu90kVuQyNXO",
+  "1rwDSWJzoIHpEjj5x2eiUzn_TlF7JbP1a": "1IXFL4x4WRXmseqj3QpjGGyigOEgUetfE",
+  "1m4obkqGXGAcm8ohzhfXw4rF5_8fg93De": "1l5ch_Mcg7VD8Ns_SSnyLwWj6Rz4ym9J_",
+  "1wzD05KNnPTgMs1fJsd34G-rcrpMBPtlG": "1b55wsdFEeaBx_YbBJHZDIo9dmUQqv1m0",
+  "1502xyPdY98HspmLsUKodGNNof-OPi2CM": "1VcNEfQZNDb5jrV2Q_K6fXkEBK9Uo8uNO",
+  "1lPHDmSg7tTzQfxsUc8q1UDCovhmgooGY": "1aoiyPkvZyCnv5543yKKJ_EDNAob9apvo",
+  "1IYUwtk93ZdHNA88X1PyRk4x6fW-RFoQ7": "1wvDJSD6tYuBbWBNwlr8VCXdjESQqV7Ki",
+  "1r-tAlo2XAvWLEvHFso26JdE8uc8YXgoq": "1n0TOYoEPGAt7ZKkTDKpwOqLCFPqKfSNl",
+  "16eCvnJuoNxOpnmlqRAOLvYawhr8Wsczh": "1AioTufxcRLmW_S0KXnXmgAiVrxHBPaoG",
+  "1r3YR0USLjZnZ8VbJNlhUja-qLDzczm8P": "1RhLpGKLS5Wjt3oY4owmvKhZ_fHb3g4sD",
+  "1kMw95V04jofovj8ahQhQrOO90YEge8jo": "1T3m4mojqPN5z0Af3yMAZXoiuZ6SjtCDP",
+  "17tDjNRfpPoZ_e3TBFA4je33dW30oQ1Ou": "1Bnwt0PmdbjagxB6exVKCTJQeGnJ2_R88",
+  "1SX3qACzjBwo3Mn51DW4AKnOvtIc7gYCX": "1KbCHBTpobGqhWw2yeQ5e9h7PePbNR0q2",
+  "1oIFIZUcJ4rzDK6c7tTvBgsXZzhGR3Eh-": "10gkllOXDtV2m6U0o37LbpNhAhQgEuu1f",
+  "1x1Q3i0fFgWiZl1sJ9uW0ShUFUC4epV9Z": "1trASlbyq8yI8Ak5Vnt_EGfWZpwOc3lW0",
+  "1aYoqbd7Av0eL3L9jtZ50vKLF_k3Jpzle": "13KqBNBunrZ_e8VB6pxFHtNbkWiKAqqtR",
+  "13HLEXgssipyPxNEBc0dhjDlY_oM3dFRB": "13R_OJc3uhfuXUXpoz8hLNRySSOFlo8qm",
+  "1LU4rOulL19x-FZ3ENB5PcWrMGY_TEoNP": "1YzMcvU_UVPocGDd9O6qnbkfJio5EjmQD",
+  "1cPnuKIA050pInbUEGhKOLW0tkzNKEjHI": "1PI08PpRtHxGFI4ygmeRbhybegaOyrZfQ",
+  "1czNWs2-HbLZ3x7e-kLm_sxf0g9ghbYEq": "1Y96OT6sjGSe1a0m7rqQsESjPuaYWyncB",
+  "1IV-vC6yf_qexIS-nJtDqmyGEWRKBHJ0i": "1423H5DZPYjlHfimdEE2VAepdqRLCh9gk",
+  "1__Z8eB8Qqat8zfgJbr38PzO7OK88S2Uq": "14fxOFgqXDEBVJtF2VsKDgGbrEjZJBn1s",
+  "1rVmIiVgF5vP3ScKGglmW_C6TauGRh_iX": "13G7inu-uDZwwBTvYrkpzLrqnVU173UCR",
+  "1D5eHisQbll6bcJHYnHfz0YTefEfFUcxL": "1t3qq8plWVLOixuUzJw9Sxo8k7H4otni1",
+  "1g6ygzGwJdgJDMgJSRyHecn4hLy2fXrK_": "18GXKQ8PPD-85wbn5-ERqQ3Y8L3JznJso",
+  "1t-NV2SxrdJy48kRUFWte-RD4DL1nQlwO": "1nFKl3paaPfa0QzIaXqz1iaaGCTkhbYHK",
+  "1RVAH1mLWOhBjDD_GJn8qaMdVyBxjGJ1U": "18nLKd7IepU7HsOp3pakBLT4DvOgEPDgx",
+  "1l4jjkKkBtJfvrNGyISvvPcwCfzjs9Skt": "1AEVTQP_Y8roElKZixBgXxAyARx0HSi8x",
+  "10yrG4wFuX4Vb3KSKS_XIAryf_bommFro": "1iiUgYOpI4JXj0E1UoGcUczUAW9dYNmt_",
+  "1GM2prKTbC1alVfbF1-m317DruX6htUhM": "1tRuTlH-4ysHEX3fOelj5oqtgV4tOD7W8",
+  "1TaIwogavtZUzAJs6MfNTUBDXnbdEKhid": "1g1du9wUwpXjAJ1P4t10abry4E0uyFTjg",
+  "1CFcumZONASOyfCtHICkkqOPdJU3ome2n": "16LSx940KVGLnkm4-FRbxggTnX6v_vcwb",
+  "1PBDzMofxIg5cKe3iBHvpalOn_1pCFIXR": "1435rnvqcA12nfX99U_mvke-uh8_1VGL2",
+  "1WmtT0rKDh1l5CsYhVHBkqEumMr-egxyF": "12VDyYo_QtTnayzppbemS9H6mfdkj0dfp",
+  "1ZEE2HMtqxAw8KUXlh21zVU7tDwF3zGk7": "1E8iwLxpFjSRat-pGvjAncr79qiiLQPUH",
+  "1AZitRrI5IqZw2Yz9ueYcX9wNyfFL6Eyg": "1_gjlOxmb6an7ubfbYMSzd3J7xCpikP2n",
+  "1IkKHQf7WMT_w-M4P1rSJjohfSjGa9zjD": "16Tmmm2jU6G66mz20-X_SRsQYM-A1Jeia",
+  "19CJQiiGLqWdBN6xgQFWrc8vwR8GWkj5Y": "1tK_JdoFOF-UiKhC0MbYzLpFoTva39MLD",
+  "1HhgImRFS6ymBscNMdPXy9pj-4PzyY7ZA": "1Opr3J_yOjhByJt06QnOPG2dz6UC6esnf",
+  "1js0bhduWC3LUDVe_AM8a9B7GZceo3yP6": "1tQbWD-gD0EymDX_iLkFiaBMegiwzgzw9",
+  "1pG8QfI8IojJx8dINk5PPGeWayYtn1XZk": "1XYXK_CzVOL0puBO8UKSInLyRcAFOswTd",
+  "1cxD0v3zJeMbiy40WRLAhfIitiMXsJa5x": "1lnoubPIpngwoz28E4gzTn42omOAhMqRh",
+  "193SNK8ctDsAnlsEtGupNg0TxSwlQuU9V": "1X3fbP3JDxbrGqC6H3nXW2kzCf7afSOWE",
+  "1rBGxvZuy8vQFmoJAPjycxP5ulM2pD8Ak": "12DbYXLfRjDkd2716lPTgrjWx7RQmPEUn",
+  "1AC396MEqdIXDYIlATol9A-om5EhgvwI-": "1RxE1Mdrl-N7-RwwlJoUzW6YyrTX-n6KO",
+  "1dwfBYaCSuXnjE2c2SVB4-yGxoI6UySpL": "1gmTIVX6zdAUJ-Qf10kz6TrOJqJ1uYBQo",
+  "1OJWsFgCSfMriUUSx9HfP8qT5jMblsfBF": "1xlJkHnNYa6O60-TcUqbuwrtaJDDcqO3J",
+  "1yk1Zn6WgXBMxCg-d_gnGYTQdgTv22JEM": "1FPpgUDtZhDzk0mue4BCgOOMBjUFM_niU",
+  "1GM9P-CB25kZ1-V-gepbsOe4pugKV-IcH": "1Ayy3FVWh-X2NtoRF1I1rOVirINETX_-S",
+  "1HPPKb6q9TCSpbDUPAcpnBb6PUSHboacz": "1IPipTkKwH81SapRrNOcmPGVUJyheqBS5",
+  "1OYi4ILw3yyUsT-g2dyVKKjAmJ1LMWWfi": "1mHnkLZYCZkQUFM_jQZi31kiAySY5LStv",
+  "1-kt2yBc3XNEMteP-Eb6LF4qmQrmmx1v3": "1yiW_V2ykHOXe4HbgQkx630AbOFIhNfEQ",
 };
 
 export function migrateLegacyDriveUrl(url?: string): { url?: string; changed: boolean } {
