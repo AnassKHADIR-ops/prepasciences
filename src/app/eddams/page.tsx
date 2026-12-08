@@ -109,8 +109,8 @@ function EddamsPortal() {
     router.push(`/eddams?rubrique=${sec}`);
   };
 
-  // Droit d'accès complet au pôle Physique-Chimie (Cours, TDs, Vidéos, Concours & Classification) :
-  // Administrateurs, Professeurs, ou Étudiants actifs avec l'offre Physique-Chimie ou Pack Intégral.
+  // Droit d'accès complet à la plateforme (Cours, TDs, Vidéos, Concours & Classification) :
+  // Administrateurs, Professeurs, ou Étudiants actifs (Offre PC, Offre Maths ou Pack Intégral).
   // (Les livres PDF & programmes officiels de la rubrique Références restent 100% gratuits pour tous.)
   const hasPcAccess = Boolean(
     activeCurrentUser &&
@@ -118,7 +118,9 @@ function EddamsPortal() {
         activeCurrentUser.role === "teacher" ||
         (activeCurrentUser.role === "student" &&
           activeCurrentUser.status === "active" &&
-          (activeCurrentUser.offer === "pc" || activeCurrentUser.offer === "integral")))
+          (activeCurrentUser.offer === "pc" ||
+            activeCurrentUser.offer === "maths" ||
+            activeCurrentUser.offer === "integral")))
   );
 
   const lockStatus: LockStatus = !activeCurrentUser
@@ -127,10 +129,6 @@ function EddamsPortal() {
     ? "pending"
     : activeCurrentUser.role === "student" && activeCurrentUser.status === "suspended"
     ? "suspended"
-    : activeCurrentUser.role === "student" &&
-      activeCurrentUser.status === "active" &&
-      activeCurrentUser.offer === "maths"
-    ? "wrong_offer"
     : "guest";
 
   // État de la modale de verrouillage Abonnés / Inscription & Support WhatsApp
