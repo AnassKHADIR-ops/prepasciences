@@ -10,19 +10,21 @@ import {
   Trash2,
   Atom,
   BookOpen,
-  Lightbulb,
   CheckCircle2,
   ArrowUpRight,
+  ArrowLeft,
   ExternalLink,
   Loader2,
   RotateCcw,
-  ShieldCheck,
   AlertCircle,
   Copy,
   Check,
   Sparkles,
   UserCheck,
   GraduationCap,
+  FileCheck2,
+  HelpCircle,
+  AlertTriangle,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { MathMarkdown } from "./MathMarkdown";
@@ -34,10 +36,8 @@ import {
   AiEscalationReason,
   AiEscalationSuggestion,
   AiImageAttachment,
-  AiMode,
   AiResourceRecommendation,
   AiStudentRepliesResponse,
-  AiSubject,
   ProfessorInboxItem,
 } from "@/types/ai";
 
@@ -63,37 +63,6 @@ const CALLOUT_STORAGE_KEY = "ps_ai_callout_dismissed_v1";
 
 const CONFIRM_YES_REGEX =
   /^(oui+|ouais|yes|ok|okay|d ?accord|vas[- ]?y|envoie[- ]?le?|envoie|oui[,!.\s]+(envoie|transmets|svp|stp|merci|prof|au prof).*)$/i;
-
-const STARTER_PROMPTS: Array<{
-  label: string;
-  subject: AiSubject;
-  prompt: string;
-}> = [
-  {
-    label: "Théorème de Gauss (PC)",
-    subject: "pc",
-    prompt:
-      "Explique-moi la méthode complète pour appliquer le théorème de Gauss en symétrie cylindrique et quels TDs faire sur la plateforme.",
-  },
-  {
-    label: "Diagonalisation d'une matrice (Maths)",
-    subject: "maths",
-    prompt:
-      "Quelle est la méthode rigoureuse pour savoir si une matrice est diagonalisable en CPGE ?",
-  },
-  {
-    label: "Interféromètre de Michelson (Spé PC)",
-    subject: "pc",
-    prompt:
-      "Quelle est la différence entre la configuration en lame d'air et en coin d'air au Michelson, et quels TDs d'optique ondulatoire dois-je réviser ?",
-  },
-  {
-    label: "Intégrales généralisées (Maths)",
-    subject: "maths",
-    prompt:
-      "Quels sont les critères essentiels pour montrer la convergence d'une intégrale généralisée en concours CPGE ?",
-  },
-];
 
 // Sonde paresseuse de support natif des animations de sortie top-layer (overlay + display discret)
 let cachedSupportsTopLayerExit: boolean | null = null;
@@ -177,6 +146,7 @@ export function AiTutorWidget() {
   const formRef = useRef<HTMLFormElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const profFileInputRef = useRef<HTMLInputElement | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
 
   const titleId = useId();
@@ -190,8 +160,6 @@ export function AiTutorWidget() {
   const [status, setStatus] = useState<AiChatStatusResponse | null>(null);
   const [statusLoading, setStatusLoading] = useState(false);
 
-  const [subject, setSubject] = useState<AiSubject>("auto");
-  const [mode, setMode] = useState<AiMode>("guide");
   const [inputValue, setInputValue] = useState("");
   const [pendingImage, setPendingImage] = useState<{
     attachment: AiImageAttachment;
@@ -202,8 +170,7 @@ export function AiTutorWidget() {
   const [isSending, setIsSending] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  // Panneau rapide "Contacter un professeur / Signaler un problème"
-  const profFileInputRef = useRef<HTMLInputElement | null>(null);
+  // Vue dédiée, harmonieuse et apaisante "Contacter un Professeur"
   const [showProfPanel, setShowProfPanel] = useState(false);
   const [profPanelPole, setProfPanelPole] = useState<"maths" | "pc">("maths");
   const [profPanelReason, setProfPanelReason] = useState<AiEscalationReason>("essai");
@@ -271,7 +238,7 @@ export function AiTutorWidget() {
     }
   }, []);
 
-  // Fusionne les réponses officielles des professeurs directement dans le fil de conversation IA
+  // Fusionne les réponses officielles des professeurs directement dans le fil de conversation
   const syncProfessorReplies = useCallback(
     async (markAsRead: boolean) => {
       if (!currentUser) {
@@ -295,7 +262,6 @@ export function AiTutorWidget() {
               const hasNewReply = replies.some((r) => !existingIds.has(`prof-${r.id}`));
               if (!hasNewReply) continue;
 
-              // Si le fil ne contient pas encore la question d'origine, on l'insère proprement avant la réponse du prof
               const originId = `origin-${inboxItem.id}`;
               if (
                 prev.length === 0 &&
@@ -344,7 +310,6 @@ export function AiTutorWidget() {
     [currentUser]
   );
 
-  // Vérification légère des réponses professeurs (au montage + toutes les 45s si onglet actif)
   useEffect(() => {
     if (isHiddenRoute || !currentUser) return;
     void syncProfessorReplies(isOpen);
@@ -376,7 +341,7 @@ export function AiTutorWidget() {
         dialog.getAnimations({ subtree: false }).map((a) => a.finished)
       );
     } catch {
-      // Ignore if animations API is unavailable
+      // Ignore
     }
     if (dialog.open) {
       dialog.close();
@@ -389,7 +354,6 @@ export function AiTutorWidget() {
     setIsOpen(true);
   }, [dismissCallout]);
 
-  // Synchroniser l'ouverture native du <dialog>
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -405,14 +369,12 @@ export function AiTutorWidget() {
     }
   }, [isOpen, fetchStatus, closeDialog]);
 
-  // Recharger le statut quand l'utilisateur connecté change
   useEffect(() => {
     if (isOpen) {
       fetchStatus();
     }
   }, [currentUser?.email, currentUser?.status, isOpen, fetchStatus]);
 
-  // Intercepter la touche Échap (cancel) pour animer la sortie sur Firefox/Safari
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -427,7 +389,7 @@ export function AiTutorWidget() {
     return () => dialog.removeEventListener("cancel", handleCancel);
   }, [closeDialog]);
 
-  // Fallback light-dismiss pour Safari (absence de closedBy natif)
+  // Fallback light-dismiss pour Safari
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -467,12 +429,11 @@ export function AiTutorWidget() {
     };
   }, [closeDialog]);
 
-  // Défilement fluide vers le dernier message
   useEffect(() => {
-    if (messages.length > 0 || isSending) {
+    if (!showProfPanel && (messages.length > 0 || isSending)) {
       scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
     }
-  }, [messages.length, isSending]);
+  }, [messages.length, isSending, showProfPanel]);
 
   const handleCopyMessage = useCallback(async (id: string, text: string) => {
     try {
@@ -482,7 +443,7 @@ export function AiTutorWidget() {
         setCopiedId((prev) => (prev === id ? null : prev));
       }, 2000);
     } catch {
-      // Ignore clipboard permission errors
+      // Ignore
     }
   }, []);
 
@@ -515,17 +476,19 @@ export function AiTutorWidget() {
     }
   };
 
-  // Envoi automatique côté serveur vers le WhatsApp du professeur (sans quitter le site)
   const triggerMessageEscalation = useCallback(
     async (targetMsg: ChatMessageItem, poleOverride?: "maths" | "pc") => {
-      if (!targetMsg.escalation || targetMsg.escalationState === "sending" || targetMsg.escalationState === "sent") {
+      if (
+        !targetMsg.escalation ||
+        targetMsg.escalationState === "sending" ||
+        targetMsg.escalationState === "sent"
+      ) {
         return;
       }
 
       const pole = poleOverride || targetMsg.escalationPoleOverride || targetMsg.escalation.pole;
       const reason = targetMsg.escalation.reason;
 
-      // Récupérer le dernier message (et l'éventuelle photo récente) de l'étudiant avant cette réponse IA
       const msgIdx = messages.findIndex((m) => m.id === targetMsg.id);
       const precedingUsers = messages
         .slice(0, msgIdx >= 0 ? msgIdx : messages.length)
@@ -569,7 +532,7 @@ export function AiTutorWidget() {
                     ...m,
                     escalationState: "error",
                     escalationFeedback:
-                      data.error || "Échec de la transmission automatique. Réessaie.",
+                      data.error || "Échec de la transmission. Réessaie dans un instant.",
                   }
                 : m
             )
@@ -628,7 +591,6 @@ export function AiTutorWidget() {
     }
   };
 
-  // Envoi manuel depuis le panneau rapide "Contacter un professeur / Signaler un problème"
   const handleProfPanelSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (profPanelSending || (!profPanelMessage.trim() && !profPanelImage)) return;
@@ -678,15 +640,13 @@ export function AiTutorWidget() {
   };
 
   const sendMessage = useCallback(
-    async (overrideText?: string, overrideSubject?: AiSubject) => {
+    async (overrideText?: string) => {
       if (isSending) return;
       const text = (overrideText !== undefined ? overrideText : inputValue).trim();
       const imgToSend = overrideText !== undefined ? null : pendingImage;
 
       if (!text && !imgToSend) return;
 
-      // Raccourci naturel : si l'étudiant répond "oui" juste après une proposition d'envoi au professeur,
-      // on déclenche automatiquement la transmission WhatsApp sans qu'il quitte la conversation !
       const lastMessage = messages[messages.length - 1];
       if (
         !imgToSend &&
@@ -705,9 +665,6 @@ export function AiTutorWidget() {
         await triggerMessageEscalation(lastMessage);
         return;
       }
-
-      const activeSubject = overrideSubject || subject;
-      if (overrideSubject) setSubject(overrideSubject);
 
       const userMsg: ChatMessageItem = {
         id: `u-${Date.now()}`,
@@ -741,8 +698,8 @@ export function AiTutorWidget() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message: text,
-            subject: activeSubject,
-            mode,
+            subject: "auto",
+            mode: "guide",
             history: historyPayload,
             image: imgToSend?.attachment,
             currentPath: pathname,
@@ -759,7 +716,7 @@ export function AiTutorWidget() {
               role: "assistant",
               text:
                 data.error ||
-                "Impossible de contacter le Tuteur IA pour le moment. Réessaie dans quelques secondes.",
+                "Impossible de contacter le Support PrépaSciences pour le moment. Réessaie dans quelques secondes.",
               resources: data.resources,
               escalation: data.escalation,
               escalationState: data.escalation ? "idle" : undefined,
@@ -794,7 +751,7 @@ export function AiTutorWidget() {
         setIsSending(false);
       }
     },
-    [inputValue, isSending, messages, mode, pathname, pendingImage, subject, triggerMessageEscalation]
+    [inputValue, isSending, messages, pathname, pendingImage, triggerMessageEscalation]
   );
 
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -813,7 +770,6 @@ export function AiTutorWidget() {
     }
   };
 
-  // Navigation profonde : ouvre exactement le chapitre / TD / annale devant l'étudiant et le signale
   const handleNavigateInternal = (href: string) => {
     void closeDialog();
     const separator = href.includes("?") ? "&" : "?";
@@ -832,9 +788,8 @@ export function AiTutorWidget() {
     <>
       {/* ── DOCK FLOTTANT BAS-DROITE (Orbe animé compact + Info-bulle + Accroche discrète) ── */}
       <div className="ps-ai-dock flex flex-col items-end pointer-events-none">
-        {/* Bulle d'accueil discrète (1 seule fois par session, desktop uniquement) */}
         {showCallout && !isOpen && (
-          <div className="hidden lg:flex items-start gap-2.5 mb-3 max-w-[248px] rounded-2xl rounded-br-sm bg-white/96 dark:bg-[#0E1525]/96 backdrop-blur-xl border border-slate-200/90 dark:border-purple-500/30 shadow-[0_14px_36px_rgba(22,42,74,0.18)] px-3.5 py-2.5 pointer-events-auto ps-ai-callout-enter">
+          <div className="hidden lg:flex items-start gap-2.5 mb-3 max-w-[248px] rounded-2xl rounded-br-sm bg-white/95 dark:bg-[#10172A]/95 backdrop-blur-xl border border-indigo-200/70 dark:border-purple-500/30 shadow-[0_14px_36px_rgba(22,42,74,0.16)] px-3.5 py-2.5 pointer-events-auto ps-ai-callout-enter">
             <button
               type="button"
               onClick={openDialog}
@@ -842,13 +797,13 @@ export function AiTutorWidget() {
             >
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#5B21B6] dark:text-[#E3C789]">
                 <Sparkles className="w-3 h-3 shrink-0" />
-                <span>Tuteur IA · 24/7</span>
+                <span>Support PrépaSciences</span>
               </div>
               <p className="text-[12px] font-semibold text-slate-800 dark:text-slate-100 leading-snug mt-0.5 group-hover:text-[#5B21B6] dark:group-hover:text-purple-300 transition-colors">
-                Bloqué sur un exo de Maths ou PC ?
+                Une question en Maths ou PC ?
               </p>
               <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Envoie une question ou une photo
+                Écris ou envoie une photo d&apos;exercice
               </p>
             </button>
             <button
@@ -870,7 +825,7 @@ export function AiTutorWidget() {
               className="hidden sm:flex items-center gap-2 absolute bottom-full right-0 mb-2.5 px-3.5 py-2 rounded-full bg-[#162A4A]/95 dark:bg-[#0E1525]/95 text-white border border-white/15 shadow-[0_10px_28px_rgba(22,42,74,0.32)] backdrop-blur-md whitespace-nowrap pointer-events-none opacity-0 translate-y-1.5 scale-95 group-hover:opacity-100 group-hover:translate-y-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:translate-y-0 group-focus-within:scale-100 transition-all duration-200"
             >
               <span className="font-display font-bold text-xs tracking-tight text-white">
-                Tuteur IA
+                Support PrépaSciences
               </span>
               <span className="h-3 w-px bg-white/20" />
               <span className="text-[11px] font-medium text-[#E3C789]">
@@ -879,11 +834,10 @@ export function AiTutorWidget() {
             </div>
           )}
 
-          {/* Bouton circulaire iconique avec mascotte SVG animée */}
           <button
             type="button"
             onClick={openDialog}
-            aria-label="Ouvrir le Tuteur IA PrépaSciences (Maths & Physique-Chimie)"
+            aria-label="Ouvrir le Support PrépaSciences (Maths & Physique-Chimie)"
             aria-expanded={isOpen}
             className="ps-ai-orb-float relative w-[54px] h-[54px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center bg-gradient-to-br from-[#162A4A] via-[#341D74] to-[#5B21B6] border border-[#E3C789]/45 shadow-[0_12px_32px_rgba(22,42,74,0.42),0_0_0_4px_rgba(91,33,182,0.12)] hover:shadow-[0_16px_40px_rgba(91,33,182,0.52),0_0_0_5px_rgba(227,199,137,0.28)] hover:scale-[1.06] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#5B21B6] transition-all duration-200 cursor-pointer"
           >
@@ -917,7 +871,7 @@ export function AiTutorWidget() {
         </div>
       </div>
 
-      {/* ── TIROIR NATIF <dialog> (top-layer, Esc, focus, animations entrée/sortie) ── */}
+      {/* ── TIROIR NATIF <dialog> — Ambiance apaisante, épurée et harmonique ── */}
       <dialog
         ref={dialogRef}
         {...closedByProps}
@@ -933,10 +887,19 @@ export function AiTutorWidget() {
         }}
         className="ps-ai-dialog"
       >
-        <div className="flex flex-col h-full w-full bg-white dark:bg-[#0B1222] text-slate-900 dark:text-slate-100 shadow-2xl border-l border-slate-200/90 dark:border-slate-800 overflow-hidden">
-          {/* ── EN-TÊTE ── */}
-          <header className="shrink-0 px-4 sm:px-5 py-3.5 bg-gradient-to-r from-[#162A4A] via-[#2B1F63] to-[#4C1D95] text-white border-b border-white/10">
-            <div className="flex items-center justify-between gap-3">
+        <div className="relative flex flex-col h-full w-full bg-gradient-to-b from-[#F2EFFA] via-[#F6F4FB] to-[#ECE7F8] dark:from-[#0A0F1F] dark:via-[#0E1428] dark:to-[#13142C] text-slate-900 dark:text-slate-100 shadow-2xl border-l border-indigo-200/70 dark:border-indigo-500/20 overflow-hidden">
+          {/* Halos doux d'ambiance (zéro blanc agressif, visuel relaxant et harmonique) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+          >
+            <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#5B21B6]/10 dark:bg-[#5B21B6]/18 blur-3xl" />
+            <div className="absolute bottom-16 -left-24 w-64 h-64 rounded-full bg-[#C6A15B]/12 dark:bg-[#C6A15B]/10 blur-3xl" />
+          </div>
+
+          {/* ── EN-TÊTE ÉPURÉ (sans Auto/PC/Maths ni Indice/Corrigé) ── */}
+          <header className="relative z-10 shrink-0 px-4 sm:px-5 py-3.5 bg-gradient-to-r from-[#162A4A] via-[#2B1F63] to-[#4C1D95] text-white border-b border-white/10 shadow-sm">
+            <div className="flex items-center justify-between gap-2.5">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="relative w-10 h-10 rounded-2xl bg-white/10 border border-[#E3C789]/35 flex items-center justify-center shrink-0 shadow-inner">
                   <AiTutorAvatar size="md" thinking={isSending} className="w-9 h-9" />
@@ -948,273 +911,68 @@ export function AiTutorWidget() {
                 <div className="min-w-0">
                   <h1
                     id={titleId}
-                    className="font-display text-base font-extrabold tracking-tight truncate"
+                    className="font-display text-[15.5px] font-extrabold tracking-tight truncate"
                   >
-                    Tuteur IA PrépaSciences
+                    Support PrépaSciences
                   </h1>
-                  <p className="text-[11px] text-purple-100/85 truncate">
-                    Aide Maths &amp; Physique-Chimie · Cours, TDs &amp; Concours
+                  <p className="text-[11px] text-purple-100/80 truncate">
+                    Accompagnement Maths &amp; Physique-Chimie · CPGE
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                {messages.length > 0 && (
+                {isAuthorized && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfPanelPole(pathname.startsWith("/eddams") ? "pc" : "maths");
+                      setProfPanelFeedback(null);
+                      setShowProfPanel((v) => !v);
+                    }}
+                    aria-expanded={showProfPanel}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-bold border transition-all cursor-pointer ${
+                      showProfPanel
+                        ? "bg-[#E3C789] text-[#162A4A] border-[#E3C789] shadow-xs"
+                        : "bg-white/12 hover:bg-white/22 text-white border-white/20"
+                    }`}
+                    title="Écrire ou envoyer une photo directement à un professeur"
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>Professeur</span>
+                  </button>
+                )}
+
+                {!showProfPanel && messages.length > 0 && (
                   <button
                     type="button"
                     onClick={() => {
                       setMessages([]);
                       setUploadError(null);
                     }}
-                    title="Nouvelle conversation"
-                    aria-label="Nouvelle conversation"
+                    title="Nouvelle discussion"
+                    aria-label="Nouvelle discussion"
                     className="p-2 rounded-xl text-purple-100/80 hover:text-white hover:bg-white/12 transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-4 h-4" />
                   </button>
                 )}
+
                 <button
                   type="button"
                   onClick={() => void closeDialog()}
-                  aria-label="Fermer le Tuteur IA"
+                  aria-label="Fermer le Support PrépaSciences"
                   className="p-2 rounded-xl text-purple-100/85 hover:text-white hover:bg-white/12 transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
-
-            {/* Barre de sélection Matière + Mode pédagogique + Bouton direct Professeur (sans compteur quota) */}
-            {isAuthorized && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/12">
-                {/* Matière */}
-                <div
-                  role="group"
-                  aria-label="Discipline"
-                  className="inline-flex items-center p-0.5 rounded-full bg-black/25 border border-white/12 text-[11px]"
-                >
-                  {(
-                    [
-                      { id: "auto", label: "Auto" },
-                      { id: "pc", label: "PC" },
-                      { id: "maths", label: "Maths" },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      aria-pressed={subject === opt.id}
-                      onClick={() => setSubject(opt.id)}
-                      className={`px-2.5 py-1 rounded-full font-semibold transition-colors cursor-pointer ${
-                        subject === opt.id
-                          ? "bg-white text-[#162A4A] shadow-2xs"
-                          : "text-purple-100/85 hover:text-white"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Mode pédagogique */}
-                <div
-                  role="group"
-                  aria-label="Mode d'aide"
-                  className="inline-flex items-center p-0.5 rounded-full bg-black/25 border border-white/12 text-[11px]"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={mode === "guide"}
-                    onClick={() => setMode("guide")}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold transition-colors cursor-pointer ${
-                      mode === "guide"
-                        ? "bg-[#E3C789] text-[#162A4A]"
-                        : "text-purple-100/85 hover:text-white"
-                    }`}
-                  >
-                    <Lightbulb className="w-3 h-3" />
-                    <span>Indice</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={mode === "solution"}
-                    onClick={() => setMode("solution")}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold transition-colors cursor-pointer ${
-                      mode === "solution"
-                        ? "bg-emerald-400 text-slate-950"
-                        : "text-purple-100/85 hover:text-white"
-                    }`}
-                  >
-                    <CheckCircle2 className="w-3 h-3" />
-                    <span>Corrigé</span>
-                  </button>
-                </div>
-
-                {/* Recours direct au professeur (envoi WhatsApp serveur automatique) */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfPanelPole(
-                      subject === "maths"
-                        ? "maths"
-                        : subject === "pc" || pathname.startsWith("/eddams")
-                        ? "pc"
-                        : "maths"
-                    );
-                    setProfPanelFeedback(null);
-                    setShowProfPanel((v) => !v);
-                  }}
-                  aria-expanded={showProfPanel}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
-                    showProfPanel
-                      ? "bg-white text-[#162A4A] border-white"
-                      : "bg-white/10 hover:bg-white/20 text-purple-50 border-white/15"
-                  }`}
-                  title="Transmettre un essai ou signaler un problème directement au professeur"
-                >
-                  <UserCheck className="w-3.5 h-3.5" />
-                  <span>Professeur</span>
-                </button>
-              </div>
-            )}
           </header>
-
-          {/* Panneau direct d'envoi automatique au professeur (Maths / PC) */}
-          {isAuthorized && showProfPanel && (
-            <form
-              onSubmit={handleProfPanelSubmit}
-              className="shrink-0 px-4 py-3 bg-[#FAF8FF] dark:bg-[#0F172A] border-b border-purple-200/80 dark:border-purple-500/30 space-y-2.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#162A4A] dark:text-white">
-                  Envoyer directement au professeur (sans quitter le site)
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowProfPanel(false)}
-                  aria-label="Fermer le formulaire professeur"
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => setProfPanelPole("maths")}
-                  className={`px-2.5 py-1 rounded-full font-semibold border cursor-pointer transition-colors ${
-                    profPanelPole === "maths"
-                      ? "bg-[#162A4A] text-white border-[#162A4A]"
-                      : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
-                  }`}
-                >
-                  Pr. Anass Khadir (Maths)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setProfPanelPole("pc")}
-                  className={`px-2.5 py-1 rounded-full font-semibold border cursor-pointer transition-colors ${
-                    profPanelPole === "pc"
-                      ? "bg-[#5B21B6] text-white border-[#5B21B6]"
-                      : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
-                  }`}
-                >
-                  Pr. Hassan Eddams (PC)
-                </button>
-
-                <select
-                  value={profPanelReason}
-                  onChange={(e) => setProfPanelReason(e.target.value as AiEscalationReason)}
-                  aria-label="Motif"
-                  className="ml-auto px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-700 dark:text-slate-200"
-                >
-                  <option value="essai">Envoyer mon essai</option>
-                  <option value="blocage">Blocage sur un exercice</option>
-                  <option value="probleme">Signaler un problème</option>
-                </select>
-              </div>
-
-              {profPanelImage && (
-                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                  <div className="flex items-center gap-2 min-w-0">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={profPanelImage.previewUrl}
-                      alt="Photo de ton essai"
-                      className="w-8 h-8 rounded object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-                    />
-                    <span className="text-[11px] text-slate-700 dark:text-slate-200 truncate">
-                      {profPanelImage.name}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setProfPanelImage(null)}
-                    aria-label="Retirer la photo"
-                    className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
-
-              <div className="flex items-end gap-2">
-                <input
-                  ref={profFileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleProfImagePick}
-                  className="hidden"
-                />
-                <button
-                  type="button"
-                  onClick={() => profFileInputRef.current?.click()}
-                  disabled={profPanelSending}
-                  title="Joindre une photo de ton essai"
-                  aria-label="Joindre une photo de ton essai"
-                  className="shrink-0 w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-[#5B21B6] hover:text-[#5B21B6] flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <Camera className="w-4 h-4" />
-                </button>
-                <textarea
-                  value={profPanelMessage}
-                  onChange={(e) => setProfPanelMessage(e.target.value)}
-                  rows={2}
-                  placeholder="Décris ton essai, ton blocage ou le problème rencontré (photo possible)..."
-                  className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#5B21B6] resize-none"
-                />
-                <button
-                  type="submit"
-                  disabled={profPanelSending || (!profPanelMessage.trim() && !profPanelImage)}
-                  className="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                >
-                  {profPanelSending ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Send className="w-3.5 h-3.5" />
-                  )}
-                  <span>Envoyer</span>
-                </button>
-              </div>
-
-              {profPanelFeedback && (
-                <p
-                  className={`text-[11px] font-medium ${
-                    profPanelFeedback.type === "success"
-                      ? "text-emerald-700 dark:text-emerald-400"
-                      : "text-rose-600 dark:text-rose-400"
-                  }`}
-                >
-                  {profPanelFeedback.text}
-                </p>
-              )}
-            </form>
-          )}
 
           {/* Bannière info pour Professeur/Admin uniquement si aucune clé IA n'est configurée */}
           {isStaff && status && !status.providers.anyConfigured && (
-            <div className="shrink-0 px-4 py-2.5 bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-500/30 text-[11.5px] text-amber-900 dark:text-amber-200 flex items-start gap-2">
+            <div className="relative z-10 shrink-0 px-4 py-2.5 bg-amber-50/90 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-500/30 text-[11.5px] text-amber-900 dark:text-amber-200 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <div>
                 <strong>Configuration requise :</strong> ajoute{" "}
@@ -1224,12 +982,12 @@ export function AiTutorWidget() {
             </div>
           )}
 
-          {/* ── ZONE PRINCIPALE (scrollbar épurée sans flèches Windows) ── */}
-          <div className="ps-ai-scroll flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-4 bg-[#F6F7FA] dark:bg-[#070B14]">
+          {/* ── ZONE PRINCIPALE (fond pastel harmonieux + scrollbar sans flèches) ── */}
+          <div className="ps-ai-scroll relative z-10 flex-1 overflow-y-auto px-4 sm:px-5 py-5 space-y-4">
             {statusLoading && !status ? (
               <div className="h-full flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 gap-3 text-sm">
                 <AiTutorAvatar size="lg" thinking />
-                <span>Chargement du Tuteur IA...</span>
+                <span>Chargement du Support PrépaSciences...</span>
               </div>
             ) : !isAuthorized ? (
               /* Vue Invité ou Compte en attente */
@@ -1242,12 +1000,12 @@ export function AiTutorWidget() {
                   <h2 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
                     {isPendingStudent
                       ? "Compte en attente de validation"
-                      : "Tuteur IA réservé aux étudiants inscrits"}
+                      : "Support PrépaSciences réservé aux inscrits"}
                   </h2>
                   <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
                     {isPendingStudent
-                      ? "Dès que ton professeur aura validé ton compte, tu pourras résoudre tes exercices (texte ou photo) et être guidé dans les plateformes Maths et Physique-Chimie."
-                      : "Connecte-toi avec ton compte PrépaSciences (Offre Maths, Offre PC ou Pack Intégral) pour débloquer l'aide pas à pas sur tes exercices, photos de TD/DS et annales."}
+                      ? "Dès que ton professeur aura validé ton compte, tu pourras poser tes questions (texte ou photo) et échanger directement avec l'équipe PrépaSciences."
+                      : "Connecte-toi avec ton compte PrépaSciences (Offre Maths, Offre PC ou Pack Intégral) pour accéder au support continu en Mathématiques et Physique-Chimie."}
                   </p>
                 </div>
 
@@ -1257,7 +1015,7 @@ export function AiTutorWidget() {
                       <Link
                         href="/connexion"
                         onClick={() => void closeDialog()}
-                        className="w-full py-2.5 px-4 rounded-xl bg-[#162A4A] hover:bg-[#223E6B] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors"
+                        className="w-full py-2.5 px-4 rounded-xl bg-[#162A4A] hover:bg-[#223E6B] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors shadow-sm"
                       >
                         <span>Se connecter</span>
                         <ArrowUpRight className="w-4 h-4" />
@@ -1265,7 +1023,7 @@ export function AiTutorWidget() {
                       <Link
                         href="/inscription"
                         onClick={() => void closeDialog()}
-                        className="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors"
+                        className="w-full py-2.5 px-4 rounded-xl bg-white/85 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-indigo-200/70 dark:border-slate-700 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors"
                       >
                         <span>Créer un compte étudiant</span>
                       </Link>
@@ -1284,11 +1042,11 @@ export function AiTutorWidget() {
                 </div>
 
                 {/* Accès rapides aux deux plateformes */}
-                <div className="w-full pt-4 border-t border-slate-200/80 dark:border-slate-800 grid grid-cols-2 gap-2 text-left">
+                <div className="w-full pt-4 border-t border-indigo-200/60 dark:border-slate-800 grid grid-cols-2 gap-2.5 text-left">
                   <button
                     type="button"
                     onClick={() => handleNavigateInternal("/eddams?rubrique=cours")}
-                    className="p-3 rounded-xl bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 hover:border-[#5B21B6] transition-colors cursor-pointer"
+                    className="p-3 rounded-xl bg-white/80 dark:bg-[#0E1525]/85 backdrop-blur-sm border border-indigo-200/60 dark:border-slate-800 hover:border-[#5B21B6] transition-colors cursor-pointer"
                   >
                     <Atom className="w-4 h-4 text-[#5B21B6] dark:text-purple-400 mb-1" />
                     <div className="text-xs font-bold text-slate-900 dark:text-white">
@@ -1302,7 +1060,7 @@ export function AiTutorWidget() {
                     href="https://quiz.anasskhadir.com/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-3 rounded-xl bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 hover:border-[#C6A15B] transition-colors"
+                    className="p-3 rounded-xl bg-white/80 dark:bg-[#0E1525]/85 backdrop-blur-sm border border-indigo-200/60 dark:border-slate-800 hover:border-[#C6A15B] transition-colors"
                   >
                     <BookOpen className="w-4 h-4 text-[#9A7828] dark:text-[#E3C789] mb-1" />
                     <div className="text-xs font-bold text-slate-900 dark:text-white">
@@ -1314,55 +1072,308 @@ export function AiTutorWidget() {
                   </a>
                 </div>
               </div>
-            ) : messages.length === 0 ? (
-              /* Écran d'accueil étudiant connecté */
-              <div className="space-y-4 py-2">
-                <div className="p-4 rounded-2xl bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 shadow-2xs flex items-start gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#162A4A] to-[#5B21B6] flex items-center justify-center shrink-0 shadow-sm">
-                    <AiTutorAvatar size="md" className="w-9 h-9" />
+            ) : showProfPanel ? (
+              /* ── VUE DÉDIÉE "CONTACTER UN PROFESSEUR" (Visuelle, apaisante & harmonique) ── */
+              <form
+                onSubmit={handleProfPanelSubmit}
+                className="space-y-4 animate-fadeIn pb-2"
+              >
+                {/* Retour + Titre serein */}
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowProfPanel(false)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4C1D95] dark:text-purple-300 hover:underline cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Retour à la discussion</span>
+                  </button>
+                  <span className="text-[10.5px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">
+                    Lien direct Professeurs
+                  </span>
+                </div>
+
+                {/* En-tête de présentation doux */}
+                <div className="rounded-2xl p-4 bg-gradient-to-br from-[#162A4A] via-[#2B205E] to-[#4C1D95] text-white shadow-md border border-white/10">
+                  <div className="flex items-center gap-2 text-[#E3C789] text-[11px] font-bold uppercase tracking-wider">
+                    <GraduationCap className="w-4 h-4" />
+                    <span>Échange direct avec vos enseignants</span>
                   </div>
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#5B21B6] dark:text-purple-300">
-                      <ShieldCheck className="w-4 h-4 shrink-0" />
-                      <span>Bonjour {status?.userName || "Étudiant"} !</span>
-                    </div>
-                    <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                      Pose une question de cours, colle un énoncé ou envoie la{" "}
-                      <strong>photo d&apos;un exercice</strong> (Maths ou Physique-Chimie). Je
-                      t&apos;aide étape par étape, je t&apos;ouvre directement le bon chapitre ou TD
-                      et je peux transmettre ton essai à ton professeur si besoin.
-                    </p>
+                  <p className="text-xs text-purple-100/90 leading-relaxed mt-1.5">
+                    Envoie ton essai, une photo de ta copie ou signale un souci. Ton professeur te répondra directement ici dans ta discussion.
+                  </p>
+                </div>
+
+                {/* Choix visuel du Professeur (2 cartes harmonieuses avec vraies photos) */}
+                <div className="space-y-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-1">
+                    1. Choisis ton professeur
+                  </span>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setProfPanelPole("maths")}
+                      className={`group relative rounded-2xl p-3.5 text-left transition-all cursor-pointer border backdrop-blur-md ${
+                        profPanelPole === "maths"
+                          ? "bg-gradient-to-br from-[#FFFDF7] to-[#F7EEDB] dark:from-[#1D1B2E] dark:to-[#272038] border-[#C6A15B] ring-2 ring-[#C6A15B]/35 shadow-md"
+                          : "bg-white/75 dark:bg-[#11182C]/75 border-indigo-200/60 dark:border-slate-800 hover:border-[#C6A15B]/60"
+                      }`}
+                    >
+                      <div className="flex flex-col items-center text-center gap-2">
+                        <div
+                          className={`relative w-14 h-14 rounded-2xl overflow-hidden border-2 shadow-sm transition-transform group-hover:scale-105 ${
+                            profPanelPole === "maths"
+                              ? "border-[#C6A15B]"
+                              : "border-slate-200 dark:border-slate-700"
+                          }`}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src="/anas-khadir.webp"
+                            alt="Pr. Anass Khadir"
+                            className="w-full h-full object-cover object-top"
+                          />
+                        </div>
+                        <div>
+                          <div className="font-display text-[13px] font-extrabold text-[#162A4A] dark:text-white leading-tight">
+                            Pr. Anass Khadir
+                          </div>
+                          <div className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-[#F8F3E6] dark:bg-amber-950/60 text-[#7D601E] dark:text-[#E3C789] text-[10px] font-bold">
+                            <BookOpen className="w-2.5 h-2.5" />
+                            <span>Mathématiques</span>
+                          </div>
+                        </div>
+                      </div>
+                      {profPanelPole === "maths" && (
+                        <span className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-[#C6A15B] text-white flex items-center justify-center shadow-xs">
+                          <Check className="w-3 h-3" />
+                        </span>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setProfPanelPole("pc")}
+                      className={`group relative rounded-2xl p-3.5 text-left transition-all cursor-pointer border backdrop-blur-md ${
+                        profPanelPole === "pc"
+                          ? "bg-gradient-to-br from-[#FDFBFF] to-[#EFE8FD] dark:from-[#171630] dark:to-[#221942] border-[#5B21B6] ring-2 ring-[#5B21B6]/30 shadow-md"
+                          : "bg-white/75 dark:bg-[#11182C]/75 border-indigo-200/60 dark:border-slate-800 hover:border-[#5B21B6]/60"
+                      }`}
+                    >
+                      <div className="flex flex-col items-center text-center gap-2">
+                        <div
+                          className={`relative w-14 h-14 rounded-2xl overflow-hidden border-2 shadow-sm transition-transform group-hover:scale-105 ${
+                            profPanelPole === "pc"
+                              ? "border-[#5B21B6]"
+                              : "border-slate-200 dark:border-slate-700"
+                          }`}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src="/hassan-eddams.webp"
+                            alt="Pr. Hassan Eddams"
+                            className="w-full h-full object-cover object-top"
+                          />
+                        </div>
+                        <div>
+                          <div className="font-display text-[13px] font-extrabold text-[#162A4A] dark:text-white leading-tight">
+                            Pr. Hassan Eddams
+                          </div>
+                          <div className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-[#F3EEFD] dark:bg-purple-950/60 text-[#5B21B6] dark:text-purple-200 text-[10px] font-bold">
+                            <Atom className="w-2.5 h-2.5" />
+                            <span>Physique-Chimie</span>
+                          </div>
+                        </div>
+                      </div>
+                      {profPanelPole === "pc" && (
+                        <span className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-[#5B21B6] text-white flex items-center justify-center shadow-xs">
+                          <Check className="w-3 h-3" />
+                        </span>
+                      )}
+                    </button>
                   </div>
                 </div>
 
+                {/* Motif en pastilles apaisantes */}
                 <div className="space-y-2">
-                  <span className="text-[11px] font-mono uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400 px-1">
-                    Exemples rapides
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-1">
+                    2. Objet de ton message
                   </span>
-                  <div className="grid grid-cols-1 gap-2">
-                    {STARTER_PROMPTS.map((sp) => (
-                      <button
-                        key={sp.label}
-                        type="button"
-                        onClick={() => sendMessage(sp.prompt, sp.subject)}
-                        className="text-left p-3 rounded-xl bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 hover:border-[#5B21B6] dark:hover:border-purple-500/60 shadow-2xs transition-all group cursor-pointer"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#5B21B6] dark:group-hover:text-purple-300 transition-colors">
-                            {sp.label}
-                          </span>
-                          <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#5B21B6] shrink-0" />
-                        </div>
-                        <p className="text-[11.5px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">
-                          {sp.prompt}
-                        </p>
-                      </button>
-                    ))}
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        { id: "essai", label: "Mon essai", icon: FileCheck2 },
+                        { id: "blocage", label: "Blocage exo", icon: HelpCircle },
+                        { id: "probleme", label: "Problème", icon: AlertTriangle },
+                      ] as const
+                    ).map((opt) => {
+                      const Icon = opt.icon;
+                      const active = profPanelReason === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setProfPanelReason(opt.id)}
+                          className={`flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                            active
+                              ? "bg-[#162A4A] text-white border-[#162A4A] shadow-sm"
+                              : "bg-white/75 dark:bg-[#11182C]/75 text-slate-600 dark:text-slate-300 border-indigo-200/60 dark:border-slate-800 hover:border-[#5B21B6]/50"
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
+                </div>
+
+                {/* Zone message + photo manuscrite */}
+                <div className="space-y-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-1">
+                    3. Ton message ou photo d&apos;exercice
+                  </span>
+
+                  <div className="rounded-2xl p-3 bg-white/80 dark:bg-[#11182C]/85 backdrop-blur-md border border-indigo-200/70 dark:border-slate-800 space-y-2.5 shadow-2xs">
+                    {profPanelImage && (
+                      <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#F4F1FA] dark:bg-slate-900 border border-indigo-200/70 dark:border-slate-700">
+                        <div className="flex items-center gap-2 min-w-0">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={profPanelImage.previewUrl}
+                            alt="Photo de ton essai"
+                            className="w-10 h-10 rounded-lg object-cover border border-indigo-200/60 shrink-0"
+                          />
+                          <span className="text-xs text-slate-700 dark:text-slate-200 truncate">
+                            {profPanelImage.name}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setProfPanelImage(null)}
+                          aria-label="Retirer la photo"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+
+                    <textarea
+                      value={profPanelMessage}
+                      onChange={(e) => setProfPanelMessage(e.target.value)}
+                      rows={4}
+                      placeholder={
+                        profPanelReason === "probleme"
+                          ? "Décris le problème rencontré (PDF, chapitre, accès...) pour qu'on le règle rapidement..."
+                          : "Explique où tu bloques ou décris ton essai (tu peux aussi joindre une photo de ton brouillon)..."
+                      }
+                      className="w-full rounded-xl border border-indigo-100 dark:border-slate-800 bg-[#FAF8FF]/80 dark:bg-[#0B1120] px-3.5 py-2.5 text-[13px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#5B21B6] resize-none leading-relaxed"
+                    />
+
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <input
+                        ref={profFileInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleProfImagePick}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => profFileInputRef.current?.click()}
+                        disabled={profPanelSending}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-[#F5F2FB] dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-[#5B21B6] hover:text-[#5B21B6] text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>Joindre une photo</span>
+                      </button>
+
+                      <button
+                        type="submit"
+                        disabled={
+                          profPanelSending ||
+                          (!profPanelMessage.trim() && !profPanelImage)
+                        }
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#162A4A] to-[#5B21B6] hover:from-[#1E3760] hover:to-[#4C1D95] text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                      >
+                        {profPanelSending ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>Envoi...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Send className="w-3.5 h-3.5" />
+                            <span>Envoyer au professeur</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {profPanelFeedback && (
+                  <div
+                    className={`rounded-xl p-3 text-xs font-medium flex items-start gap-2 border ${
+                      profPanelFeedback.type === "success"
+                        ? "bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-500/35 text-emerald-800 dark:text-emerald-200"
+                        : "bg-rose-50/90 dark:bg-rose-950/40 border-rose-200 dark:border-rose-500/35 text-rose-700 dark:text-rose-200"
+                    }`}
+                  >
+                    {profPanelFeedback.type === "success" ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
+                    )}
+                    <span>{profPanelFeedback.text}</span>
+                  </div>
+                )}
+              </form>
+            ) : messages.length === 0 ? (
+              /* ── ÉCRAN D'ACCUEIL ÉPURÉ & RELAXANT (sans "Exemples rapides") ── */
+              <div className="h-full flex flex-col items-center justify-center text-center max-w-xs mx-auto space-y-5 py-8">
+                <div className="relative w-16 h-16 rounded-3xl bg-gradient-to-br from-[#162A4A] via-[#341D74] to-[#5B21B6] border border-[#E3C789]/45 flex items-center justify-center shadow-[0_14px_34px_rgba(91,33,182,0.22)]">
+                  <AiTutorAvatar size="lg" />
+                </div>
+
+                <div className="space-y-2">
+                  <h2 className="font-display text-lg font-extrabold text-[#162A4A] dark:text-white tracking-tight">
+                    Bonjour {status?.userName || "Étudiant"}
+                  </h2>
+                  <p className="text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Pose une question de cours, colle un énoncé ou envoie la{" "}
+                    <strong className="text-[#4C1D95] dark:text-[#E3C789]">
+                      photo d&apos;un exercice
+                    </strong>{" "}
+                    en Mathématiques ou Physique-Chimie.
+                  </p>
+                </div>
+
+                <div className="w-full rounded-2xl p-3.5 bg-white/75 dark:bg-[#11182C]/75 backdrop-blur-md border border-indigo-200/60 dark:border-indigo-500/20 text-left space-y-2 shadow-2xs">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#162A4A] dark:text-white">
+                    <GraduationCap className="w-4 h-4 text-[#5B21B6] dark:text-[#E3C789] shrink-0" />
+                    <span>Besoin d&apos;un professeur directement ?</span>
+                  </div>
+                  <p className="text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Tu peux aussi transmettre ton essai ou signaler un souci à Pr. Anass Khadir ou Pr. Hassan Eddams et recevoir leur réponse ici.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfPanelPole(pathname.startsWith("/eddams") ? "pc" : "maths");
+                      setProfPanelFeedback(null);
+                      setShowProfPanel(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5B21B6] dark:text-[#E3C789] hover:underline cursor-pointer pt-0.5"
+                  >
+                    <span>Contacter un professeur</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
             ) : (
-              /* Fil de conversation */
+              /* ── FIL DE CONVERSATION HYBRIDE (Support PrépaSciences + Professeurs) ── */
               <div className="space-y-4">
                 {messages.map((msg) => {
                   const activeEscalationPole =
@@ -1404,12 +1415,12 @@ export function AiTutorWidget() {
                         <div
                           className={`rounded-2xl px-3.5 py-3 shadow-2xs min-w-0 ${
                             msg.role === "user"
-                              ? "bg-[#162A4A] dark:bg-purple-700 text-white rounded-br-md"
+                              ? "bg-gradient-to-br from-[#162A4A] to-[#2B1F63] text-white rounded-br-md shadow-sm"
                               : msg.role === "professor"
-                              ? "bg-gradient-to-br from-[#FFFDF7] to-[#F8F3E6]/90 dark:from-[#161C2E] dark:to-[#1E1A2E] border-2 border-[#C6A15B]/75 dark:border-[#E3C789]/50 rounded-bl-md shadow-sm"
+                              ? "bg-gradient-to-br from-[#FFFDF7] to-[#F8F3E6]/95 dark:from-[#161C2E] dark:to-[#1E1A2E] border-2 border-[#C6A15B]/75 dark:border-[#E3C789]/50 rounded-bl-md shadow-sm"
                               : msg.isError
-                              ? "bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/35 text-rose-900 dark:text-rose-200 rounded-bl-md"
-                              : "bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 rounded-bl-md"
+                              ? "bg-rose-50/95 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/35 text-rose-900 dark:text-rose-200 rounded-bl-md"
+                              : "bg-white/88 dark:bg-[#11182C]/90 backdrop-blur-md border border-indigo-200/55 dark:border-indigo-500/20 rounded-bl-md"
                           }`}
                         >
                           {msg.role === "professor" && (
@@ -1424,8 +1435,8 @@ export function AiTutorWidget() {
                             </div>
                           )}
 
-                          {msg.imagePreview && (
-                            msg.role === "professor" ? (
+                          {msg.imagePreview &&
+                            (msg.role === "professor" ? (
                               <button
                                 type="button"
                                 onClick={() => setZoomedProfImage(msg.imagePreview!)}
@@ -1446,8 +1457,7 @@ export function AiTutorWidget() {
                                 alt="Photo d'exercice envoyée"
                                 className="mb-2 max-h-48 rounded-lg border border-white/20 object-contain bg-black/10"
                               />
-                            )
-                          )}
+                            ))}
 
                           {msg.role === "user" ? (
                             <p className="text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">
@@ -1457,68 +1467,68 @@ export function AiTutorWidget() {
                             <MathMarkdown content={msg.text} />
                           )}
 
-                          {/* Pied de message (Professeur officiel OU Tuteur PrépaSciences anonyme) */}
-                          {(msg.role === "assistant" || msg.role === "professor") && !msg.isError && (
-                            <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
-                              <span>
-                                {msg.role === "professor"
-                                  ? "Réponse officielle du professeur"
-                                  : "Tuteur PrépaSciences"}
-                              </span>
-                              <div className="flex items-center gap-1.5">
-                                {msg.role === "professor" && (
+                          {(msg.role === "assistant" || msg.role === "professor") &&
+                            !msg.isError && (
+                              <div className="mt-2 pt-1.5 border-t border-indigo-100/80 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
+                                <span>
+                                  {msg.role === "professor"
+                                    ? "Réponse officielle du professeur"
+                                    : "Support PrépaSciences"}
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  {msg.role === "professor" && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setProfPanelPole(
+                                          msg.professorPole === "maths" ? "maths" : "pc"
+                                        );
+                                        setProfPanelReason("essai");
+                                        setProfPanelFeedback(null);
+                                        setShowProfPanel(true);
+                                      }}
+                                      className="px-1.5 py-0.5 rounded-md bg-[#F8F3E6] dark:bg-amber-950/60 text-[#7D601E] dark:text-[#E3C789] hover:underline font-sans font-semibold cursor-pointer"
+                                    >
+                                      Répondre au prof
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
-                                    onClick={() => {
-                                      setProfPanelPole(msg.professorPole === "maths" ? "maths" : "pc");
-                                      setProfPanelReason("essai");
-                                      setProfPanelFeedback(null);
-                                      setShowProfPanel(true);
-                                    }}
-                                    className="px-1.5 py-0.5 rounded-md bg-[#F8F3E6] dark:bg-amber-950/60 text-[#7D601E] dark:text-[#E3C789] hover:underline font-sans font-semibold cursor-pointer"
+                                    onClick={() => void handleCopyMessage(msg.id, msg.text)}
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md hover:bg-indigo-50 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-[#5B21B6] dark:hover:text-purple-300 transition-colors cursor-pointer"
+                                    aria-label="Copier la réponse"
                                   >
-                                    Répondre au prof
+                                    {copiedId === msg.id ? (
+                                      <>
+                                        <Check className="w-3 h-3 text-emerald-500" />
+                                        <span className="text-emerald-600 dark:text-emerald-400">
+                                          Copié
+                                        </span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Copy className="w-3 h-3" />
+                                        <span>Copier</span>
+                                      </>
+                                    )}
                                   </button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => void handleCopyMessage(msg.id, msg.text)}
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-[#5B21B6] dark:hover:text-purple-300 transition-colors cursor-pointer"
-                                  aria-label="Copier la réponse"
-                                >
-                                  {copiedId === msg.id ? (
-                                    <>
-                                      <Check className="w-3 h-3 text-emerald-500" />
-                                      <span className="text-emerald-600 dark:text-emerald-400">
-                                        Copié
-                                      </span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Copy className="w-3 h-3" />
-                                      <span>Copier</span>
-                                    </>
-                                  )}
-                                </button>
+                                </div>
                               </div>
-                            </div>
-                          )}
+                            )}
                         </div>
                       </div>
 
-                      {/* Carte interactive d'envoi automatique au professeur (Maths / PC) */}
+                      {/* Carte interactive d'envoi automatique au professeur */}
                       {msg.role === "assistant" && msg.escalation && (
                         <div className="mt-2 pl-9 w-full max-w-[96%]">
-                          <div className="rounded-xl p-3 bg-gradient-to-br from-[#F8FAFC] to-[#F3EEFD]/60 dark:from-[#0E1525] dark:to-purple-950/30 border border-purple-200/90 dark:border-purple-500/30 space-y-2.5">
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="flex items-center gap-2 text-xs font-bold text-[#162A4A] dark:text-white">
-                                <UserCheck className="w-4 h-4 text-[#5B21B6] dark:text-[#E3C789] shrink-0" />
-                                <span>
-                                  {msg.escalation.reason === "probleme"
-                                    ? "Signaler directement au professeur"
-                                    : "Transmettre ton essai au professeur"}
-                                </span>
-                              </div>
+                          <div className="rounded-xl p-3 bg-white/80 dark:bg-[#11182C]/85 backdrop-blur-md border border-indigo-200/80 dark:border-purple-500/30 space-y-2.5 shadow-2xs">
+                            <div className="flex items-center gap-2 text-xs font-bold text-[#162A4A] dark:text-white">
+                              <UserCheck className="w-4 h-4 text-[#5B21B6] dark:text-[#E3C789] shrink-0" />
+                              <span>
+                                {msg.escalation.reason === "probleme"
+                                  ? "Signaler directement au professeur"
+                                  : "Transmettre ton essai au professeur"}
+                              </span>
                             </div>
 
                             {msg.escalationState === "sent" ? (
@@ -1543,7 +1553,7 @@ export function AiTutorWidget() {
                                     className={`px-2.5 py-1 rounded-full font-semibold border cursor-pointer transition-colors ${
                                       activeEscalationPole === "maths"
                                         ? "bg-[#162A4A] text-white border-[#162A4A]"
-                                        : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                                        : "bg-white/80 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
                                     }`}
                                   >
                                     Pr. Anass Khadir (Maths)
@@ -1562,7 +1572,7 @@ export function AiTutorWidget() {
                                     className={`px-2.5 py-1 rounded-full font-semibold border cursor-pointer transition-colors ${
                                       activeEscalationPole === "pc"
                                         ? "bg-[#5B21B6] text-white border-[#5B21B6]"
-                                        : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                                        : "bg-white/80 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
                                     }`}
                                   >
                                     Pr. Hassan Eddams (PC)
@@ -1602,7 +1612,7 @@ export function AiTutorWidget() {
                         </div>
                       )}
 
-                      {/* Cartes de ressources recommandées (uniquement quand strictement pertinentes, avec ouverture ciblée) */}
+                      {/* Cartes de ressources recommandées (ouverture directe ciblée) */}
                       {msg.role === "assistant" &&
                         msg.resources &&
                         msg.resources.length > 0 && (
@@ -1614,7 +1624,7 @@ export function AiTutorWidget() {
                               {msg.resources.map((res: AiResourceRecommendation) => {
                                 const isMaths = res.pole === "maths";
                                 const cardClass =
-                                  "flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 hover:border-[#5B21B6] dark:hover:border-purple-500/60 transition-colors text-left w-full cursor-pointer";
+                                  "flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white/85 dark:bg-[#11182C]/85 backdrop-blur-sm border border-indigo-200/60 dark:border-slate-800 hover:border-[#5B21B6] dark:hover:border-purple-500/60 transition-colors text-left w-full cursor-pointer";
 
                                 const inner = (
                                   <>
@@ -1699,7 +1709,7 @@ export function AiTutorWidget() {
                     <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#162A4A] to-[#5B21B6] border border-[#E3C789]/35 flex items-center justify-center shrink-0 mb-0.5 shadow-2xs">
                       <AiTutorAvatar size="sm" thinking className="w-6 h-6" />
                     </div>
-                    <div className="px-4 py-3 rounded-2xl rounded-bl-md bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                    <div className="px-4 py-3 rounded-2xl rounded-bl-md bg-white/85 dark:bg-[#11182C]/90 backdrop-blur-md border border-indigo-200/55 dark:border-indigo-500/20 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                       <Loader2 className="w-3.5 h-3.5 animate-spin text-[#5B21B6] dark:text-purple-400" />
                       <span>Réflexion en cours...</span>
                     </div>
@@ -1711,9 +1721,9 @@ export function AiTutorWidget() {
             )}
           </div>
 
-          {/* ── ZONE DE SAISIE (étudiant connecté actif / prof / admin) ── */}
-          {isAuthorized && (
-            <div className="shrink-0 p-3 sm:p-4 bg-white dark:bg-[#0E1525] border-t border-slate-200/90 dark:border-slate-800 space-y-2">
+          {/* ── ZONE DE SAISIE HARMONISÉE (masquée quand la vue Professeur est ouverte) ── */}
+          {isAuthorized && !showProfPanel && (
+            <div className="relative z-10 shrink-0 p-3 sm:p-4 bg-[#F5F2FB]/90 dark:bg-[#0D1326]/92 backdrop-blur-xl border-t border-indigo-200/60 dark:border-indigo-500/20 space-y-2">
               {uploadError && (
                 <div className="text-xs text-rose-600 dark:text-rose-400 flex items-center gap-1.5 px-1">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -1722,13 +1732,13 @@ export function AiTutorWidget() {
               )}
 
               {pendingImage && (
-                <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-white/85 dark:bg-slate-900 border border-indigo-200/70 dark:border-slate-700">
                   <div className="flex items-center gap-2 min-w-0">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={pendingImage.previewUrl}
                       alt="Aperçu de l'exercice"
-                      className="w-10 h-10 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                      className="w-10 h-10 rounded-lg object-cover border border-indigo-200/60 dark:border-slate-700 shrink-0"
                     />
                     <span className="text-xs text-slate-700 dark:text-slate-200 truncate">
                       {pendingImage.name}
@@ -1764,7 +1774,7 @@ export function AiTutorWidget() {
                   disabled={isSending}
                   title="Joindre une photo d'exercice (JPG, PNG, WebP)"
                   aria-label="Joindre une photo d'exercice"
-                  className="shrink-0 w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:border-[#5B21B6] text-slate-600 dark:text-slate-300 hover:text-[#5B21B6] dark:hover:text-purple-300 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
+                  className="shrink-0 w-10 h-10 rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-white/85 dark:bg-slate-900 hover:border-[#5B21B6] text-slate-600 dark:text-slate-300 hover:text-[#5B21B6] dark:hover:text-purple-300 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
                 >
                   <Camera className="w-4 h-4" />
                 </button>
@@ -1780,9 +1790,9 @@ export function AiTutorWidget() {
                     onChange={(e) => setInputValue(e.target.value)}
                     onKeyDown={handleTextareaKeyDown}
                     rows={1}
-                    placeholder="Pose ta question ou colle un énoncé (Entrée pour envoyer)..."
+                    placeholder="Écris ta question ou colle un énoncé..."
                     disabled={isSending}
-                    className="ps-ai-textarea rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2.5 text-[13.5px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#5B21B6] dark:focus:border-purple-400 transition-colors resize-none"
+                    className="ps-ai-textarea rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-white/88 dark:bg-slate-900/90 px-3.5 py-2.5 text-[13.5px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#5B21B6] dark:focus:border-purple-400 transition-colors resize-none shadow-2xs"
                   />
                 </div>
 
@@ -1790,7 +1800,7 @@ export function AiTutorWidget() {
                   type="submit"
                   disabled={isSending || (!inputValue.trim() && !pendingImage)}
                   aria-label="Envoyer la question"
-                  className="shrink-0 w-10 h-10 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white flex items-center justify-center shadow-sm transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-[#162A4A] to-[#5B21B6] hover:from-[#1E3760] hover:to-[#4C1D95] text-white flex items-center justify-center shadow-sm transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   {isSending ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -1800,8 +1810,8 @@ export function AiTutorWidget() {
                 </button>
               </form>
 
-              <p className="text-[10px] text-slate-400 text-center">
-                Entrée pour envoyer · Maj+Entrée pour sauter une ligne · Vérifie toujours les résultats avec ton cours
+              <p className="text-[10px] text-slate-500/80 dark:text-slate-400 text-center">
+                Entrée pour envoyer · Maj+Entrée pour sauter une ligne
               </p>
             </div>
           )}

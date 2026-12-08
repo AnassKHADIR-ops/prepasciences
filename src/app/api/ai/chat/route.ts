@@ -166,13 +166,10 @@ function buildSystemInstruction(params: {
   mode: AiMode;
   resourcesContext: string;
 }): string {
-  const modeGuidance =
-    params.mode === "guide"
-      ? `MODE PÉDAGOGIQUE ACTIF : « Indice guidé étape par étape ».
-- NE donne PAS la solution complète d'un coup si l'étudiant travaille sur un exercice : identifie d'abord la méthode/loi/théorème clé, donne la première étape claire et pose une courte question de relance.
-- S'il pose une question générale (ex: plan de travail, méthode de révision, explication de cours), réponds directement et utilement sans l'obliger à deviner.`
-      : `MODE PÉDAGOGIQUE ACTIF : « Correction complète type concours CPGE ».
-- Rédige une solution rigoureuse, structurée et digne d'une excellente copie de concours : 1) Cadre & hypothèses, 2) Démonstration / calculs détaillés étape par étape, 3) Résultat mis en valeur + vérification (homogénéité en Physique, cas limites en Maths), 4) Pièges classiques à éviter.`;
+  const modeGuidance = `APPROCHE PÉDAGOGIQUE ADAPTATIVE :
+- Adapte naturellement ta réponse à la demande exacte de l'étudiant :
+  • S'il demande une méthode, une explication de cours, un plan de travail ou une correction complète, réponds de façon claire, rigoureuse et complète (digne d'une excellente copie de concours CPGE : cadre/hypothèses, étapes détaillées, résultat mis en valeur et vérification rapide).
+  • S'il partage son essai ou dit simplement qu'il bloque sur un exercice, valorise ce qui est juste, repère précisément l'endroit du blocage, donne la clé de déblocage et guide-le clairement vers la solution.`;
 
   const subjectLine =
     params.subject === "maths" || params.inferredSubject === "maths"
