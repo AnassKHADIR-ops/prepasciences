@@ -1409,6 +1409,195 @@ dialog.ps-lock-dialog::backdrop {
   -webkit-backdrop-filter: blur(6px);
 }
 
+/* ==========================================================================
+   Tuteur IA PrépaSciences — Emblème animé, Dock flottant & Tiroir <dialog>
+   ========================================================================== */
+
+/* Dock flottant bas-droite respectant les safe areas mobiles */
+.ps-ai-dock {
+  position: fixed;
+  right: max(1.125rem, env(safe-area-inset-right));
+  bottom: max(1.125rem, env(safe-area-inset-bottom));
+  z-index: 45;
+}
+
+@media (min-width: 640px) {
+  .ps-ai-dock {
+    right: max(1.5rem, env(safe-area-inset-right));
+    bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* Lévitation douce & halo lumineux de l'orbe du Tuteur IA */
+@keyframes psAiFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes psAiHaloPulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes psAiOrbitSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes psAiEyeBlink {
+  0%, 44%, 48%, 94%, 98%, 100% {
+    transform: scaleY(1);
+  }
+  46%, 96% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes psAiSparkPulse {
+  0%, 100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes psAiCalloutEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ps-ai-orb-float {
+    animation: psAiFloat 4.4s ease-in-out infinite;
+  }
+  .ps-ai-orb-float:hover,
+  .ps-ai-orb-float:focus-visible {
+    animation-play-state: paused;
+  }
+  .ps-ai-halo {
+    animation: psAiHaloPulse 3.6s ease-in-out infinite;
+  }
+  .ps-ai-orbit-ring {
+    animation: psAiOrbitSpin 16s linear infinite;
+  }
+  .ps-ai-avatar-thinking .ps-ai-orbit-ring {
+    animation: psAiOrbitSpin 2.4s linear infinite;
+  }
+  .ps-ai-eyes {
+    animation: psAiEyeBlink 5.6s ease-in-out infinite;
+  }
+  .ps-ai-spark-node {
+    animation: psAiSparkPulse 2.4s ease-in-out infinite;
+  }
+  .ps-ai-callout-enter {
+    animation: psAiCalloutEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+/* Tiroir natif <dialog> animé dans la top-layer (entrée + sortie fluides) */
+dialog.ps-ai-dialog {
+  margin: 0;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: min(31.5rem, 100%);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+
+  /* État fermé */
+  display: none;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.28s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.ps-ai-dialog {
+    transform: translateX(2.5rem);
+  }
+}
+
+:is(dialog.ps-ai-dialog[open]):where(:not([data-closing])) {
+  display: flex;
+  opacity: 1;
+  transform: translateX(0);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateX(2.5rem);
+  }
+}
+
+dialog.ps-ai-dialog::backdrop {
+  background-color: rgba(5, 11, 29, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 0.28s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+:is(dialog.ps-ai-dialog[open]):where(:not([data-closing]))::backdrop {
+  background-color: rgba(5, 11, 29, 0.56);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+
+  @starting-style {
+    background-color: rgba(5, 11, 29, 0);
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.ps-ai-dialog,
+  dialog.ps-ai-dialog::backdrop {
+    transition-duration: 0.14s;
+  }
+  :is(dialog.ps-ai-dialog[open]):where(:not([data-closing])) {
+    @starting-style {
+      opacity: 0;
+      transform: none;
+    }
+  }
+}
+
+.ps-ai-textarea {
+  field-sizing: content;
+  width: 100%;
+  height: auto;
+  min-block-size: 2.65rem;
+  max-block-size: 8.5rem;
+  line-height: 1.4;
+}
+
 
 
 

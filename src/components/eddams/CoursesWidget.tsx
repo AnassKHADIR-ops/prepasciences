@@ -6068,7 +6068,7 @@ export function CoursesWidget({
 
       {/* Toast Notification Flottante */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-950 text-white px-4 py-3 rounded-2xl shadow-2xl border border-emerald-500/40 flex items-center gap-3 max-w-md">
+        <div className="fixed bottom-24 right-5 sm:right-6 z-50 bg-slate-950 text-white px-4 py-3 rounded-2xl shadow-2xl border border-emerald-500/40 flex items-center gap-3 max-w-md">
           <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
           <span className="text-xs font-medium leading-relaxed">{toastMessage}</span>
           <button

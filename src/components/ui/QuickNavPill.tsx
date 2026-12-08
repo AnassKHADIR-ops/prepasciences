@@ -30,7 +30,7 @@ export function QuickNavPill() {
   return (
     <aside
       aria-label="Navigation rapide"
-      className="fixed bottom-6 right-6 z-40 flex items-center gap-2 animate-fadeIn"
+      className="fixed bottom-[1.35rem] right-[5.25rem] sm:bottom-[1.95rem] sm:right-[6rem] z-40 flex items-center gap-2 animate-fadeIn"
     >
       {/* Bouton Espace Candidats */}
       <Link
