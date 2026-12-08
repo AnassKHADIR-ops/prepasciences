@@ -4,6 +4,7 @@ import {
   AiEscalationReason,
   ProfessorDeliveryChannel,
   ProfessorInboxItem,
+  ProfessorReplyEntry,
 } from "@/types/ai";
 
 const INBOX_TABLE = "professor_inbox";
@@ -42,6 +43,27 @@ interface InboxDbRow {
   created_at?: string | null;
   resolved_at?: string | null;
   resolved_by?: string | null;
+  professor_replies?: ProfessorReplyEntry[] | null;
+  student_unread?: boolean | null;
+}
+
+function normalizeReplies(raw: unknown): ProfessorReplyEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (r): r is ProfessorReplyEntry =>
+        Boolean(r) &&
+        typeof r === "object" &&
+        typeof (r as ProfessorReplyEntry).text === "string"
+    )
+    .map((r) => ({
+      id: r.id || `rep-${Date.now()}`,
+      authorName: r.authorName || "Professeur PrépaSciences",
+      pole: r.pole === "maths" ? "maths" : "pc",
+      text: r.text,
+      imageDataUrl: r.imageDataUrl || undefined,
+      createdAt: r.createdAt || new Date().toISOString(),
+    }));
 }
 
 function rowToItem(row: InboxDbRow): ProfessorInboxItem {
@@ -63,6 +85,8 @@ function rowToItem(row: InboxDbRow): ProfessorInboxItem {
     createdAt: row.created_at || new Date().toISOString(),
     resolvedAt: row.resolved_at || undefined,
     resolvedBy: row.resolved_by || undefined,
+    professorReplies: normalizeReplies(row.professor_replies),
+    studentUnread: Boolean(row.student_unread),
   };
 }
 
@@ -99,6 +123,8 @@ function parseFallbackRow(row: {
       createdAt: parsed.createdAt || row.created_at || new Date().toISOString(),
       resolvedAt: parsed.resolvedAt,
       resolvedBy: parsed.resolvedBy,
+      professorReplies: normalizeReplies(parsed.professorReplies),
+      studentUnread: Boolean(parsed.studentUnread),
     };
   } catch {
     return null;
@@ -110,8 +136,15 @@ export function generateInboxId(): string {
 }
 
 export async function createInboxMessage(
-  input: Omit<ProfessorInboxItem, "id" | "status" | "createdAt"> & { id?: string }
-): Promise<{ saved: boolean; item: ProfessorInboxItem; storage: "table" | "chapters_fallback" | "memory" }> {
+  input: Omit<
+    ProfessorInboxItem,
+    "id" | "status" | "createdAt" | "professorReplies" | "studentUnread"
+  > & { id?: string }
+): Promise<{
+  saved: boolean;
+  item: ProfessorInboxItem;
+  storage: "table" | "chapters_fallback" | "memory";
+}> {
   const safeImageDataUrl =
     input.imageDataUrl && input.imageDataUrl.length <= 750_000
       ? input.imageDataUrl
@@ -132,6 +165,8 @@ export async function createInboxMessage(
     currentPath: input.currentPath,
     deliveredVia: input.deliveredVia,
     createdAt: new Date().toISOString(),
+    professorReplies: [],
+    studentUnread: false,
   };
 
   const { client } = getServerSupabase();
@@ -140,7 +175,7 @@ export async function createInboxMessage(
     return { saved: true, item, storage: "memory" };
   }
 
-  // 1. Essayer d'abord la table dédiée `professor_inbox`
+  // 1. Table dédiée `professor_inbox`
   const { error: tableErr } = await client.from(INBOX_TABLE).insert({
     id: item.id,
     pole: item.pole,
@@ -156,6 +191,8 @@ export async function createInboxMessage(
     current_path: item.currentPath || null,
     delivered_via: item.deliveredVia,
     created_at: item.createdAt,
+    professor_replies: [],
+    student_unread: false,
   });
 
   if (!tableErr) {
@@ -163,7 +200,6 @@ export async function createInboxMessage(
   }
 
   // 2. Repli automatique zéro-SQL sur `chapters` (`module_id = "__ps_inbox__"`)
-  // pour que la boîte de réception Supabase fonctionne immédiatement même sans exécuter de migration SQL !
   if (isMissingTableError(tableErr)) {
     const seqNum = Math.max(1, Math.floor((Date.now() - 1700000000000) / 1000));
     const { error: fbErr } = await client.from(FALLBACK_CHAPTERS_TABLE).upsert({
@@ -265,6 +301,171 @@ export async function listInboxMessages(limit = 80): Promise<{
   }
 
   return { items: [...memoryInbox].slice(0, limit), storage: "memory" };
+}
+
+export async function listStudentInboxMessages(
+  studentEmail: string
+): Promise<ProfessorInboxItem[]> {
+  const cleanEmail = studentEmail.trim().toLowerCase();
+  if (!cleanEmail) return [];
+
+  const { items } = await listInboxMessages(120);
+  return items
+    .filter(
+      (m) =>
+        m.studentEmail.trim().toLowerCase() === cleanEmail &&
+        (m.professorReplies && m.professorReplies.length > 0)
+    )
+    .sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
+}
+
+export async function addProfessorReplyToInbox(
+  id: string,
+  replyInput: {
+    authorName: string;
+    pole: "maths" | "pc";
+    text: string;
+    imageDataUrl?: string;
+  }
+): Promise<{ success: boolean; item?: ProfessorInboxItem }> {
+  const safeReplyImage =
+    replyInput.imageDataUrl && replyInput.imageDataUrl.length <= 750_000
+      ? replyInput.imageDataUrl
+      : undefined;
+
+  const newReply: ProfessorReplyEntry = {
+    id: `rep-${Date.now()}-${crypto.randomBytes(2).toString("hex")}`,
+    authorName: replyInput.authorName,
+    pole: replyInput.pole,
+    text: replyInput.text.trim(),
+    imageDataUrl: safeReplyImage,
+    createdAt: new Date().toISOString(),
+  };
+
+  const nowIso = new Date().toISOString();
+  const { client } = getServerSupabase();
+
+  if (!client) {
+    const found = memoryInbox.find((m) => m.id === id);
+    if (!found) return { success: false };
+    found.professorReplies = [...(found.professorReplies || []), newReply];
+    found.status = "resolved";
+    found.resolvedAt = nowIso;
+    found.resolvedBy = replyInput.authorName;
+    found.studentUnread = true;
+    return { success: true, item: found };
+  }
+
+  // 1. Table dédiée `professor_inbox`
+  const { data: existingRow, error: readErr } = await client
+    .from(INBOX_TABLE)
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!readErr && existingRow) {
+    const current = rowToItem(existingRow as InboxDbRow);
+    const nextReplies = [...(current.professorReplies || []), newReply];
+    const { data: updated, error: updErr } = await client
+      .from(INBOX_TABLE)
+      .update({
+        professor_replies: nextReplies,
+        status: "resolved",
+        resolved_at: nowIso,
+        resolved_by: replyInput.authorName,
+        student_unread: true,
+      })
+      .eq("id", id)
+      .select("*")
+      .maybeSingle();
+
+    if (!updErr && updated) {
+      return { success: true, item: rowToItem(updated as InboxDbRow) };
+    }
+  }
+
+  // 2. Repli zéro-SQL `chapters`
+  if (isMissingTableError(readErr)) {
+    const { data: fbRow } = await client
+      .from(FALLBACK_CHAPTERS_TABLE)
+      .select("id, description, badge, created_at")
+      .eq("id", id)
+      .eq("module_id", FALLBACK_MODULE_ID)
+      .maybeSingle();
+
+    if (!fbRow) return { success: false };
+    const parsed = parseFallbackRow(fbRow);
+    if (!parsed) return { success: false };
+
+    parsed.professorReplies = [...(parsed.professorReplies || []), newReply];
+    parsed.status = "resolved";
+    parsed.resolvedAt = nowIso;
+    parsed.resolvedBy = replyInput.authorName;
+    parsed.studentUnread = true;
+
+    const { error: updErr } = await client
+      .from(FALLBACK_CHAPTERS_TABLE)
+      .update({
+        badge: "resolved",
+        description: JSON.stringify(parsed),
+      })
+      .eq("id", id)
+      .eq("module_id", FALLBACK_MODULE_ID);
+
+    if (!updErr) {
+      return { success: true, item: parsed };
+    }
+  }
+
+  return { success: false };
+}
+
+export async function markStudentRepliesRead(studentEmail: string): Promise<void> {
+  const cleanEmail = studentEmail.trim().toLowerCase();
+  if (!cleanEmail) return;
+
+  const { client } = getServerSupabase();
+  if (!client) {
+    for (const item of memoryInbox) {
+      if (item.studentEmail.trim().toLowerCase() === cleanEmail) {
+        item.studentUnread = false;
+      }
+    }
+    return;
+  }
+
+  const { error } = await client
+    .from(INBOX_TABLE)
+    .update({ student_unread: false })
+    .ilike("student_email", cleanEmail)
+    .eq("student_unread", true);
+
+  if (!error) return;
+
+  if (isMissingTableError(error)) {
+    const { data: fbData } = await client
+      .from(FALLBACK_CHAPTERS_TABLE)
+      .select("id, description, badge, created_at")
+      .eq("module_id", FALLBACK_MODULE_ID);
+
+    if (Array.isArray(fbData)) {
+      for (const row of fbData) {
+        const parsed = parseFallbackRow(row);
+        if (
+          parsed &&
+          parsed.studentUnread &&
+          parsed.studentEmail.trim().toLowerCase() === cleanEmail
+        ) {
+          parsed.studentUnread = false;
+          await client
+            .from(FALLBACK_CHAPTERS_TABLE)
+            .update({ description: JSON.stringify(parsed) })
+            .eq("id", row.id)
+            .eq("module_id", FALLBACK_MODULE_ID);
+        }
+      }
+    }
+  }
 }
 
 export async function updateInboxMessageStatus(

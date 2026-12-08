@@ -22,6 +22,7 @@ import {
   Check,
   Sparkles,
   UserCheck,
+  GraduationCap,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { MathMarkdown } from "./MathMarkdown";
@@ -35,12 +36,14 @@ import {
   AiImageAttachment,
   AiMode,
   AiResourceRecommendation,
+  AiStudentRepliesResponse,
   AiSubject,
+  ProfessorInboxItem,
 } from "@/types/ai";
 
 interface ChatMessageItem {
   id: string;
-  role: "user" | "assistant";
+  role: "user" | "assistant" | "professor";
   text: string;
   imagePreview?: string;
   imageAttachment?: AiImageAttachment;
@@ -50,6 +53,9 @@ interface ChatMessageItem {
   escalationPoleOverride?: "maths" | "pc";
   escalationState?: "idle" | "sending" | "sent" | "error";
   escalationFeedback?: string;
+  professorName?: string;
+  professorPole?: "maths" | "pc";
+  professorTime?: string;
   isError?: boolean;
 }
 
@@ -179,6 +185,8 @@ export function AiTutorWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [showCallout, setShowCallout] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [unreadProfCount, setUnreadProfCount] = useState(0);
+  const [zoomedProfImage, setZoomedProfImage] = useState<string | null>(null);
   const [status, setStatus] = useState<AiChatStatusResponse | null>(null);
   const [statusLoading, setStatusLoading] = useState(false);
 
@@ -262,6 +270,93 @@ export function AiTutorWidget() {
       setStatusLoading(false);
     }
   }, []);
+
+  // Fusionne les réponses officielles des professeurs directement dans le fil de conversation IA
+  const syncProfessorReplies = useCallback(
+    async (markAsRead: boolean) => {
+      if (!currentUser) {
+        setUnreadProfCount(0);
+        return;
+      }
+      try {
+        const res = await fetch("/api/ai/replies", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as AiStudentRepliesResponse;
+        if (!data.success) return;
+
+        const items = data.items || [];
+        if (items.length > 0) {
+          setMessages((prev) => {
+            const existingIds = new Set(prev.map((m) => m.id));
+            const additions: ChatMessageItem[] = [];
+
+            for (const inboxItem of items as ProfessorInboxItem[]) {
+              const replies = inboxItem.professorReplies || [];
+              const hasNewReply = replies.some((r) => !existingIds.has(`prof-${r.id}`));
+              if (!hasNewReply) continue;
+
+              // Si le fil ne contient pas encore la question d'origine, on l'insère proprement avant la réponse du prof
+              const originId = `origin-${inboxItem.id}`;
+              if (
+                prev.length === 0 &&
+                !existingIds.has(originId) &&
+                inboxItem.studentMessage
+              ) {
+                additions.push({
+                  id: originId,
+                  role: "user",
+                  text: inboxItem.studentMessage,
+                  imagePreview: inboxItem.imageDataUrl,
+                });
+                existingIds.add(originId);
+              }
+
+              for (const rep of replies) {
+                const msgId = `prof-${rep.id}`;
+                if (existingIds.has(msgId)) continue;
+                additions.push({
+                  id: msgId,
+                  role: "professor",
+                  text: rep.text,
+                  imagePreview: rep.imageDataUrl,
+                  professorName: rep.authorName,
+                  professorPole: rep.pole,
+                  professorTime: rep.createdAt,
+                });
+                existingIds.add(msgId);
+              }
+            }
+
+            return additions.length > 0 ? [...prev, ...additions] : prev;
+          });
+        }
+
+        if (markAsRead && data.unreadCount > 0) {
+          setUnreadProfCount(0);
+          void fetch("/api/ai/replies", { method: "POST" }).catch(() => {});
+        } else if (!markAsRead) {
+          setUnreadProfCount(data.unreadCount || 0);
+        }
+      } catch {
+        // Ignore transient offline error
+      }
+    },
+    [currentUser]
+  );
+
+  // Vérification légère des réponses professeurs (au montage + toutes les 45s si onglet actif)
+  useEffect(() => {
+    if (isHiddenRoute || !currentUser) return;
+    void syncProfessorReplies(isOpen);
+
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void syncProfessorReplies(isOpen);
+      }
+    }, 45000);
+
+    return () => window.clearInterval(interval);
+  }, [isHiddenRoute, currentUser, isOpen, syncProfessorReplies]);
 
   // Fermeture fluide du tiroir (top-layer natif sur Chrome/Edge + fallback data-closing sur Firefox/Safari)
   const closeDialog = useCallback(async () => {
@@ -626,7 +721,13 @@ export function AiTutorWidget() {
       const historyPayload = messages
         .filter((m) => !m.isError)
         .slice(-8)
-        .map((m) => ({ role: m.role, text: m.text }));
+        .map((m) => ({
+          role: m.role === "user" ? ("user" as const) : ("assistant" as const),
+          text:
+            m.role === "professor"
+              ? `[Réponse officielle de ${m.professorName || "Professeur PrépaSciences"}] : ${m.text}`
+              : m.text,
+        }));
 
       setMessages((prev) => [...prev, userMsg]);
       setInputValue("");
@@ -796,13 +897,22 @@ export function AiTutorWidget() {
               className="w-[42px] h-[42px] sm:w-[46px] sm:h-[46px] drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
             />
 
-            <span
-              aria-hidden="true"
-              className="absolute top-0.5 right-0.5 flex h-3.5 w-3.5 items-center justify-center"
-            >
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400 ring-2 ring-[#162A4A]" />
-            </span>
+            {unreadProfCount > 0 ? (
+              <span
+                aria-label={`${unreadProfCount} nouvelle réponse du professeur`}
+                className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[10.5px] font-black flex items-center justify-center ring-2 ring-white dark:ring-[#162A4A] shadow-md animate-bounce"
+              >
+                {unreadProfCount}
+              </span>
+            ) : (
+              <span
+                aria-hidden="true"
+                className="absolute top-0.5 right-0.5 flex h-3.5 w-3.5 items-center justify-center"
+              >
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400 ring-2 ring-[#162A4A]" />
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -1276,22 +1386,67 @@ export function AiTutorWidget() {
                           </div>
                         )}
 
+                        {msg.role === "professor" && (
+                          <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-[#C6A15B] shrink-0 mb-0.5 shadow-sm bg-slate-100">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={
+                                msg.professorPole === "maths"
+                                  ? "/anas-khadir.webp"
+                                  : "/hassan-eddams.webp"
+                              }
+                              alt={msg.professorName || "Professeur PrépaSciences"}
+                              className="w-full h-full object-cover object-top"
+                            />
+                          </div>
+                        )}
+
                         <div
                           className={`rounded-2xl px-3.5 py-3 shadow-2xs min-w-0 ${
                             msg.role === "user"
                               ? "bg-[#162A4A] dark:bg-purple-700 text-white rounded-br-md"
+                              : msg.role === "professor"
+                              ? "bg-gradient-to-br from-[#FFFDF7] to-[#F8F3E6]/90 dark:from-[#161C2E] dark:to-[#1E1A2E] border-2 border-[#C6A15B]/75 dark:border-[#E3C789]/50 rounded-bl-md shadow-sm"
                               : msg.isError
                               ? "bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/35 text-rose-900 dark:text-rose-200 rounded-bl-md"
                               : "bg-white dark:bg-[#0E1525] border border-slate-200/90 dark:border-slate-800 rounded-bl-md"
                           }`}
                         >
+                          {msg.role === "professor" && (
+                            <div className="mb-2 pb-1.5 border-b border-[#C6A15B]/30 flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#7D601E] dark:text-[#E3C789]">
+                                <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                                <span>{msg.professorName || "Professeur PrépaSciences"}</span>
+                              </span>
+                              <span className="px-2 py-0.5 rounded-full bg-[#162A4A] text-[#E3C789] text-[9.5px] font-bold uppercase tracking-wide shrink-0">
+                                Professeur · {msg.professorPole === "maths" ? "Maths" : "PC"}
+                              </span>
+                            </div>
+                          )}
+
                           {msg.imagePreview && (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img
-                              src={msg.imagePreview}
-                              alt="Photo d'exercice envoyée"
-                              className="mb-2 max-h-48 rounded-lg border border-white/20 object-contain bg-black/10"
-                            />
+                            msg.role === "professor" ? (
+                              <button
+                                type="button"
+                                onClick={() => setZoomedProfImage(msg.imagePreview!)}
+                                className="mb-2 block rounded-lg overflow-hidden border border-[#C6A15B]/45 cursor-zoom-in"
+                                title="Agrandir la photo du professeur"
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={msg.imagePreview}
+                                  alt="Photo de correction du professeur"
+                                  className="max-h-52 object-contain bg-white dark:bg-slate-900"
+                                />
+                              </button>
+                            ) : (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={msg.imagePreview}
+                                alt="Photo d'exercice envoyée"
+                                className="mb-2 max-h-48 rounded-lg border border-white/20 object-contain bg-black/10"
+                              />
+                            )
                           )}
 
                           {msg.role === "user" ? (
@@ -1302,30 +1457,50 @@ export function AiTutorWidget() {
                             <MathMarkdown content={msg.text} />
                           )}
 
-                          {/* Pied de message 100 % anonyme (aucune mention de Gemini/Groq/OpenRouter) */}
-                          {msg.role === "assistant" && !msg.isError && (
+                          {/* Pied de message (Professeur officiel OU Tuteur PrépaSciences anonyme) */}
+                          {(msg.role === "assistant" || msg.role === "professor") && !msg.isError && (
                             <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
-                              <span>Tuteur PrépaSciences</span>
-                              <button
-                                type="button"
-                                onClick={() => void handleCopyMessage(msg.id, msg.text)}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-[#5B21B6] dark:hover:text-purple-300 transition-colors cursor-pointer"
-                                aria-label="Copier la réponse"
-                              >
-                                {copiedId === msg.id ? (
-                                  <>
-                                    <Check className="w-3 h-3 text-emerald-500" />
-                                    <span className="text-emerald-600 dark:text-emerald-400">
-                                      Copié
-                                    </span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="w-3 h-3" />
-                                    <span>Copier</span>
-                                  </>
+                              <span>
+                                {msg.role === "professor"
+                                  ? "Réponse officielle du professeur"
+                                  : "Tuteur PrépaSciences"}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                {msg.role === "professor" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setProfPanelPole(msg.professorPole === "maths" ? "maths" : "pc");
+                                      setProfPanelReason("essai");
+                                      setProfPanelFeedback(null);
+                                      setShowProfPanel(true);
+                                    }}
+                                    className="px-1.5 py-0.5 rounded-md bg-[#F8F3E6] dark:bg-amber-950/60 text-[#7D601E] dark:text-[#E3C789] hover:underline font-sans font-semibold cursor-pointer"
+                                  >
+                                    Répondre au prof
+                                  </button>
                                 )}
-                              </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCopyMessage(msg.id, msg.text)}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-[#5B21B6] dark:hover:text-purple-300 transition-colors cursor-pointer"
+                                  aria-label="Copier la réponse"
+                                >
+                                  {copiedId === msg.id ? (
+                                    <>
+                                      <Check className="w-3 h-3 text-emerald-500" />
+                                      <span className="text-emerald-600 dark:text-emerald-400">
+                                        Copié
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="w-3 h-3" />
+                                      <span>Copier</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
                             </div>
                           )}
                         </div>
@@ -1631,6 +1806,30 @@ export function AiTutorWidget() {
             </div>
           )}
         </div>
+
+        {/* Aperçu agrandi d'une photo de corrigé envoyée par le professeur */}
+        {zoomedProfImage && (
+          <div
+            onClick={() => setZoomedProfImage(null)}
+            className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <button
+              type="button"
+              onClick={() => setZoomedProfImage(null)}
+              aria-label="Fermer l'image"
+              className="fixed top-4 right-4 p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={zoomedProfImage}
+              alt="Photo de correction du professeur"
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-full max-h-[88vh] rounded-2xl shadow-2xl border border-white/15 object-contain bg-slate-900"
+            />
+          </div>
+        )}
       </dialog>
     </>
   );

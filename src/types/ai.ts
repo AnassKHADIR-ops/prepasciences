@@ -118,6 +118,15 @@ export interface AiEscalateResponse {
   error?: string;
 }
 
+export interface ProfessorReplyEntry {
+  id: string;
+  authorName: string;
+  pole: "maths" | "pc";
+  text: string;
+  imageDataUrl?: string;
+  createdAt: string;
+}
+
 export interface ProfessorInboxItem {
   id: string;
   pole: "maths" | "pc";
@@ -135,4 +144,12 @@ export interface ProfessorInboxItem {
   createdAt: string;
   resolvedAt?: string;
   resolvedBy?: string;
+  professorReplies?: ProfessorReplyEntry[];
+  studentUnread?: boolean;
+}
+
+export interface AiStudentRepliesResponse {
+  success: boolean;
+  items: ProfessorInboxItem[];
+  unreadCount: number;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Inbox,
   RefreshCw,
@@ -21,8 +21,12 @@ import {
   ChevronUp,
   Loader2,
   Check,
+  Camera,
+  Reply,
+  GraduationCap,
 } from "lucide-react";
-import { ProfessorInboxItem } from "@/types/ai";
+import { AiImageAttachment, ProfessorInboxItem } from "@/types/ai";
+import { MathMarkdown } from "@/components/ai/MathMarkdown";
 
 interface TelegramRelayStatus {
   botConfigured: boolean;
@@ -34,6 +38,45 @@ interface ProfessorInboxPanelProps {
   theme: "light" | "dark";
   onUnreadCountChange?: (count: number) => void;
   onToast?: (type: "success" | "error", text: string) => void;
+}
+
+async function compressProfessorImage(
+  file: File
+): Promise<{ attachment: AiImageAttachment; previewUrl: string }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Impossible de lire l'image."));
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => reject(new Error("Image invalide."));
+      img.onload = () => {
+        const maxSide = 1200;
+        let { width, height } = img;
+        if (width > maxSide || height > maxSide) {
+          const ratio = Math.min(maxSide / width, maxSide / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Traitement image indisponible."));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+        const base64 = dataUrl.replace(/^data:image\/jpeg;base64,/, "");
+        resolve({
+          attachment: { base64, mimeType: "image/jpeg" },
+          previewUrl: dataUrl,
+        });
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function formatDateFr(iso: string): string {
@@ -49,11 +92,14 @@ function formatDateFr(iso: string): string {
   }
 }
 
-function buildWhatsappUrl(item: ProfessorInboxItem): string | null {
+function buildWhatsappUrl(item: ProfessorInboxItem, isReplyAlert = false): string | null {
   const digits = (item.studentPhone || "").replace(/[^\d]/g, "");
   if (digits.length < 9 || digits === "212600000000") return null;
+  const profName = item.pole === "maths" ? "Pr. Anass Khadir" : "Pr. Hassan Eddams";
   const poleLabel = item.pole === "maths" ? "Mathématiques" : "Physique-Chimie";
-  const text = `Bonjour ${item.studentName}, j'ai bien reçu ta demande de ${poleLabel} sur PrépaSciences.`;
+  const text = isReplyAlert
+    ? `Bonjour ${item.studentName}, ${profName} (${poleLabel}) vient de répondre à ta question dans ton espace PrépaSciences. Ouvre la plateforme et clique sur le Tuteur IA pour consulter la réponse : https://www.prepasciences.com/espace-candidats`
+    : `Bonjour ${item.studentName}, j'ai bien reçu ta demande de ${poleLabel} sur PrépaSciences.`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
@@ -98,6 +144,16 @@ export function ProfessorInboxPanel({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
 
+  // Composer de réponse directe dans le chat de l'étudiant (hybride Prof + IA)
+  const [replyOpenId, setReplyOpenId] = useState<string | null>(null);
+  const [justRepliedAlertId, setJustRepliedAlertId] = useState<string | null>(null);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replyImages, setReplyImages] = useState<
+    Record<string, { attachment: AiImageAttachment; previewUrl: string; name: string } | null>
+  >({});
+  const replyFileInputRef = useRef<HTMLInputElement | null>(null);
+  const replyUploadTargetRef = useRef<string | null>(null);
+
   const fetchInbox = useCallback(
     async (silent = false) => {
       if (silent) setRefreshing(true);
@@ -125,6 +181,75 @@ export function ProfessorInboxPanel({
   useEffect(() => {
     void fetchInbox(false);
   }, [fetchInbox]);
+
+  const handleReplyPhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const targetId = replyUploadTargetRef.current;
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!targetId || !file) return;
+    if (!file.type.startsWith("image/")) {
+      onToast?.("error", "Choisis une image (JPG, PNG ou WebP).");
+      return;
+    }
+    try {
+      const compressed = await compressProfessorImage(file);
+      setReplyImages((prev) => ({
+        ...prev,
+        [targetId]: {
+          attachment: compressed.attachment,
+          previewUrl: compressed.previewUrl,
+          name: file.name,
+        },
+      }));
+    } catch {
+      onToast?.("error", "Impossible de lire cette photo.");
+    }
+  };
+
+  const handleSendInChatReply = async (item: ProfessorInboxItem) => {
+    const text = (replyDrafts[item.id] || "").trim();
+    const img = replyImages[item.id] || null;
+    if (!text && !img) return;
+
+    setBusyId(item.id);
+    try {
+      const res = await fetch(`/api/admin/inbox/${encodeURIComponent(item.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          replyText: text,
+          replyPole: item.pole,
+          replyImage: img?.attachment,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.item) {
+        setItems((prev) => {
+          const next = prev.map((m) =>
+            m.id === item.id ? (data.item as ProfessorInboxItem) : m
+          );
+          onUnreadCountChange?.(next.filter((m) => m.status === "new").length);
+          return next;
+        });
+        setReplyDrafts((prev) => ({ ...prev, [item.id]: "" }));
+        setReplyImages((prev) => ({ ...prev, [item.id]: null }));
+        setReplyOpenId(null);
+        setJustRepliedAlertId(data.studentWhatsappNotified ? null : item.id);
+        onToast?.(
+          "success",
+          data.studentWhatsappNotified
+            ? `Réponse publiée dans le chat de ${item.studentName} + notification WhatsApp envoyée automatiquement !`
+            : `Réponse publiée dans le chat de ${item.studentName} ! Tu peux l'avertir sur WhatsApp en 1 clic ci-dessous.`
+        );
+      } else {
+        onToast?.("error", data.error || "Impossible d'envoyer la réponse.");
+      }
+    } catch {
+      onToast?.("error", "Erreur réseau lors de l'envoi de la réponse.");
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const handleToggleStatus = async (item: ProfessorInboxItem) => {
     const nextStatus = item.status === "resolved" ? "new" : "resolved";
@@ -224,6 +349,15 @@ export function ProfessorInboxPanel({
 
   return (
     <div className="space-y-5 animate-fadeIn">
+      {/* Input fichier partagé pour joindre une photo de corrigé manuscrit */}
+      <input
+        ref={replyFileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={handleReplyPhotoPick}
+        className="hidden"
+      />
+
       {/* ── En-tête + Statut Relais Telegram ── */}
       <div className={`rounded-2xl border p-4 sm:p-5 space-y-4 ${cardBg}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -233,7 +367,7 @@ export function ProfessorInboxPanel({
             </div>
             <div>
               <h2 className="font-display text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                <span>Boîte de réception Professeurs (Tuteur IA)</span>
+                <span>Boîte de réception Professeurs (Chat hybride Prof + IA)</span>
                 {unreadCount > 0 && (
                   <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-black">
                     {unreadCount} nouveau{unreadCount > 1 ? "x" : ""}
@@ -241,7 +375,7 @@ export function ProfessorInboxPanel({
                 )}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Tous les essais d&apos;exercices, photos de copies et signalements transmis par les étudiants sont archivés ici de façon permanente.
+                Réponds directement dans le chat de l&apos;étudiant (texte, formules LaTeX $...$ ou photo de corrigé) : ta réponse apparaîtra avec ton badge officiel au milieu de sa conversation avec le Tuteur IA.
               </p>
             </div>
           </div>
@@ -257,7 +391,7 @@ export function ProfessorInboxPanel({
           </button>
         </div>
 
-        {/* Barre de statut Telegram (push instantané + photos + bouton WhatsApp 1 clic) */}
+        {/* Barre de statut Telegram */}
         <div
           className={`rounded-xl border px-3.5 py-2.5 text-xs ${
             bothTelegramActive
@@ -270,11 +404,11 @@ export function ProfessorInboxPanel({
               <Send className="w-3.5 h-3.5 shrink-0" />
               {bothTelegramActive ? (
                 <span className="font-semibold">
-                  Relais Telegram instantané actif (Maths + PC) — photos d&apos;exercices &amp; réponse WhatsApp 1 clic opérationnels.
+                  Alertes push Telegram actives (Maths + PC) — photos d&apos;exercices &amp; lien WhatsApp 1 clic opérationnels.
                 </span>
               ) : (
                 <span className="font-semibold">
-                  Notifications push Telegram :{" "}
+                  Alertes push Telegram :{" "}
                   <span className="font-mono">
                     Bot {telegramRelay?.botConfigured ? "✓" : "à activer"} · Maths{" "}
                     {telegramRelay?.mathsConfigured ? "✓" : "à activer"} · PC{" "}
@@ -290,7 +424,9 @@ export function ProfessorInboxPanel({
                 onClick={() => setShowTelegramGuide((v) => !v)}
                 className="inline-flex items-center gap-1 font-bold underline underline-offset-2 cursor-pointer"
               >
-                <span>{showTelegramGuide ? "Masquer le guide" : "Activer Telegram (1 min, gratuit)"}</span>
+                <span>
+                  {showTelegramGuide ? "Masquer le guide" : "Activer Telegram (1 min, gratuit)"}
+                </span>
                 {showTelegramGuide ? (
                   <ChevronUp className="w-3.5 h-3.5" />
                 ) : (
@@ -305,8 +441,7 @@ export function ProfessorInboxPanel({
               <p>
                 <strong>1. Créer le bot (30 sec) :</strong> sur Telegram, écris à{" "}
                 <code className="font-mono font-bold">@BotFather</code> → envoie{" "}
-                <code className="font-mono font-bold">/newbot</code> → choisis le nom{" "}
-                <em>PrépaSciences Profs</em> → copie le token reçu dans Vercel sous{" "}
+                <code className="font-mono font-bold">/newbot</code> → copie le token reçu dans Vercel sous{" "}
                 <code className="font-mono font-bold">TELEGRAM_BOT_TOKEN</code>.
               </p>
               <p>
@@ -323,9 +458,6 @@ export function ProfessorInboxPanel({
                   <strong>TELEGRAM_CHAT_ID_PC</strong> = ID Telegram de Pr. Hassan Eddams
                 </li>
               </ul>
-              <p className="text-[11px] opacity-85">
-                Une fois ajoutées dans <strong>Vercel → Environment Variables</strong> + <strong>Redeploy</strong>, chaque photo d&apos;exercice et signalement arrive instantanément sur Telegram avec un bouton <strong>« Répondre sur WhatsApp »</strong> en 1 clic !
-              </p>
             </div>
           )}
         </div>
@@ -393,7 +525,9 @@ export function ProfessorInboxPanel({
 
       {/* ── Liste des messages reçus ── */}
       {loading ? (
-        <div className={`rounded-2xl border p-12 flex items-center justify-center gap-2 text-sm text-slate-500 ${cardBg}`}>
+        <div
+          className={`rounded-2xl border p-12 flex items-center justify-center gap-2 text-sm text-slate-500 ${cardBg}`}
+        >
           <Loader2 className="w-4 h-4 animate-spin text-[#5B21B6]" />
           <span>Chargement de la boîte de réception...</span>
         </div>
@@ -404,7 +538,7 @@ export function ProfessorInboxPanel({
             Aucun message dans cette vue
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-            Dès qu&apos;un étudiant enverra un essai d&apos;exercice, une photo ou un signalement depuis le Tuteur IA, il apparaîtra instantanément ici (et sur Telegram si activé).
+            Dès qu&apos;un étudiant enverra un essai d&apos;exercice, une photo ou un signalement depuis le Tuteur IA, tu pourras lui répondre ici directement dans son chat.
           </p>
         </div>
       ) : (
@@ -412,9 +546,13 @@ export function ProfessorInboxPanel({
           {filteredItems.map((item) => {
             const reasonMeta = getReasonMeta(item.reason);
             const ReasonIcon = reasonMeta.icon;
-            const waUrl = buildWhatsappUrl(item);
+            const replies = item.professorReplies || [];
+            const waUrl = buildWhatsappUrl(item, replies.length > 0);
             const isNew = item.status === "new";
             const isBusy = busyId === item.id;
+            const isReplyOpen = replyOpenId === item.id;
+            const draft = replyDrafts[item.id] || "";
+            const draftImg = replyImages[item.id] || null;
 
             return (
               <article
@@ -422,11 +560,10 @@ export function ProfessorInboxPanel({
                 className={`rounded-2xl border p-4 sm:p-5 transition-all ${cardBg} ${
                   isNew
                     ? "ring-1 ring-[#5B21B6]/35 border-[#5B21B6]/45 dark:border-purple-500/45"
-                    : "opacity-85"
+                    : ""
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  {/* Badges haut gauche */}
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
                       className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
@@ -482,7 +619,7 @@ export function ProfessorInboxPanel({
                   )}
                 </div>
 
-                {/* Contenu du message / essai + photo éventuelle */}
+                {/* Message de l'étudiant + photo éventuelle */}
                 <div className="mt-3 grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3 items-start">
                   <div className="space-y-2 min-w-0">
                     <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 text-[13px] text-slate-800 dark:text-slate-100 whitespace-pre-wrap break-words leading-relaxed">
@@ -517,18 +654,168 @@ export function ProfessorInboxPanel({
                   )}
                 </div>
 
+                {/* Historique des réponses déjà envoyées par le professeur dans le chat de l'étudiant */}
+                {replies.length > 0 && (
+                  <div className="mt-3 space-y-2">
+                    {replies.map((rep) => (
+                      <div
+                        key={rep.id}
+                        className="p-3.5 rounded-xl bg-[#F8F3E6]/70 dark:bg-amber-950/20 border border-[#C6A15B]/40 dark:border-amber-500/30 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="inline-flex items-center gap-1.5 font-bold text-[#7D601E] dark:text-[#E3C789]">
+                            <GraduationCap className="w-3.5 h-3.5" />
+                            <span>{rep.authorName} · Affiché dans le chat de l&apos;étudiant</span>
+                          </span>
+                          <span className="font-mono text-slate-400">
+                            {formatDateFr(rep.createdAt)}
+                          </span>
+                        </div>
+                        <MathMarkdown content={rep.text} />
+                        {rep.imageDataUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setZoomImageUrl(rep.imageDataUrl!)}
+                            className="inline-block rounded-lg overflow-hidden border border-[#C6A15B]/40 cursor-zoom-in"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={rep.imageDataUrl}
+                              alt="Photo de correction du professeur"
+                              className="max-h-44 object-contain bg-white dark:bg-slate-900"
+                            />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Composer de réponse directe dans le chat de l'étudiant */}
+                {isReplyOpen && (
+                  <div className="mt-3.5 p-3.5 rounded-xl bg-[#FAF8FF] dark:bg-slate-900/90 border border-purple-200 dark:border-purple-500/35 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#162A4A] dark:text-white">
+                      <span>Réponse officielle (visible directement dans le chat de {item.studentName})</span>
+                      <button
+                        type="button"
+                        onClick={() => setReplyOpenId(null)}
+                        className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    {draftImg && (
+                      <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                        <div className="flex items-center gap-2 min-w-0">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={draftImg.previewUrl}
+                            alt="Aperçu photo professeur"
+                            className="w-9 h-9 rounded object-cover"
+                          />
+                          <span className="text-xs text-slate-700 dark:text-slate-200 truncate">
+                            {draftImg.name}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setReplyImages((prev) => ({ ...prev, [item.id]: null }))
+                          }
+                          className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+
+                    <textarea
+                      value={draft}
+                      onChange={(e) =>
+                        setReplyDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                      }
+                      rows={3}
+                      placeholder="Écris ta réponse pédagogique ici (tu peux utiliser LaTeX comme $\det(A)=0$ ou joindre une photo manuscrite)..."
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0E1525] px-3 py-2 text-xs sm:text-[13px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#5B21B6]"
+                    />
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          replyUploadTargetRef.current = item.id;
+                          replyFileInputRef.current?.click();
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#5B21B6] text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                      >
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>Joindre photo / corrigé manuscrit</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isBusy || (!draft.trim() && !draftImg)}
+                        onClick={() => void handleSendInChatReply(item)}
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {isBusy ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Send className="w-3.5 h-3.5" />
+                        )}
+                        <span>Envoyer dans le chat</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Bandeau 1 clic pour avertir l'étudiant sur WhatsApp juste après l'envoi de la réponse */}
+                {justRepliedAlertId === item.id && waUrl && (
+                  <div className="mt-3 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-500/35 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+                      Réponse publiée dans le chat de {item.studentName} ! Avertir l&apos;étudiant sur WhatsApp :
+                    </span>
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setJustRepliedAlertId(null)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>Notifier sur WhatsApp (1 clic)</span>
+                    </a>
+                  </div>
+                )}
+
                 {/* Actions rapides */}
                 <div className="mt-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setReplyOpenId((prev) => (prev === item.id ? null : item.id))
+                      }
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      <Reply className="w-3.5 h-3.5" />
+                      <span>
+                        {replies.length > 0
+                          ? "Ajouter une réponse dans le chat"
+                          : "Répondre dans le chat"}
+                      </span>
+                    </button>
+
                     {waUrl && (
                       <a
                         href={waUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
-                        <span>Répondre sur WhatsApp</span>
+                        <span>{replies.length > 0 ? "Notifier sur WhatsApp" : "WhatsApp"}</span>
                       </a>
                     )}
 
@@ -541,7 +828,7 @@ export function ProfessorInboxPanel({
                       {isNew ? (
                         <>
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                          <span>Marquer comme traité</span>
+                          <span>Marquer traité</span>
                         </>
                       ) : (
                         <>
@@ -568,12 +855,12 @@ export function ProfessorInboxPanel({
         </div>
       )}
 
-      {/* Lightbox zoom photo d'exercice */}
+      {/* Lightbox zoom photo */}
       {zoomImageUrl && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Aperçu agrandi de la photo de l'exercice"
+          aria-label="Aperçu agrandi de la photo"
           onClick={() => setZoomImageUrl(null)}
           className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"
         >
@@ -588,7 +875,7 @@ export function ProfessorInboxPanel({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={zoomImageUrl}
-            alt="Photo d'exercice en grand format"
+            alt="Photo en grand format"
             onClick={(e) => e.stopPropagation()}
             className="max-w-full max-h-[90vh] rounded-2xl shadow-2xl border border-white/15 object-contain bg-slate-900"
           />

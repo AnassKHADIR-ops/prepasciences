@@ -473,3 +473,50 @@ export async function sendAutomaticProfessorNotification(params: {
     needsRelaySetup: true,
   };
 }
+
+/**
+ * Notifie automatiquement l'étudiant sur WhatsApp (si Meta WhatsApp Cloud API est configurée)
+ * que son professeur vient de répondre directement dans le chat PrépaSciences.
+ */
+export async function tryNotifyStudentOnWhatsapp(params: {
+  studentPhone: string;
+  studentName: string;
+  professorName: string;
+  pole: "maths" | "pc";
+  hasPhoto: boolean;
+}): Promise<boolean> {
+  const digits = sanitizePhoneDigits(params.studentPhone || "");
+  if (digits.length < 9 || digits === "212600000000") return false;
+
+  const cloudToken = getEnv("WHATSAPP_CLOUD_TOKEN");
+  const cloudPhoneId = getEnv("WHATSAPP_CLOUD_PHONE_ID");
+  if (cloudToken.length <= 10 || cloudPhoneId.length <= 3) {
+    return false;
+  }
+
+  const poleLabel = params.pole === "maths" ? "Mathématiques" : "Physique-Chimie";
+  const bodyText = `Bonjour ${params.studentName}, ${params.professorName} (${poleLabel}) vient de répondre à ta question${params.hasPhoto ? " (avec photo)" : ""} dans ton espace PrépaSciences. Ouvre la plateforme et clique sur le Tuteur IA pour consulter sa réponse : https://www.prepasciences.com/espace-candidats`;
+
+  try {
+    const res = await fetch(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(cloudPhoneId)}/messages`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${cloudToken}`,
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          to: digits,
+          type: "text",
+          text: { body: bodyText },
+        }),
+        signal: AbortSignal.timeout(12000),
+      }
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}

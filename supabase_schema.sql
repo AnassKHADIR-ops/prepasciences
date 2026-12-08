@@ -164,7 +164,9 @@ CREATE TABLE IF NOT EXISTS public.professor_inbox (
   delivered_via TEXT NOT NULL DEFAULT 'inbox',
   created_at TIMESTAMPTZ DEFAULT NOW(),
   resolved_at TIMESTAMPTZ,
-  resolved_by TEXT
+  resolved_by TEXT,
+  professor_replies JSONB NOT NULL DEFAULT '[]'::jsonb,
+  student_unread BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE INDEX IF NOT EXISTS idx_professor_inbox_pole_status ON public.professor_inbox(pole, status);
