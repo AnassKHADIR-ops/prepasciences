@@ -67,6 +67,11 @@ export interface AiChatStatusResponse {
   userRole?: "student" | "teacher" | "admin";
   quota: AiQuotaInfo;
   providers: AiProviderStatus;
+  telegramRelay?: {
+    botConfigured: boolean;
+    mathsConfigured: boolean;
+    pcConfigured: boolean;
+  };
   whatsappRelay?: {
     mathsConfigured: boolean;
     pcConfigured: boolean;
@@ -91,14 +96,43 @@ export interface AiEscalateRequest {
   studentMessage: string;
   aiSummary?: string;
   hadPhoto?: boolean;
+  image?: AiImageAttachment;
   currentPath?: string;
 }
 
+export type ProfessorDeliveryChannel =
+  | "telegram"
+  | "whatsapp_cloud"
+  | "callmebot"
+  | "webhook"
+  | "inbox";
+
 export interface AiEscalateResponse {
   success: boolean;
-  deliveredVia?: "callmebot" | "whatsapp_cloud" | "webhook" | "queued";
+  deliveredVia?: ProfessorDeliveryChannel;
+  savedToInbox?: boolean;
+  inboxId?: string;
   professorName?: string;
   message?: string;
-  needsProfessorSetup?: boolean;
+  needsRelaySetup?: boolean;
   error?: string;
+}
+
+export interface ProfessorInboxItem {
+  id: string;
+  pole: "maths" | "pc";
+  reason: AiEscalationReason;
+  status: "new" | "resolved";
+  studentName: string;
+  studentEmail: string;
+  studentPhone: string;
+  studentFiliere: string;
+  studentMessage: string;
+  aiSummary?: string;
+  imageDataUrl?: string;
+  currentPath?: string;
+  deliveredVia: ProfessorDeliveryChannel;
+  createdAt: string;
+  resolvedAt?: string;
+  resolvedBy?: string;
 }

@@ -146,3 +146,31 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sessions;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.exercises;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.exercise_corrections;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.fiches;
+
+-- ── 8. Boîte de réception Professeurs (Essais d'exercices & Signalements depuis le Tuteur IA) ──
+CREATE TABLE IF NOT EXISTS public.professor_inbox (
+  id TEXT PRIMARY KEY,
+  pole TEXT CHECK (pole IN ('maths', 'pc')) NOT NULL,
+  reason TEXT CHECK (reason IN ('essai', 'blocage', 'probleme')) NOT NULL DEFAULT 'blocage',
+  status TEXT CHECK (status IN ('new', 'resolved')) NOT NULL DEFAULT 'new',
+  student_name TEXT NOT NULL,
+  student_email TEXT NOT NULL,
+  student_phone TEXT NOT NULL DEFAULT '',
+  student_filiere TEXT NOT NULL DEFAULT 'CPGE',
+  student_message TEXT NOT NULL,
+  ai_summary TEXT,
+  image_data_url TEXT,
+  current_path TEXT,
+  delivered_via TEXT NOT NULL DEFAULT 'inbox',
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  resolved_at TIMESTAMPTZ,
+  resolved_by TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_professor_inbox_pole_status ON public.professor_inbox(pole, status);
+CREATE INDEX IF NOT EXISTS idx_professor_inbox_created ON public.professor_inbox(created_at DESC);
+
+ALTER TABLE public.professor_inbox ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "App Full Access Professor Inbox" ON public.professor_inbox
+  FOR ALL USING (true) WITH CHECK (true);

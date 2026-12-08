@@ -31,8 +31,10 @@ import {
   KeyRound,
   ShieldCheck,
   Lock,
+  Inbox,
 } from "lucide-react";
 import { CrestIcon } from "@/components/ui/AcademicIcons";
+import { ProfessorInboxPanel } from "@/components/dashboard/ProfessorInboxPanel";
 
 export default function DashboardProfPage() {
   const isMounted = useSyncExternalStore(
@@ -75,7 +77,36 @@ export default function DashboardProfPage() {
   } = useCourses();
 
   // Navigation par onglets
-  const [activeTab, setActiveTab] = useState<"students" | "single_add" | "batch_add" | "modules_mgmt" | "supabase">("students");
+  const [activeTab, setActiveTab] = useState<
+    "students" | "inbox" | "single_add" | "batch_add" | "modules_mgmt" | "supabase"
+  >("students");
+  const [inboxUnreadCount, setInboxUnreadCount] = useState(0);
+
+  // Ouvrir directement l'onglet Boîte de réception via ?tab=inbox (depuis Telegram) + charger le badge non-lus
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("tab") === "inbox") {
+        setActiveTab("inbox");
+      }
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!isAuthReady || (!isAdmin && !isTeacher)) return;
+    let cancelled = false;
+    fetch("/api/admin/inbox", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.success && typeof data.unreadCount === "number") {
+          setInboxUnreadCount(data.unreadCount);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthReady, isAdmin, isTeacher]);
 
   // Thème Sombre / Mode Naturel
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -1009,6 +1040,26 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
 
           <button
             type="button"
+            onClick={() => setActiveTab("inbox")}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+              activeTab === "inbox"
+                ? "bg-purple-600 text-white shadow-md shadow-purple-600/25"
+                : theme === "dark"
+                ? "text-slate-400 hover:text-white"
+                : "text-slate-700 hover:text-slate-950 hover:bg-white/80"
+            }`}
+          >
+            <Inbox className="w-4 h-4" />
+            <span>Boîte de réception IA</span>
+            {inboxUnreadCount > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white font-black text-[10px]">
+                {inboxUnreadCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab("single_add")}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
               activeTab === "single_add"
@@ -1067,6 +1118,17 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
             <span>Guide Supabase & SQL</span>
           </button>
         </div>
+
+        {/* ══════════════════════════════════════════════════════════════════ */}
+        {/* ONGLET 1 BIS : BOÎTE DE RÉCEPTION IA (ESSAIS, PHOTOS & SIGNALEMENTS) */}
+        {/* ══════════════════════════════════════════════════════════════════ */}
+        {activeTab === "inbox" && (
+          <ProfessorInboxPanel
+            theme={theme}
+            onUnreadCountChange={setInboxUnreadCount}
+            onToast={showToast}
+          />
+        )}
 
         {/* ══════════════════════════════════════════════════════════════════ */}
         {/* ONGLET 1 : GESTION DES ÉTUDIANTS (OPTION A)                         */}

@@ -43,6 +43,7 @@ interface ChatMessageItem {
   role: "user" | "assistant";
   text: string;
   imagePreview?: string;
+  imageAttachment?: AiImageAttachment;
   hadPhoto?: boolean;
   resources?: AiResourceRecommendation[];
   escalation?: AiEscalationSuggestion;
@@ -194,10 +195,16 @@ export function AiTutorWidget() {
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   // Panneau rapide "Contacter un professeur / Signaler un problème"
+  const profFileInputRef = useRef<HTMLInputElement | null>(null);
   const [showProfPanel, setShowProfPanel] = useState(false);
   const [profPanelPole, setProfPanelPole] = useState<"maths" | "pc">("maths");
   const [profPanelReason, setProfPanelReason] = useState<AiEscalationReason>("essai");
   const [profPanelMessage, setProfPanelMessage] = useState("");
+  const [profPanelImage, setProfPanelImage] = useState<{
+    attachment: AiImageAttachment;
+    previewUrl: string;
+    name: string;
+  } | null>(null);
   const [profPanelSending, setProfPanelSending] = useState(false);
   const [profPanelFeedback, setProfPanelFeedback] = useState<{
     type: "success" | "error";
@@ -423,12 +430,16 @@ export function AiTutorWidget() {
       const pole = poleOverride || targetMsg.escalationPoleOverride || targetMsg.escalation.pole;
       const reason = targetMsg.escalation.reason;
 
-      // Récupérer le dernier message de l'étudiant juste avant cette réponse IA
+      // Récupérer le dernier message (et l'éventuelle photo récente) de l'étudiant avant cette réponse IA
       const msgIdx = messages.findIndex((m) => m.id === targetMsg.id);
       const precedingUsers = messages
         .slice(0, msgIdx >= 0 ? msgIdx : messages.length)
         .filter((m) => m.role === "user");
       const lastUserMsg = precedingUsers[precedingUsers.length - 1];
+      const recentPhotoMsg = [...precedingUsers]
+        .reverse()
+        .slice(0, 3)
+        .find((m) => Boolean(m.imageAttachment));
 
       setMessages((prev) =>
         prev.map((m) =>
@@ -447,7 +458,8 @@ export function AiTutorWidget() {
             reason,
             studentMessage: lastUserMsg?.text || targetMsg.escalation.summary,
             aiSummary: targetMsg.escalation.summary,
-            hadPhoto: Boolean(lastUserMsg?.hadPhoto),
+            hadPhoto: Boolean(recentPhotoMsg || lastUserMsg?.hadPhoto),
+            image: recentPhotoMsg?.imageAttachment,
             currentPath: pathname,
           }),
         });
@@ -500,10 +512,31 @@ export function AiTutorWidget() {
     [messages, pathname]
   );
 
+  const handleProfImagePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setProfPanelFeedback({ type: "error", text: "Choisis une image (JPG, PNG ou WebP)." });
+      return;
+    }
+    try {
+      const compressed = await compressImageFile(file);
+      setProfPanelImage({
+        attachment: compressed.attachment,
+        previewUrl: compressed.previewUrl,
+        name: file.name,
+      });
+      setProfPanelFeedback(null);
+    } catch {
+      setProfPanelFeedback({ type: "error", text: "Impossible de lire cette image." });
+    }
+  };
+
   // Envoi manuel depuis le panneau rapide "Contacter un professeur / Signaler un problème"
   const handleProfPanelSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (profPanelSending || !profPanelMessage.trim()) return;
+    if (profPanelSending || (!profPanelMessage.trim() && !profPanelImage)) return;
     setProfPanelSending(true);
     setProfPanelFeedback(null);
 
@@ -514,7 +547,10 @@ export function AiTutorWidget() {
         body: JSON.stringify({
           pole: profPanelPole,
           reason: profPanelReason,
-          studentMessage: profPanelMessage.trim(),
+          studentMessage:
+            profPanelMessage.trim() || "Photo d'essai / exercice envoyée au professeur",
+          hadPhoto: Boolean(profPanelImage),
+          image: profPanelImage?.attachment,
           currentPath: pathname,
         }),
       });
@@ -535,6 +571,7 @@ export function AiTutorWidget() {
           `Message transmis automatiquement à ${getProfessorDisplayName(profPanelPole)}.`,
       });
       setProfPanelMessage("");
+      setProfPanelImage(null);
     } catch {
       setProfPanelFeedback({
         type: "error",
@@ -582,6 +619,7 @@ export function AiTutorWidget() {
         role: "user",
         text: text || "Peux-tu analyser cette photo d'exercice et m'aider ?",
         imagePreview: imgToSend?.previewUrl,
+        imageAttachment: imgToSend?.attachment,
         hadPhoto: Boolean(imgToSend),
       };
 
@@ -987,17 +1025,58 @@ export function AiTutorWidget() {
                 </select>
               </div>
 
+              {profPanelImage && (
+                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={profPanelImage.previewUrl}
+                      alt="Photo de ton essai"
+                      className="w-8 h-8 rounded object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                    />
+                    <span className="text-[11px] text-slate-700 dark:text-slate-200 truncate">
+                      {profPanelImage.name}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setProfPanelImage(null)}
+                    aria-label="Retirer la photo"
+                    className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
               <div className="flex items-end gap-2">
+                <input
+                  ref={profFileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleProfImagePick}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => profFileInputRef.current?.click()}
+                  disabled={profPanelSending}
+                  title="Joindre une photo de ton essai"
+                  aria-label="Joindre une photo de ton essai"
+                  className="shrink-0 w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-[#5B21B6] hover:text-[#5B21B6] flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <Camera className="w-4 h-4" />
+                </button>
                 <textarea
                   value={profPanelMessage}
                   onChange={(e) => setProfPanelMessage(e.target.value)}
                   rows={2}
-                  placeholder="Décris ton essai, ton blocage ou le problème rencontré..."
+                  placeholder="Décris ton essai, ton blocage ou le problème rencontré (photo possible)..."
                   className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#5B21B6] resize-none"
                 />
                 <button
                   type="submit"
-                  disabled={profPanelSending || !profPanelMessage.trim()}
+                  disabled={profPanelSending || (!profPanelMessage.trim() && !profPanelImage)}
                   className="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {profPanelSending ? (

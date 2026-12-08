@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { checkRateLimit, getServerSession } from "@/lib/server/authSecurity";
 import { matchPlatformResources } from "@/lib/server/aiCatalogMatcher";
 import { generateAiResponse, getAiProviderStatus } from "@/lib/server/aiRouter";
-import { getProfessorTarget, getWhatsappRelayStatus } from "@/lib/server/professorNotify";
+import {
+  getProfessorTarget,
+  getTelegramRelayStatus,
+  getWhatsappRelayStatus,
+} from "@/lib/server/professorNotify";
 import {
   AiChatRequest,
   AiChatResponse,
@@ -231,6 +235,7 @@ export async function GET() {
   const providers = getAiProviderStatus();
   const authorized = isAuthorizedUser(session);
   const quota = readUserQuota(session);
+  const telegramRelay = getTelegramRelayStatus();
   const whatsappRelay = getWhatsappRelayStatus();
 
   const payload: AiChatStatusResponse = {
@@ -241,6 +246,7 @@ export async function GET() {
     userRole: session?.role,
     quota,
     providers,
+    telegramRelay,
     whatsappRelay,
   };
 
