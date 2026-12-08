@@ -693,30 +693,44 @@ export function AiTutorWidget() {
       setIsSending(true);
 
       try {
-        const res = await fetch("/api/ai/chat", {
+        const requestBody = JSON.stringify({
+          message: text,
+          subject: "auto",
+          mode: "guide",
+          history: historyPayload,
+          image: imgToSend?.attachment,
+          currentPath: pathname,
+        });
+
+        let res = await fetch("/api/ai/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            message: text,
-            subject: "auto",
-            mode: "guide",
-            history: historyPayload,
-            image: imgToSend?.attachment,
-            currentPath: pathname,
-          }),
+          body: requestBody,
         });
+
+        // Nouvelle tentative automatique silencieuse en cas d'indisponibilité passagère (502/503/504)
+        if (res.status >= 502 && res.status <= 504) {
+          await new Promise((r) => setTimeout(r, 700));
+          res = await fetch("/api/ai/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: requestBody,
+          });
+        }
 
         const data = (await res.json().catch(() => ({}))) as AiChatResponse;
 
         if (!res.ok || !data.success) {
+          const fallbackErr =
+            res.status === 401
+              ? "Ta session a expiré. Reconnecte-toi pour continuer sur le Support PrépaSciences."
+              : "Le Support PrépaSciences est momentanément très sollicité. Réessaie dans quelques secondes ou contacte directement ton professeur via le bouton « Professeur ».";
           setMessages((prev) => [
             ...prev,
             {
               id: `err-${Date.now()}`,
               role: "assistant",
-              text:
-                data.error ||
-                "Impossible de contacter le Support PrépaSciences pour le moment. Réessaie dans quelques secondes.",
+              text: data.error || fallbackErr,
               resources: data.resources,
               escalation: data.escalation,
               escalationState: data.escalation ? "idle" : undefined,

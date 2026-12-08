@@ -55,48 +55,81 @@ function parseModelChain(envVarName: string, defaults: string[]): string[] {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  return custom.length > 0 ? [...custom, ...defaults.filter((d) => !custom.includes(d))] : defaults;
+  return custom.length > 0
+    ? [...custom, ...defaults.filter((d) => !custom.includes(d))]
+    : defaults;
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`TIMEOUT_${label}_${ms}ms`));
+    }, ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
 }
 
 /**
- * Provider 1: Google Gemini API (Official @google/genai SDK — Interactions API)
- * Free Tier models (no credit card): gemini-4-hydrogen, gemini-3.5-flash-lite, gemini-3.1-flash-lite.
- * Supports multimodal vision (photos of exercises, handwritten work, PDF screenshots).
+ * Provider Gemini (SDK officiel @google/genai — Interactions API)
+ * - Modèles rapides et vérifiés sur le palier gratuit : gemini-3.5-flash-lite, gemini-3.1-flash-lite (~0.8s–1.3s).
+ * - Utilise `apiVersion: "v1beta"` pour les entrées multimodales (photos d'exercices), requis par l'API Interactions.
+ * - Timeout strict par tentative pour éviter tout blocage 504 sur Vercel.
  */
-async function tryGemini(params: AiGenerationParams): Promise<AiGenerationResult> {
+async function tryGemini(
+  params: AiGenerationParams,
+  deadlineMs: number
+): Promise<AiGenerationResult> {
   const apiKey = getGeminiApiKey();
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY non configurée");
   }
 
   const models = parseModelChain("GEMINI_AI_MODELS", [
-    "gemini-4-hydrogen",
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
   ]);
 
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = params.image
+    ? new GoogleGenAI({ apiKey, apiVersion: "v1beta" })
+    : new GoogleGenAI({ apiKey });
 
-  // Format recent conversation history into a concise multi-turn transcript
   const historyPrefix =
     params.history.length > 0
       ? `Historique récent de l'échange :\n${params.history
           .slice(-6)
-          .map((m) => `${m.role === "user" ? "Étudiant" : "Tuteur PrépaSciences"}: ${m.text}`)
+          .map(
+            (m) =>
+              `${m.role === "user" ? "Étudiant" : "Support PrépaSciences"}: ${m.text}`
+          )
           .join("\n\n")}\n\nNouvelle question de l'étudiant :\n`
       : "";
 
   const fullTextPrompt = `${historyPrefix}${params.userMessage}`;
-
   let lastError: unknown = null;
 
   for (const model of models) {
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs < 2000) break;
+
+    const perAttemptMs = Math.min(params.image ? 11000 : 7500, remainingMs);
+
     try {
       const interactionInput = params.image
         ? [
             {
               type: "text" as const,
-              text: fullTextPrompt || "Analyse cette image d'exercice et aide-moi à le résoudre.",
+              text:
+                fullTextPrompt ||
+                "Analyse cette photo d'exercice et aide-moi à le résoudre.",
             },
             {
               type: "image" as const,
@@ -106,15 +139,19 @@ async function tryGemini(params: AiGenerationParams): Promise<AiGenerationResult
           ]
         : fullTextPrompt;
 
-      const interaction = await ai.interactions.create({
-        model,
-        system_instruction: params.systemInstruction,
-        input: interactionInput,
-        store: false,
-        generation_config: {
-          max_output_tokens: 2048,
-        },
-      });
+      const interaction = await withTimeout(
+        ai.interactions.create({
+          model,
+          system_instruction: params.systemInstruction,
+          input: interactionInput,
+          store: false,
+          generation_config: {
+            max_output_tokens: 2048,
+          },
+        }),
+        perAttemptMs,
+        `GEMINI_${model}`
+      );
 
       const text = (interaction.output_text || "").trim();
       if (text) {
@@ -124,7 +161,10 @@ async function tryGemini(params: AiGenerationParams): Promise<AiGenerationResult
     } catch (err) {
       lastError = err;
       const msg = err instanceof Error ? err.message : String(err);
-      console.warn(`[AI Router] Gemini model "${model}" failed, trying next:`, msg.slice(0, 180));
+      console.warn(
+        `[AI Router] Gemini model "${model}" failed, trying next:`,
+        msg.slice(0, 180)
+      );
     }
   }
 
@@ -132,10 +172,13 @@ async function tryGemini(params: AiGenerationParams): Promise<AiGenerationResult
 }
 
 /**
- * Provider 2: Groq Free Tier (OpenAI-compatible REST API — ultra-fast, 1000 RPD free)
- * Ideal high-throughput text fallback when Gemini free RPM is saturated.
+ * Provider Groq Free Tier (ultra-rapide : 0.3s à 1.1s, quotas généreux gratuits)
+ * Modèles actifs vérifiés : openai/gpt-oss-120b, qwen/qwen3.8-27b, openai/gpt-oss-20b.
  */
-async function tryGroq(params: AiGenerationParams): Promise<AiGenerationResult> {
+async function tryGroq(
+  params: AiGenerationParams,
+  deadlineMs: number
+): Promise<AiGenerationResult> {
   const apiKey = getGroqApiKey();
   if (!apiKey) {
     throw new Error("GROQ_API_KEY non configurée");
@@ -146,8 +189,8 @@ async function tryGroq(params: AiGenerationParams): Promise<AiGenerationResult> 
 
   const models = parseModelChain("GROQ_AI_MODELS", [
     "openai/gpt-oss-120b",
-    "qwen/qwen3-32b",
-    "llama-3.3-70b-versatile",
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-20b",
   ]);
 
   const messages = [
@@ -162,11 +205,16 @@ async function tryGroq(params: AiGenerationParams): Promise<AiGenerationResult> 
   let lastError: unknown = null;
 
   for (const model of models) {
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs < 1800) break;
+
+    const perAttemptMs = Math.min(7500, remainingMs);
+
     try {
       const payload: Record<string, unknown> = {
         model,
         messages,
-        max_tokens: 2500,
+        max_tokens: 2200,
         temperature: 0.3,
       };
       if (model.startsWith("openai/gpt-oss")) {
@@ -180,7 +228,7 @@ async function tryGroq(params: AiGenerationParams): Promise<AiGenerationResult> 
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(22000),
+        signal: AbortSignal.timeout(perAttemptMs),
       });
 
       if (!res.ok) {
@@ -191,7 +239,6 @@ async function tryGroq(params: AiGenerationParams): Promise<AiGenerationResult> 
       const data = (await res.json()) as {
         choices?: Array<{ message?: { content?: string } }>;
       };
-      // Strip optional <think>...</think> blocks from reasoning models
       const raw = data?.choices?.[0]?.message?.content || "";
       const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
 
@@ -202,7 +249,10 @@ async function tryGroq(params: AiGenerationParams): Promise<AiGenerationResult> 
     } catch (err) {
       lastError = err;
       const msg = err instanceof Error ? err.message : String(err);
-      console.warn(`[AI Router] Groq model "${model}" failed, trying next:`, msg.slice(0, 180));
+      console.warn(
+        `[AI Router] Groq model "${model}" failed, trying next:`,
+        msg.slice(0, 180)
+      );
     }
   }
 
@@ -210,14 +260,21 @@ async function tryGroq(params: AiGenerationParams): Promise<AiGenerationResult> 
 }
 
 /**
- * Provider 3: OpenRouter Free Auto-Router ("openrouter/free")
- * Ultimate long-term resilience safety net: never breaks on model deprecations
- * because OpenRouter automatically routes to an active free model.
+ * Provider OpenRouter Free Auto-Router ("openrouter/free")
+ * Filet de sécurité long terme avec timeout strict.
  */
-async function tryOpenRouter(params: AiGenerationParams): Promise<AiGenerationResult> {
+async function tryOpenRouter(
+  params: AiGenerationParams,
+  deadlineMs: number
+): Promise<AiGenerationResult> {
   const apiKey = getOpenRouterApiKey();
   if (!apiKey) {
     throw new Error("OPENROUTER_API_KEY non configurée");
+  }
+
+  const remainingMs = deadlineMs - Date.now();
+  if (remainingMs < 2000) {
+    throw new Error("Budget temps insuffisant pour OpenRouter");
   }
 
   const models = parseModelChain("OPENROUTER_AI_MODELS", ["openrouter/free"]);
@@ -226,7 +283,9 @@ async function tryOpenRouter(params: AiGenerationParams): Promise<AiGenerationRe
     ? [
         {
           type: "text",
-          text: params.userMessage || "Analyse cette image d'exercice et aide-moi à le résoudre.",
+          text:
+            params.userMessage ||
+            "Analyse cette photo d'exercice et aide-moi à le résoudre.",
         },
         {
           type: "image_url",
@@ -249,6 +308,9 @@ async function tryOpenRouter(params: AiGenerationParams): Promise<AiGenerationRe
   let lastError: unknown = null;
 
   for (const model of models) {
+    const curRemaining = deadlineMs - Date.now();
+    if (curRemaining < 2000) break;
+
     try {
       const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
@@ -256,15 +318,15 @@ async function tryOpenRouter(params: AiGenerationParams): Promise<AiGenerationRe
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
           "HTTP-Referer": "https://www.prepasciences.com",
-          "X-Title": "PrepaSciences CPGE AI Tutor",
+          "X-Title": "PrepaSciences CPGE Support",
         },
         body: JSON.stringify({
           model,
           messages,
-          max_tokens: 2500,
+          max_tokens: 2200,
           temperature: 0.3,
         }),
-        signal: AbortSignal.timeout(25000),
+        signal: AbortSignal.timeout(Math.min(8000, curRemaining)),
       });
 
       if (!res.ok) {
@@ -294,9 +356,10 @@ async function tryOpenRouter(params: AiGenerationParams): Promise<AiGenerationRe
 }
 
 /**
- * Unified Resilient Multi-Provider Failover Chain:
- * - With image: Gemini (vision) -> OpenRouter (free)
- * - Text-only: Gemini -> Groq (1000 RPD fast) -> OpenRouter (auto-router safety net)
+ * Routeur multi-fournisseurs ultra-rapide et anti-timeout (budget global 20s) :
+ * - Avec photo : Gemini v1beta (gemini-3.5-flash-lite -> gemini-3.1-flash-lite) -> OpenRouter
+ * - Texte seul : Groq (0.3s–1.1s, quotas généreux) -> Gemini (0.9s–1.1s) -> OpenRouter
+ * Préserve le quota Gemini pour les photos tout en garantissant des réponses quasi instantanées.
  */
 export async function generateAiResponse(
   params: AiGenerationParams
@@ -306,22 +369,38 @@ export async function generateAiResponse(
     throw new Error("NO_PROVIDER_CONFIGURED");
   }
 
-  const attempts: Array<{ name: AiProviderName; fn: () => Promise<AiGenerationResult> }> = [];
+  const deadlineMs = Date.now() + 20000;
+  const attempts: Array<{
+    name: AiProviderName;
+    fn: () => Promise<AiGenerationResult>;
+  }> = [];
 
   if (params.image) {
-    if (status.gemini) attempts.push({ name: "gemini", fn: () => tryGemini(params) });
-    if (status.openrouter) attempts.push({ name: "openrouter", fn: () => tryOpenRouter(params) });
+    if (status.gemini)
+      attempts.push({ name: "gemini", fn: () => tryGemini(params, deadlineMs) });
+    if (status.openrouter)
+      attempts.push({
+        name: "openrouter",
+        fn: () => tryOpenRouter(params, deadlineMs),
+      });
     if (attempts.length === 0) {
       throw new Error("NO_VISION_PROVIDER");
     }
   } else {
-    if (status.gemini) attempts.push({ name: "gemini", fn: () => tryGemini(params) });
-    if (status.groq) attempts.push({ name: "groq", fn: () => tryGroq(params) });
-    if (status.openrouter) attempts.push({ name: "openrouter", fn: () => tryOpenRouter(params) });
+    if (status.groq)
+      attempts.push({ name: "groq", fn: () => tryGroq(params, deadlineMs) });
+    if (status.gemini)
+      attempts.push({ name: "gemini", fn: () => tryGemini(params, deadlineMs) });
+    if (status.openrouter)
+      attempts.push({
+        name: "openrouter",
+        fn: () => tryOpenRouter(params, deadlineMs),
+      });
   }
 
   const errors: string[] = [];
   for (const attempt of attempts) {
+    if (deadlineMs - Date.now() < 1500) break;
     try {
       return await attempt.fn();
     } catch (err) {
