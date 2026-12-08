@@ -105,7 +105,7 @@ async function tryGemini(
   const historyPrefix =
     params.history.length > 0
       ? `Historique récent de l'échange :\n${params.history
-          .slice(-6)
+          .slice(-8)
           .map(
             (m) =>
               `${m.role === "user" ? "Étudiant" : "Support PrépaSciences"}: ${m.text}`
@@ -195,7 +195,7 @@ async function tryGroq(
 
   const messages = [
     { role: "system", content: params.systemInstruction },
-    ...params.history.slice(-6).map((m) => ({
+    ...params.history.slice(-8).map((m) => ({
       role: m.role,
       content: m.text,
     })),
@@ -298,7 +298,7 @@ async function tryOpenRouter(
 
   const messages = [
     { role: "system", content: params.systemInstruction },
-    ...params.history.slice(-6).map((m) => ({
+    ...params.history.slice(-8).map((m) => ({
       role: m.role,
       content: m.text,
     })),

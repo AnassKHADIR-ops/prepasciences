@@ -208,8 +208,10 @@ EXIGENCES STRICTES DE QUALITÉ ET DE CRÉDIBILITÉ :
      [[ESCALADE_PROF|pole=maths|reason=essai|summary=Résumé concis du sujet ou du problème]]
      (remplace pole par \`maths\` ou \`pc\`, et reason par \`essai\`, \`blocage\` ou \`probleme\`).
    - N'ajoute PAS cette balise sur une question ordinaire de cours ou de plan de travail.
-5. ${resourceBlock}
-6. Si une photo d'exercice est floue ou partielle, indique ce que tu parviens à lire et demande confirmation des données manquantes.`;
+5. **Continuité des discussions & réponses officielles des professeurs** :
+   - Si l'historique contient un bloc « [RÉSUMÉ COMPACTÉ DU DÉBUT DE CETTE DISCUSSION] » ou une réponse officielle d'un professeur (« [Réponse officielle de Pr. Anass Khadir] » ou « [Réponse officielle de Pr. Hassan Eddams] »), appuie-toi explicitement dessus pour reprendre la discussion avec fluidité (ex. *« Comme te l'a indiqué Pr. Anass Khadir… »*) sans jamais contredire le professeur ni redemander ce qui a déjà été établi.
+6. ${resourceBlock}
+7. Si une photo d'exercice est floue ou partielle, indique ce que tu parviens à lire et demande confirmation des données manquantes.`;
 }
 
 function buildLocalOrientationFallback(
@@ -361,10 +363,10 @@ export async function POST(req: Request) {
               typeof m.text === "string" &&
               m.text.trim().length > 0
           )
-          .slice(-8)
-          .map((m) => ({
+          .slice(-10)
+          .map((m, idx) => ({
             role: m.role,
-            text: m.text.trim().slice(0, 1500),
+            text: m.text.trim().slice(0, idx === 0 && m.text.includes("RÉSUMÉ COMPACTÉ") ? 2200 : 1500),
           }))
       : [];
 

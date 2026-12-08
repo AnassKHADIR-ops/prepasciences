@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -15,7 +15,6 @@ import {
   ArrowLeft,
   ExternalLink,
   Loader2,
-  RotateCcw,
   AlertCircle,
   Copy,
   Check,
@@ -25,39 +24,36 @@ import {
   FileCheck2,
   HelpCircle,
   AlertTriangle,
+  History,
+  Plus,
+  MessageSquareText,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { MathMarkdown } from "./MathMarkdown";
 import { AiTutorAvatar } from "./AiTutorAvatar";
 import {
+  buildCompactedHistoryPayload,
+  ChatMessageItem,
+  detectThreadPole,
+  formatThreadDate,
+  generateThreadTitle,
+  loadUserThreads,
+  saveUserThreads,
+  SupportThread,
+  ThreadPole,
+} from "@/lib/aiChatHistory";
+import {
   AiChatResponse,
   AiChatStatusResponse,
   AiEscalateResponse,
   AiEscalationReason,
-  AiEscalationSuggestion,
   AiImageAttachment,
   AiResourceRecommendation,
   AiStudentRepliesResponse,
   ProfessorInboxItem,
 } from "@/types/ai";
 
-interface ChatMessageItem {
-  id: string;
-  role: "user" | "assistant" | "professor";
-  text: string;
-  imagePreview?: string;
-  imageAttachment?: AiImageAttachment;
-  hadPhoto?: boolean;
-  resources?: AiResourceRecommendation[];
-  escalation?: AiEscalationSuggestion;
-  escalationPoleOverride?: "maths" | "pc";
-  escalationState?: "idle" | "sending" | "sent" | "error";
-  escalationFeedback?: string;
-  professorName?: string;
-  professorPole?: "maths" | "pc";
-  professorTime?: string;
-  isError?: boolean;
-}
+type DrawerView = "chat" | "history" | "professor";
 
 const CALLOUT_STORAGE_KEY = "ps_ai_callout_dismissed_v1";
 
@@ -141,6 +137,7 @@ export function AiTutorWidget() {
   const pathname = usePathname();
   const router = useRouter();
   const { currentUser } = useAuth();
+  const userEmail = currentUser?.email?.trim().toLowerCase() || "";
 
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -153,12 +150,18 @@ export function AiTutorWidget() {
   const inputId = useId();
 
   const [isOpen, setIsOpen] = useState(false);
+  const [activeView, setActiveView] = useState<DrawerView>("chat");
+  const [historyFilter, setHistoryFilter] = useState<"all" | ThreadPole>("all");
   const [showCallout, setShowCallout] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [unreadProfCount, setUnreadProfCount] = useState(0);
   const [zoomedProfImage, setZoomedProfImage] = useState<string | null>(null);
   const [status, setStatus] = useState<AiChatStatusResponse | null>(null);
   const [statusLoading, setStatusLoading] = useState(false);
+
+  // Historique persistant des discussions de l'étudiant (séparé Maths & Physique-Chimie)
+  const [threads, setThreads] = useState<SupportThread[]>([]);
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
 
   const [inputValue, setInputValue] = useState("");
   const [pendingImage, setPendingImage] = useState<{
@@ -170,8 +173,7 @@ export function AiTutorWidget() {
   const [isSending, setIsSending] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  // Vue dédiée, harmonieuse et apaisante "Contacter un Professeur"
-  const [showProfPanel, setShowProfPanel] = useState(false);
+  // Vue dédiée "Contacter un Professeur"
   const [profPanelPole, setProfPanelPole] = useState<"maths" | "pc">("maths");
   const [profPanelReason, setProfPanelReason] = useState<AiEscalationReason>("essai");
   const [profPanelMessage, setProfPanelMessage] = useState("");
@@ -186,23 +188,137 @@ export function AiTutorWidget() {
     text: string;
   } | null>(null);
 
-  // Masquer sur les écrans d'authentification plein écran
   const isHiddenRoute =
     pathname === "/connexion" || pathname === "/inscription";
 
-  // Sur /espace-candidats, on garde la bulle d'accroche masquée pour ne jamais couvrir les deux grandes cartes
   const allowCalloutOnRoute = pathname === "/" || pathname.startsWith("/eddams");
+
+  // Charger l'historique sauvegardé dès que l'utilisateur connecté change
+  useEffect(() => {
+    if (!userEmail) {
+      setThreads([]);
+      setActiveThreadId(null);
+      setMessages([]);
+      return;
+    }
+    const loaded = loadUserThreads(userEmail);
+    setThreads(loaded);
+  }, [userEmail]);
+
+  // Sauvegarder automatiquement une discussion dans l'historique Maths / PC
+  const persistThreadUpdate = useCallback(
+    (
+      nextMessages: ChatMessageItem[],
+      options?: {
+        threadId?: string | null;
+        poleHint?: ThreadPole;
+        resourcesHint?: AiResourceRecommendation[];
+        firstUserText?: string;
+      }
+    ): string | null => {
+      if (!userEmail || nextMessages.length === 0) return options?.threadId || activeThreadId;
+
+      const targetId = options?.threadId || activeThreadId || `thr-${Date.now()}`;
+      const nowIso = new Date().toISOString();
+      const hasProf = nextMessages.some((m) => m.role === "professor");
+
+      setThreads((prev) => {
+        const existing = prev.find((t) => t.id === targetId);
+        const firstUser =
+          options?.firstUserText ||
+          nextMessages.find((m) => m.role === "user")?.text ||
+          existing?.title ||
+          "";
+
+        const pole: ThreadPole =
+          options?.poleHint ||
+          (existing
+            ? detectThreadPole(
+                nextMessages[nextMessages.length - 1]?.text || "",
+                options?.resourcesHint,
+                pathname,
+                existing.pole
+              )
+            : detectThreadPole(firstUser, options?.resourcesHint, pathname, pathname.startsWith("/eddams") ? "pc" : "maths"));
+
+        const updatedThread: SupportThread = existing
+          ? {
+              ...existing,
+              pole,
+              messages: nextMessages,
+              updatedAt: nowIso,
+              hasProfessorReply: existing.hasProfessorReply || hasProf,
+            }
+          : {
+              id: targetId,
+              title: generateThreadTitle(firstUser, pole),
+              pole,
+              messages: nextMessages,
+              createdAt: nowIso,
+              updatedAt: nowIso,
+              hasProfessorReply: hasProf,
+            };
+
+        const nextList = [
+          updatedThread,
+          ...prev.filter((t) => t.id !== targetId),
+        ];
+        saveUserThreads(userEmail, nextList);
+        return nextList;
+      });
+
+      if (targetId !== activeThreadId) {
+        setActiveThreadId(targetId);
+      }
+      return targetId;
+    },
+    [activeThreadId, pathname, userEmail]
+  );
+
+  // Démarrer une nouvelle discussion SANS jamais effacer la précédente
+  const startNewDiscussion = useCallback(() => {
+    setActiveThreadId(null);
+    setMessages([]);
+    setPendingImage(null);
+    setUploadError(null);
+    setActiveView("chat");
+  }, []);
+
+  // Reprendre une discussion existante depuis l'historique Maths ou PC
+  const openSavedThread = useCallback((thread: SupportThread) => {
+    setActiveThreadId(thread.id);
+    setMessages(thread.messages);
+    setPendingImage(null);
+    setUploadError(null);
+    setActiveView("chat");
+  }, []);
+
+  const deleteSavedThread = useCallback(
+    (threadId: string, e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!userEmail) return;
+      setThreads((prev) => {
+        const next = prev.filter((t) => t.id !== threadId);
+        saveUserThreads(userEmail, next);
+        return next;
+      });
+      if (activeThreadId === threadId) {
+        setActiveThreadId(null);
+        setMessages([]);
+      }
+    },
+    [activeThreadId, userEmail]
+  );
 
   const dismissCallout = useCallback(() => {
     setShowCallout(false);
     try {
       sessionStorage.setItem(CALLOUT_STORAGE_KEY, "1");
     } catch {
-      // Ignore storage access restrictions
+      // Ignore
     }
   }, []);
 
-  // Afficher la petite bulle d'accueil une seule fois par session (desktop uniquement, non intrusive)
   useEffect(() => {
     if (isHiddenRoute || !allowCalloutOnRoute || isOpen) {
       setShowCallout(false);
@@ -232,16 +348,16 @@ export function AiTutorWidget() {
         setStatus(data);
       }
     } catch {
-      // Ignore transient offline error
+      // Ignore
     } finally {
       setStatusLoading(false);
     }
   }, []);
 
-  // Fusionne les réponses officielles des professeurs directement dans le fil de conversation
+  // Fusionne intelligemment les réponses officielles des professeurs dans l'historique Maths / PC ET la discussion active
   const syncProfessorReplies = useCallback(
     async (markAsRead: boolean) => {
-      if (!currentUser) {
+      if (!userEmail) {
         setUnreadProfCount(0);
         return;
       }
@@ -251,36 +367,73 @@ export function AiTutorWidget() {
         const data = (await res.json()) as AiStudentRepliesResponse;
         if (!data.success) return;
 
-        const items = data.items || [];
+        const items = (data.items || []) as ProfessorInboxItem[];
         if (items.length > 0) {
-          setMessages((prev) => {
-            const existingIds = new Set(prev.map((m) => m.id));
-            const additions: ChatMessageItem[] = [];
+          let newlyInjectedThread: SupportThread | null = null;
 
-            for (const inboxItem of items as ProfessorInboxItem[]) {
+          setThreads((prevThreads) => {
+            const nextThreads = prevThreads.map((t) => ({
+              ...t,
+              messages: [...t.messages],
+            }));
+            let changed = false;
+
+            const allExistingReplyIds = new Set<string>();
+            for (const t of nextThreads) {
+              for (const m of t.messages) {
+                if (m.role === "professor") allExistingReplyIds.add(m.id);
+              }
+            }
+
+            for (const inboxItem of items) {
               const replies = inboxItem.professorReplies || [];
-              const hasNewReply = replies.some((r) => !existingIds.has(`prof-${r.id}`));
-              if (!hasNewReply) continue;
+              const missingReplies = replies.filter(
+                (r) => !allExistingReplyIds.has(`prof-${r.id}`)
+              );
+              if (missingReplies.length === 0) continue;
 
-              const originId = `origin-${inboxItem.id}`;
-              if (
-                prev.length === 0 &&
-                !existingIds.has(originId) &&
-                inboxItem.studentMessage
-              ) {
-                additions.push({
-                  id: originId,
-                  role: "user",
-                  text: inboxItem.studentMessage,
-                  imagePreview: inboxItem.imageDataUrl,
-                });
-                existingIds.add(originId);
+              changed = true;
+              const pole: ThreadPole = inboxItem.pole === "maths" ? "maths" : "pc";
+
+              // 1. Trouver le fil correspondant (par inboxItemId, ou fil actif si même pôle, ou créer un fil dédié)
+              let targetThread =
+                nextThreads.find((t) =>
+                  t.messages.some((m) => m.inboxItemId === inboxItem.id)
+                ) ||
+                (activeThreadId
+                  ? nextThreads.find((t) => t.id === activeThreadId && t.pole === pole)
+                  : undefined);
+
+              if (!targetThread) {
+                const newThreadId = `thr-prof-${inboxItem.id}`;
+                targetThread = {
+                  id: newThreadId,
+                  title: generateThreadTitle(
+                    inboxItem.studentMessage || `Réponse ${pole === "maths" ? "Pr. Khadir" : "Pr. Eddams"}`,
+                    pole
+                  ),
+                  pole,
+                  messages: inboxItem.studentMessage
+                    ? [
+                        {
+                          id: `origin-${inboxItem.id}`,
+                          role: "user",
+                          text: inboxItem.studentMessage,
+                          imagePreview: inboxItem.imageDataUrl,
+                          inboxItemId: inboxItem.id,
+                        },
+                      ]
+                    : [],
+                  createdAt: inboxItem.createdAt || new Date().toISOString(),
+                  updatedAt: new Date().toISOString(),
+                  hasProfessorReply: true,
+                };
+                nextThreads.unshift(targetThread);
               }
 
-              for (const rep of replies) {
+              for (const rep of missingReplies) {
                 const msgId = `prof-${rep.id}`;
-                if (existingIds.has(msgId)) continue;
-                additions.push({
+                targetThread.messages.push({
                   id: msgId,
                   role: "professor",
                   text: rep.text,
@@ -288,13 +441,31 @@ export function AiTutorWidget() {
                   professorName: rep.authorName,
                   professorPole: rep.pole,
                   professorTime: rep.createdAt,
+                  inboxItemId: inboxItem.id,
                 });
-                existingIds.add(msgId);
+                allExistingReplyIds.add(msgId);
               }
+
+              targetThread.hasProfessorReply = true;
+              targetThread.updatedAt = new Date().toISOString();
+              newlyInjectedThread = targetThread;
             }
 
-            return additions.length > 0 ? [...prev, ...additions] : prev;
+            if (!changed) return prevThreads;
+
+            nextThreads.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+            saveUserThreads(userEmail, nextThreads);
+            return nextThreads;
           });
+
+          // Si une réponse prof vient d'arriver et que le chat est vide ou sur ce même fil, afficher directement !
+          if (newlyInjectedThread) {
+            const target: SupportThread = newlyInjectedThread;
+            if (!activeThreadId || activeThreadId === target.id) {
+              setActiveThreadId(target.id);
+              setMessages(target.messages);
+            }
+          }
         }
 
         if (markAsRead && data.unreadCount > 0) {
@@ -304,14 +475,14 @@ export function AiTutorWidget() {
           setUnreadProfCount(data.unreadCount || 0);
         }
       } catch {
-        // Ignore transient offline error
+        // Ignore
       }
     },
-    [currentUser]
+    [activeThreadId, userEmail]
   );
 
   useEffect(() => {
-    if (isHiddenRoute || !currentUser) return;
+    if (isHiddenRoute || !userEmail) return;
     void syncProfessorReplies(isOpen);
 
     const interval = window.setInterval(() => {
@@ -321,9 +492,8 @@ export function AiTutorWidget() {
     }, 45000);
 
     return () => window.clearInterval(interval);
-  }, [isHiddenRoute, currentUser, isOpen, syncProfessorReplies]);
+  }, [isHiddenRoute, userEmail, isOpen, syncProfessorReplies]);
 
-  // Fermeture fluide du tiroir (top-layer natif sur Chrome/Edge + fallback data-closing sur Firefox/Safari)
   const closeDialog = useCallback(async () => {
     const dialog = dialogRef.current;
     if (!dialog || !dialog.open) {
@@ -430,10 +600,10 @@ export function AiTutorWidget() {
   }, [closeDialog]);
 
   useEffect(() => {
-    if (!showProfPanel && (messages.length > 0 || isSending)) {
+    if (activeView === "chat" && (messages.length > 0 || isSending)) {
       scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
     }
-  }, [messages.length, isSending, showProfPanel]);
+  }, [messages.length, isSending, activeView]);
 
   const handleCopyMessage = useCallback(async (id: string, text: string) => {
     try {
@@ -540,19 +710,22 @@ export function AiTutorWidget() {
           return;
         }
 
-        setMessages((prev) =>
-          prev.map((m) =>
+        setMessages((prev) => {
+          const updated = prev.map((m) =>
             m.id === targetMsg.id
               ? {
                   ...m,
-                  escalationState: "sent",
+                  inboxItemId: data.inboxId,
+                  escalationState: "sent" as const,
                   escalationFeedback:
                     data.message ||
                     `Message transmis automatiquement à ${getProfessorDisplayName(pole)}.`,
                 }
               : m
-          )
-        );
+          );
+          persistThreadUpdate(updated, { poleHint: pole });
+          return updated;
+        });
       } catch {
         setMessages((prev) =>
           prev.map((m) =>
@@ -567,7 +740,7 @@ export function AiTutorWidget() {
         );
       }
     },
-    [messages, pathname]
+    [messages, pathname, persistThreadUpdate]
   );
 
   const handleProfImagePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -597,6 +770,9 @@ export function AiTutorWidget() {
     setProfPanelSending(true);
     setProfPanelFeedback(null);
 
+    const submittedText =
+      profPanelMessage.trim() || "Photo d'essai / exercice envoyée au professeur";
+
     try {
       const res = await fetch("/api/ai/escalate", {
         method: "POST",
@@ -604,8 +780,7 @@ export function AiTutorWidget() {
         body: JSON.stringify({
           pole: profPanelPole,
           reason: profPanelReason,
-          studentMessage:
-            profPanelMessage.trim() || "Photo d'essai / exercice envoyée au professeur",
+          studentMessage: submittedText,
           hadPhoto: Boolean(profPanelImage),
           image: profPanelImage?.attachment,
           currentPath: pathname,
@@ -619,6 +794,34 @@ export function AiTutorWidget() {
           text: data.error || "Impossible d'envoyer pour le moment.",
         });
         return;
+      }
+
+      // Enregistrer aussi cet envoi dans l'historique Maths / PC pour que la future réponse du prof s'y rattache automatiquement !
+      if (data.inboxId) {
+        const sentUserMsg: ChatMessageItem = {
+          id: `u-prof-${Date.now()}`,
+          role: "user",
+          text: submittedText,
+          imagePreview: profPanelImage?.previewUrl,
+          inboxItemId: data.inboxId,
+        };
+        const confirmMsg: ChatMessageItem = {
+          id: `sys-prof-${Date.now()}`,
+          role: "assistant",
+          text:
+            data.message ||
+            `Ton message a été transmis à ${getProfessorDisplayName(profPanelPole)}. Sa réponse apparaîtra directement ici dans cette discussion.`,
+          inboxItemId: data.inboxId,
+        };
+        const nextMsgs =
+          activeThreadId && messages.length > 0
+            ? [...messages, sentUserMsg, confirmMsg]
+            : [sentUserMsg, confirmMsg];
+        setMessages(nextMsgs);
+        persistThreadUpdate(nextMsgs, {
+          poleHint: profPanelPole,
+          firstUserText: submittedText,
+        });
       }
 
       setProfPanelFeedback({
@@ -660,7 +863,9 @@ export function AiTutorWidget() {
           role: "user",
           text,
         };
-        setMessages((prev) => [...prev, userConfirmMsg]);
+        const withConfirm = [...messages, userConfirmMsg];
+        setMessages(withConfirm);
+        persistThreadUpdate(withConfirm);
         setInputValue("");
         await triggerMessageEscalation(lastMessage);
         return;
@@ -675,18 +880,15 @@ export function AiTutorWidget() {
         hadPhoto: Boolean(imgToSend),
       };
 
-      const historyPayload = messages
-        .filter((m) => !m.isError)
-        .slice(-8)
-        .map((m) => ({
-          role: m.role === "user" ? ("user" as const) : ("assistant" as const),
-          text:
-            m.role === "professor"
-              ? `[Réponse officielle de ${m.professorName || "Professeur PrépaSciences"}] : ${m.text}`
-              : m.text,
-        }));
+      // Compactage intelligent : préserve le contexte des discussions longues + toutes les réponses des professeurs !
+      const historyPayload = buildCompactedHistoryPayload(messages);
 
-      setMessages((prev) => [...prev, userMsg]);
+      const withUserMessages = [...messages, userMsg];
+      setMessages(withUserMessages);
+      const currentTid = persistThreadUpdate(withUserMessages, {
+        firstUserText: userMsg.text,
+      });
+
       setInputValue("");
       setPendingImage(null);
       setUploadError(null);
@@ -708,7 +910,6 @@ export function AiTutorWidget() {
           body: requestBody,
         });
 
-        // Nouvelle tentative automatique silencieuse en cas d'indisponibilité passagère (502/503/504)
         if (res.status >= 502 && res.status <= 504) {
           await new Promise((r) => setTimeout(r, 700));
           res = await fetch("/api/ai/chat", {
@@ -725,32 +926,34 @@ export function AiTutorWidget() {
             res.status === 401
               ? "Ta session a expiré. Reconnecte-toi pour continuer sur le Support PrépaSciences."
               : "Le Support PrépaSciences est momentanément très sollicité. Réessaie dans quelques secondes ou contacte directement ton professeur via le bouton « Professeur ».";
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: `err-${Date.now()}`,
-              role: "assistant",
-              text: data.error || fallbackErr,
-              resources: data.resources,
-              escalation: data.escalation,
-              escalationState: data.escalation ? "idle" : undefined,
-              isError: true,
-            },
-          ]);
-          return;
-        }
-
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `a-${Date.now()}`,
+          const errMsg: ChatMessageItem = {
+            id: `err-${Date.now()}`,
             role: "assistant",
-            text: data.reply || "",
+            text: data.error || fallbackErr,
             resources: data.resources,
             escalation: data.escalation,
             escalationState: data.escalation ? "idle" : undefined,
-          },
-        ]);
+            isError: true,
+          };
+          setMessages((prev) => [...prev, errMsg]);
+          return;
+        }
+
+        const assistantMsg: ChatMessageItem = {
+          id: `a-${Date.now()}`,
+          role: "assistant",
+          text: data.reply || "",
+          resources: data.resources,
+          escalation: data.escalation,
+          escalationState: data.escalation ? "idle" : undefined,
+        };
+
+        const finalMessages = [...withUserMessages, assistantMsg];
+        setMessages(finalMessages);
+        persistThreadUpdate(finalMessages, {
+          threadId: currentTid,
+          resourcesHint: data.resources,
+        });
       } catch {
         setMessages((prev) => [
           ...prev,
@@ -765,7 +968,15 @@ export function AiTutorWidget() {
         setIsSending(false);
       }
     },
-    [inputValue, isSending, messages, pathname, pendingImage, triggerMessageEscalation]
+    [
+      inputValue,
+      isSending,
+      messages,
+      pathname,
+      pendingImage,
+      persistThreadUpdate,
+      triggerMessageEscalation,
+    ]
   );
 
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -773,7 +984,6 @@ export function AiTutorWidget() {
     sendMessage();
   };
 
-  // IME-safe Enter-to-submit
   const handleTextareaKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -790,6 +1000,22 @@ export function AiTutorWidget() {
     router.push(`${href}${separator}focus=${Date.now()}`);
   };
 
+  const mathsThreadsCount = useMemo(
+    () => threads.filter((t) => t.pole === "maths").length,
+    [threads]
+  );
+  const pcThreadsCount = useMemo(
+    () => threads.filter((t) => t.pole === "pc").length,
+    [threads]
+  );
+  const filteredThreads = useMemo(
+    () =>
+      historyFilter === "all"
+        ? threads
+        : threads.filter((t) => t.pole === historyFilter),
+    [threads, historyFilter]
+  );
+
   if (isHiddenRoute) return null;
 
   const isAuthorized = Boolean(status?.authorized);
@@ -800,7 +1026,7 @@ export function AiTutorWidget() {
 
   return (
     <>
-      {/* ── DOCK FLOTTANT BAS-DROITE (Orbe animé compact + Info-bulle + Accroche discrète) ── */}
+      {/* ── DOCK FLOTTANT BAS-DROITE ── */}
       <div className="ps-ai-dock flex flex-col items-end pointer-events-none">
         {showCallout && !isOpen && (
           <div className="hidden lg:flex items-start gap-2.5 mb-3 max-w-[248px] rounded-2xl rounded-br-sm bg-white/95 dark:bg-[#10172A]/95 backdrop-blur-xl border border-indigo-200/70 dark:border-purple-500/30 shadow-[0_14px_36px_rgba(22,42,74,0.16)] px-3.5 py-2.5 pointer-events-auto ps-ai-callout-enter">
@@ -831,7 +1057,6 @@ export function AiTutorWidget() {
           </div>
         )}
 
-        {/* Orbe animé compact + étiquette glissante au-dessus au survol */}
         <div className="relative flex items-center group pointer-events-auto">
           {!showCallout && (
             <div
@@ -902,7 +1127,7 @@ export function AiTutorWidget() {
         className="ps-ai-dialog"
       >
         <div className="relative flex flex-col h-full w-full bg-gradient-to-b from-[#F2EFFA] via-[#F6F4FB] to-[#ECE7F8] dark:from-[#0A0F1F] dark:via-[#0E1428] dark:to-[#13142C] text-slate-900 dark:text-slate-100 shadow-2xl border-l border-indigo-200/70 dark:border-indigo-500/20 overflow-hidden">
-          {/* Halos doux d'ambiance (zéro blanc agressif, visuel relaxant et harmonique) */}
+          {/* Halos doux d'ambiance */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -911,12 +1136,12 @@ export function AiTutorWidget() {
             <div className="absolute bottom-16 -left-24 w-64 h-64 rounded-full bg-[#C6A15B]/12 dark:bg-[#C6A15B]/10 blur-3xl" />
           </div>
 
-          {/* ── EN-TÊTE ÉPURÉ (sans Auto/PC/Maths ni Indice/Corrigé) ── */}
-          <header className="relative z-10 shrink-0 px-4 sm:px-5 py-3.5 bg-gradient-to-r from-[#162A4A] via-[#2B1F63] to-[#4C1D95] text-white border-b border-white/10 shadow-sm">
-            <div className="flex items-center justify-between gap-2.5">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="relative w-10 h-10 rounded-2xl bg-white/10 border border-[#E3C789]/35 flex items-center justify-center shrink-0 shadow-inner">
-                  <AiTutorAvatar size="md" thinking={isSending} className="w-9 h-9" />
+          {/* ── EN-TÊTE ÉPURÉ AVEC CASE "DISCUSSIONS" + "PROFESSEUR" + "+" (Zéro chevauchement) ── */}
+          <header className="relative z-10 shrink-0 px-3.5 sm:px-4 py-3.5 bg-gradient-to-r from-[#162A4A] via-[#2B1F63] to-[#4C1D95] text-white border-b border-white/10 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="relative w-9 h-9 rounded-2xl bg-white/10 border border-[#E3C789]/35 flex items-center justify-center shrink-0 shadow-inner">
+                  <AiTutorAvatar size="md" thinking={isSending} className="w-8 h-8" />
                   <span
                     aria-hidden="true"
                     className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#162A4A]"
@@ -925,66 +1150,96 @@ export function AiTutorWidget() {
                 <div className="min-w-0">
                   <h1
                     id={titleId}
-                    className="font-display text-[15.5px] font-extrabold tracking-tight truncate"
+                    className="font-display text-[14.5px] sm:text-[15.5px] font-extrabold tracking-tight truncate"
                   >
                     Support PrépaSciences
                   </h1>
-                  <p className="text-[11px] text-purple-100/80 truncate">
-                    Accompagnement Maths &amp; Physique-Chimie · CPGE
+                  <p className="text-[10.5px] text-purple-100/80 truncate">
+                    Maths &amp; Physique-Chimie · CPGE
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 shrink-0">
                 {isAuthorized && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfPanelPole(pathname.startsWith("/eddams") ? "pc" : "maths");
-                      setProfPanelFeedback(null);
-                      setShowProfPanel((v) => !v);
-                    }}
-                    aria-expanded={showProfPanel}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-bold border transition-all cursor-pointer ${
-                      showProfPanel
-                        ? "bg-[#E3C789] text-[#162A4A] border-[#E3C789] shadow-xs"
-                        : "bg-white/12 hover:bg-white/22 text-white border-white/20"
-                    }`}
-                    title="Écrire ou envoyer une photo directement à un professeur"
-                  >
-                    <UserCheck className="w-3.5 h-3.5" />
-                    <span>Professeur</span>
-                  </button>
-                )}
+                  <>
+                    {/* Case Discussions (Historique séparé Maths & PC) */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveView((v) => (v === "history" ? "chat" : "history"))
+                      }
+                      aria-expanded={activeView === "history"}
+                      title="Historique des discussions (Maths & PC)"
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                        activeView === "history"
+                          ? "bg-white text-[#162A4A] border-white shadow-xs"
+                          : "bg-white/10 hover:bg-white/20 text-white border-white/18"
+                      }`}
+                    >
+                      <History className="w-3.5 h-3.5 shrink-0" />
+                      <span className="hidden sm:inline">Discussions</span>
+                      {threads.length > 0 && (
+                        <span
+                          className={`px-1.5 py-0.2 rounded-full text-[9.5px] font-extrabold tabular-nums ${
+                            activeView === "history"
+                              ? "bg-[#5B21B6] text-white"
+                              : "bg-white/20 text-[#E3C789]"
+                          }`}
+                        >
+                          {threads.length}
+                        </span>
+                      )}
+                    </button>
 
-                {!showProfPanel && messages.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMessages([]);
-                      setUploadError(null);
-                    }}
-                    title="Nouvelle discussion"
-                    aria-label="Nouvelle discussion"
-                    className="p-2 rounded-xl text-purple-100/80 hover:text-white hover:bg-white/12 transition-colors cursor-pointer"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                  </button>
+                    {/* Bouton Professeur */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfPanelPole(pathname.startsWith("/eddams") ? "pc" : "maths");
+                        setProfPanelFeedback(null);
+                        setActiveView((v) => (v === "professor" ? "chat" : "professor"));
+                      }}
+                      aria-expanded={activeView === "professor"}
+                      title="Écrire ou envoyer une photo directement à un professeur"
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                        activeView === "professor"
+                          ? "bg-[#E3C789] text-[#162A4A] border-[#E3C789] shadow-xs"
+                          : "bg-white/10 hover:bg-white/20 text-white border-white/18"
+                      }`}
+                    >
+                      <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                      <span className="hidden sm:inline">Professeur</span>
+                      <span className="sm:hidden">Prof</span>
+                    </button>
+
+                    {/* Nouvelle discussion (non destructif : conserve l'ancienne dans l'historique !) */}
+                    {messages.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={startNewDiscussion}
+                        title="Nouvelle discussion (la précédente reste dans Discussions)"
+                        aria-label="Nouvelle discussion"
+                        className="p-1.5 rounded-xl text-purple-100/85 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    )}
+                  </>
                 )}
 
                 <button
                   type="button"
                   onClick={() => void closeDialog()}
                   aria-label="Fermer le Support PrépaSciences"
-                  className="p-2 rounded-xl text-purple-100/85 hover:text-white hover:bg-white/12 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-xl text-purple-100/85 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4.5 h-4.5" />
                 </button>
               </div>
             </div>
           </header>
 
-          {/* Bannière info pour Professeur/Admin uniquement si aucune clé IA n'est configurée */}
           {isStaff && status && !status.providers.anyConfigured && (
             <div className="relative z-10 shrink-0 px-4 py-2.5 bg-amber-50/90 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-500/30 text-[11.5px] text-amber-900 dark:text-amber-200 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
@@ -996,7 +1251,7 @@ export function AiTutorWidget() {
             </div>
           )}
 
-          {/* ── ZONE PRINCIPALE (fond pastel harmonieux + scrollbar sans flèches) ── */}
+          {/* ── ZONE PRINCIPALE (Chat / Historique séparé Maths & PC / Professeur) ── */}
           <div className="ps-ai-scroll relative z-10 flex-1 overflow-y-auto px-4 sm:px-5 py-5 space-y-4">
             {statusLoading && !status ? (
               <div className="h-full flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 gap-3 text-sm">
@@ -1055,7 +1310,6 @@ export function AiTutorWidget() {
                   )}
                 </div>
 
-                {/* Accès rapides aux deux plateformes */}
                 <div className="w-full pt-4 border-t border-indigo-200/60 dark:border-slate-800 grid grid-cols-2 gap-2.5 text-left">
                   <button
                     type="button"
@@ -1086,17 +1340,203 @@ export function AiTutorWidget() {
                   </a>
                 </div>
               </div>
-            ) : showProfPanel ? (
-              /* ── VUE DÉDIÉE "CONTACTER UN PROFESSEUR" (Visuelle, apaisante & harmonique) ── */
+            ) : activeView === "history" ? (
+              /* ── VUE HISTORIQUE DES DISCUSSIONS (SÉPARÉE MATHS & PHYSIQUE-CHIMIE) ── */
+              <div className="space-y-4 animate-fadeIn pb-2">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("chat")}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4C1D95] dark:text-purple-300 hover:underline cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Retour à la discussion</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={startNewDiscussion}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#162A4A] hover:bg-[#223E6B] text-white text-[11px] font-bold shadow-2xs transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Nouvelle</span>
+                  </button>
+                </div>
+
+                {/* Onglets de séparation stricte Maths / Physique-Chimie */}
+                <div
+                  role="tablist"
+                  aria-label="Filtrer l'historique par matière"
+                  className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white/75 dark:bg-[#11182C]/80 backdrop-blur-md border border-indigo-200/60 dark:border-slate-800 shadow-2xs"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={historyFilter === "all"}
+                    onClick={() => setHistoryFilter("all")}
+                    className={`py-2 px-2 rounded-xl text-[11.5px] font-bold transition-all cursor-pointer ${
+                      historyFilter === "all"
+                        ? "bg-[#162A4A] text-white shadow-xs"
+                        : "text-slate-600 dark:text-slate-300 hover:bg-indigo-50/70 dark:hover:bg-slate-800/70"
+                    }`}
+                  >
+                    Toutes ({threads.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={historyFilter === "maths"}
+                    onClick={() => setHistoryFilter("maths")}
+                    className={`py-2 px-2 rounded-xl text-[11.5px] font-bold inline-flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                      historyFilter === "maths"
+                        ? "bg-[#C6A15B] text-[#162A4A] shadow-xs"
+                        : "text-[#7D601E] dark:text-[#E3C789] hover:bg-[#F8F3E6]/80 dark:hover:bg-amber-950/40"
+                    }`}
+                  >
+                    <BookOpen className="w-3 h-3 shrink-0" />
+                    <span>Maths ({mathsThreadsCount})</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={historyFilter === "pc"}
+                    onClick={() => setHistoryFilter("pc")}
+                    className={`py-2 px-2 rounded-xl text-[11.5px] font-bold inline-flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                      historyFilter === "pc"
+                        ? "bg-[#5B21B6] text-white shadow-xs"
+                        : "text-[#5B21B6] dark:text-purple-300 hover:bg-[#F3EEFD]/80 dark:hover:bg-purple-950/40"
+                    }`}
+                  >
+                    <Atom className="w-3 h-3 shrink-0" />
+                    <span>PC ({pcThreadsCount})</span>
+                  </button>
+                </div>
+
+                {filteredThreads.length === 0 ? (
+                  <div className="rounded-2xl p-8 bg-white/75 dark:bg-[#11182C]/75 border border-dashed border-indigo-200/80 dark:border-slate-800 text-center space-y-2">
+                    <MessageSquareText className="w-7 h-7 text-slate-400 mx-auto" />
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                      {historyFilter === "maths"
+                        ? "Aucune discussion de Mathématiques enregistrée"
+                        : historyFilter === "pc"
+                        ? "Aucune discussion de Physique-Chimie enregistrée"
+                        : "Aucune discussion enregistrée pour le moment"}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Tes échanges (y compris les réponses de tes professeurs) sont automatiquement sauvegardés ici pour que tu puisses les reprendre plus tard.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {filteredThreads.map((thread) => {
+                      const isCurrent = thread.id === activeThreadId;
+                      const isMaths = thread.pole === "maths";
+                      const lastMsg = thread.messages[thread.messages.length - 1];
+                      const preview = (lastMsg?.text || "")
+                        .replace(/\s+/g, " ")
+                        .slice(0, 95);
+
+                      return (
+                        <div
+                          key={thread.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => openSavedThread(thread)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              openSavedThread(thread);
+                            }
+                          }}
+                          className={`group rounded-2xl p-3.5 transition-all cursor-pointer border backdrop-blur-md ${
+                            isCurrent
+                              ? "bg-white/95 dark:bg-[#161E35] border-[#5B21B6] ring-2 ring-[#5B21B6]/20 shadow-sm"
+                              : "bg-white/78 dark:bg-[#11182C]/78 border-indigo-200/60 dark:border-slate-800 hover:border-[#5B21B6]/55 hover:bg-white/95 dark:hover:bg-[#141D33]"
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  isMaths
+                                    ? "bg-[#F8F3E6] text-[#7D601E] dark:bg-amber-950/60 dark:text-[#E3C789]"
+                                    : "bg-[#F3EEFD] text-[#5B21B6] dark:bg-purple-950/60 dark:text-purple-200"
+                                }`}
+                              >
+                                {isMaths ? (
+                                  <BookOpen className="w-2.5 h-2.5" />
+                                ) : (
+                                  <Atom className="w-2.5 h-2.5" />
+                                )}
+                                <span>{isMaths ? "Maths" : "PC"}</span>
+                              </span>
+
+                              {thread.hasProfessorReply && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#162A4A] text-[#E3C789] text-[9.5px] font-bold">
+                                  <GraduationCap className="w-2.5 h-2.5" />
+                                  <span>Réponse Prof</span>
+                                </span>
+                              )}
+
+                              {isCurrent && (
+                                <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[9.5px] font-bold">
+                                  Ouverte
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span className="text-[10px] font-mono text-slate-400">
+                                {formatThreadDate(thread.updatedAt)}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => deleteSavedThread(thread.id, e)}
+                                aria-label="Supprimer cette discussion"
+                                title="Supprimer cette discussion"
+                                className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <h3 className="mt-1.5 font-display text-[13px] font-bold text-[#162A4A] dark:text-white line-clamp-1 group-hover:text-[#5B21B6] dark:group-hover:text-purple-300 transition-colors">
+                            {thread.title}
+                          </h3>
+
+                          {preview && (
+                            <p className="mt-0.5 text-[11.5px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                              {preview}
+                              {(lastMsg?.text || "").length > 95 ? "…" : ""}
+                            </p>
+                          )}
+
+                          <div className="mt-2 flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                            <span>
+                              {thread.messages.length} message
+                              {thread.messages.length > 1 ? "s" : ""}
+                            </span>
+                            <span className="text-[#5B21B6] dark:text-[#E3C789] font-sans font-semibold">
+                              Continuer →
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : activeView === "professor" ? (
+              /* ── VUE DÉDIÉE "CONTACTER UN PROFESSEUR" ── */
               <form
                 onSubmit={handleProfPanelSubmit}
                 className="space-y-4 animate-fadeIn pb-2"
               >
-                {/* Retour + Titre serein */}
                 <div className="flex items-center justify-between gap-2">
                   <button
                     type="button"
-                    onClick={() => setShowProfPanel(false)}
+                    onClick={() => setActiveView("chat")}
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4C1D95] dark:text-purple-300 hover:underline cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
@@ -1107,7 +1547,6 @@ export function AiTutorWidget() {
                   </span>
                 </div>
 
-                {/* En-tête de présentation doux */}
                 <div className="rounded-2xl p-4 bg-gradient-to-br from-[#162A4A] via-[#2B205E] to-[#4C1D95] text-white shadow-md border border-white/10">
                   <div className="flex items-center gap-2 text-[#E3C789] text-[11px] font-bold uppercase tracking-wider">
                     <GraduationCap className="w-4 h-4" />
@@ -1118,7 +1557,6 @@ export function AiTutorWidget() {
                   </p>
                 </div>
 
-                {/* Choix visuel du Professeur (2 cartes harmonieuses avec vraies photos) */}
                 <div className="space-y-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-1">
                     1. Choisis ton professeur
@@ -1208,7 +1646,6 @@ export function AiTutorWidget() {
                   </div>
                 </div>
 
-                {/* Motif en pastilles apaisantes */}
                 <div className="space-y-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-1">
                     2. Objet de ton message
@@ -1242,7 +1679,6 @@ export function AiTutorWidget() {
                   </div>
                 </div>
 
-                {/* Zone message + photo manuscrite */}
                 <div className="space-y-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-1">
                     3. Ton message ou photo d&apos;exercice
@@ -1345,8 +1781,8 @@ export function AiTutorWidget() {
                 )}
               </form>
             ) : messages.length === 0 ? (
-              /* ── ÉCRAN D'ACCUEIL ÉPURÉ & RELAXANT (sans "Exemples rapides") ── */
-              <div className="h-full flex flex-col items-center justify-center text-center max-w-xs mx-auto space-y-5 py-8">
+              /* ── ÉCRAN D'ACCUEIL ÉPURÉ & RELAXANT ── */
+              <div className="h-full flex flex-col items-center justify-center text-center max-w-xs mx-auto space-y-5 py-6">
                 <div className="relative w-16 h-16 rounded-3xl bg-gradient-to-br from-[#162A4A] via-[#341D74] to-[#5B21B6] border border-[#E3C789]/45 flex items-center justify-center shadow-[0_14px_34px_rgba(91,33,182,0.22)]">
                   <AiTutorAvatar size="lg" />
                 </div>
@@ -1364,20 +1800,44 @@ export function AiTutorWidget() {
                   </p>
                 </div>
 
+                {/* Accès discret à l'historique si l'étudiant a déjà des discussions sauvegardées */}
+                {threads.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("history")}
+                    className="w-full rounded-2xl px-3.5 py-2.5 bg-white/80 dark:bg-[#11182C]/80 backdrop-blur-md border border-indigo-200/70 dark:border-indigo-500/25 hover:border-[#5B21B6] flex items-center justify-between gap-2 text-left transition-all cursor-pointer shadow-2xs"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-8 h-8 rounded-xl bg-[#F3EEFD] dark:bg-purple-950/60 text-[#5B21B6] dark:text-[#E3C789] flex items-center justify-center shrink-0">
+                        <History className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#162A4A] dark:text-white truncate">
+                          Reprendre une discussion
+                        </div>
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                          {mathsThreadsCount} Maths · {pcThreadsCount} Physique-Chimie
+                        </div>
+                      </div>
+                    </div>
+                    <ArrowUpRight className="w-4 h-4 text-[#5B21B6] dark:text-[#E3C789] shrink-0" />
+                  </button>
+                )}
+
                 <div className="w-full rounded-2xl p-3.5 bg-white/75 dark:bg-[#11182C]/75 backdrop-blur-md border border-indigo-200/60 dark:border-indigo-500/20 text-left space-y-2 shadow-2xs">
                   <div className="flex items-center gap-2 text-xs font-bold text-[#162A4A] dark:text-white">
                     <GraduationCap className="w-4 h-4 text-[#5B21B6] dark:text-[#E3C789] shrink-0" />
                     <span>Besoin d&apos;un professeur directement ?</span>
                   </div>
                   <p className="text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Tu peux aussi transmettre ton essai ou signaler un souci à Pr. Anass Khadir ou Pr. Hassan Eddams et recevoir leur réponse ici.
+                    Tu peux transmettre ton essai ou signaler un souci à Pr. Anass Khadir ou Pr. Hassan Eddams et recevoir leur réponse ici.
                   </p>
                   <button
                     type="button"
                     onClick={() => {
                       setProfPanelPole(pathname.startsWith("/eddams") ? "pc" : "maths");
                       setProfPanelFeedback(null);
-                      setShowProfPanel(true);
+                      setActiveView("professor");
                     }}
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5B21B6] dark:text-[#E3C789] hover:underline cursor-pointer pt-0.5"
                   >
@@ -1499,7 +1959,7 @@ export function AiTutorWidget() {
                                         );
                                         setProfPanelReason("essai");
                                         setProfPanelFeedback(null);
-                                        setShowProfPanel(true);
+                                        setActiveView("professor");
                                       }}
                                       className="px-1.5 py-0.5 rounded-md bg-[#F8F3E6] dark:bg-amber-950/60 text-[#7D601E] dark:text-[#E3C789] hover:underline font-sans font-semibold cursor-pointer"
                                     >
@@ -1626,7 +2086,7 @@ export function AiTutorWidget() {
                         </div>
                       )}
 
-                      {/* Cartes de ressources recommandées (ouverture directe ciblée) */}
+                      {/* Cartes de ressources recommandées */}
                       {msg.role === "assistant" &&
                         msg.resources &&
                         msg.resources.length > 0 && (
@@ -1735,8 +2195,8 @@ export function AiTutorWidget() {
             )}
           </div>
 
-          {/* ── ZONE DE SAISIE HARMONISÉE (masquée quand la vue Professeur est ouverte) ── */}
-          {isAuthorized && !showProfPanel && (
+          {/* ── ZONE DE SAISIE (uniquement sur la vue Chat) ── */}
+          {isAuthorized && activeView === "chat" && (
             <div className="relative z-10 shrink-0 p-3 sm:p-4 bg-[#F5F2FB]/90 dark:bg-[#0D1326]/92 backdrop-blur-xl border-t border-indigo-200/60 dark:border-indigo-500/20 space-y-2">
               {uploadError && (
                 <div className="text-xs text-rose-600 dark:text-rose-400 flex items-center gap-1.5 px-1">
