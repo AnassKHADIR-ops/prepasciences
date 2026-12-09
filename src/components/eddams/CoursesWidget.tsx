@@ -33,7 +33,9 @@ import {
   Trophy,
   Film,
   Award,
+  Sparkles,
 } from "lucide-react";
+import { openSupportWithChapter } from "@/lib/supportEvents";
 import {
   CrestIcon,
   FolioDocIcon,
@@ -4157,6 +4159,28 @@ export function CoursesWidget({
                                 <span className="text-[10.5px] opacity-70 tabular-nums">
                                   ({tds.length})
                                 </span>
+                              </button>
+
+                              {/* Bouton contextuel : ouvrir Support PrépaSciences pré-ciblé sur ce chapitre */}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openSupportWithChapter({
+                                    chapterContext: {
+                                      title: chapter.titre,
+                                      pole: "pc",
+                                      chapterId: chapter.id,
+                                      moduleTitle: chapter.moduleName,
+                                      niveau: chapter.niveau === "sup" ? "sup" : "spe",
+                                    },
+                                  })
+                                }
+                                className="ml-auto my-1.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-bold bg-gradient-to-r from-[#162A4A] to-[#5B21B6] hover:from-[#1E3760] hover:to-[#4C1D95] text-white shadow-2xs transition-all cursor-pointer shrink-0"
+                                title={`Poser une question sur « ${chapter.titre} »`}
+                              >
+                                <Sparkles className="w-3.5 h-3.5 text-[#E3C789]" />
+                                <span className="hidden sm:inline">Question sur ce chapitre</span>
+                                <span className="sm:hidden">Question</span>
                               </button>
                             </div>
 

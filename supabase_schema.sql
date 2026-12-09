@@ -176,3 +176,23 @@ ALTER TABLE public.professor_inbox ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "App Full Access Professor Inbox" ON public.professor_inbox
   FOR ALL USING (true) WITH CHECK (true);
+
+-- ── 9. Synchronisation Cloud des Discussions Support PrépaSciences (PC + Mobile) ──
+CREATE TABLE IF NOT EXISTS public.student_ai_threads (
+  id TEXT PRIMARY KEY,
+  user_email TEXT NOT NULL,
+  pole TEXT CHECK (pole IN ('maths', 'pc')) NOT NULL DEFAULT 'pc',
+  title TEXT NOT NULL,
+  messages JSONB NOT NULL DEFAULT '[]'::jsonb,
+  has_professor_reply BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_student_ai_threads_email_updated
+  ON public.student_ai_threads(user_email, updated_at DESC);
+
+ALTER TABLE public.student_ai_threads ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "App Full Access Student AI Threads" ON public.student_ai_threads
+  FOR ALL USING (true) WITH CHECK (true);

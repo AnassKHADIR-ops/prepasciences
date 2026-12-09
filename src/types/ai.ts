@@ -35,6 +35,14 @@ export interface AiImageAttachment {
   mimeType: "image/jpeg" | "image/png" | "image/webp";
 }
 
+export interface AiChapterContext {
+  title: string;
+  pole: "pc" | "maths";
+  chapterId?: string;
+  moduleTitle?: string;
+  niveau?: "sup" | "spe";
+}
+
 export interface AiChatRequest {
   message: string;
   subject?: AiSubject;
@@ -42,6 +50,8 @@ export interface AiChatRequest {
   history?: AiHistoryMessage[];
   image?: AiImageAttachment;
   currentPath?: string;
+  stream?: boolean;
+  chapterContext?: AiChapterContext;
 }
 
 export interface AiQuotaInfo {

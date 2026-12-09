@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit, getServerSession } from "@/lib/server/authSecurity";
 import { matchPlatformResources } from "@/lib/server/aiCatalogMatcher";
-import { generateAiResponse, getAiProviderStatus } from "@/lib/server/aiRouter";
+import {
+  generateAiResponse,
+  generateAiResponseStream,
+  getAiProviderStatus,
+} from "@/lib/server/aiRouter";
 import {
   getProfessorTarget,
   getTelegramRelayStatus,
@@ -165,6 +169,7 @@ function buildSystemInstruction(params: {
   inferredSubject: "pc" | "maths" | "both";
   mode: AiMode;
   resourcesContext: string;
+  chapterContextLabel?: string;
 }): string {
   const modeGuidance = `APPROCHE PÉDAGOGIQUE ADAPTATIVE :
 - Adapte naturellement ta réponse à la demande exacte de l'étudiant :
@@ -188,7 +193,7 @@ ${params.resourcesContext}
   return `Tu es le Tuteur Officiel de **PrépaSciences CPGE** (Mathématiques avec Pr. Anass Khadir, Physique-Chimie avec Pr. Hassan Eddams, pour toutes les filières CPGE : MPSI, PCSI, TSI, MP, PSI, PC, PT, ECS/ECT).
 
 Profil de l'étudiant : ${params.user.fullName} (filière ${params.user.filiere || "CPGE"}).
-${subjectLine}
+${subjectLine}${params.chapterContextLabel ? `\nChapitre actuellement ouvert par l'étudiant sur la plateforme : ${params.chapterContextLabel} (adapte tes explications, notations et conseils directement à ce chapitre).` : ""}
 
 ${modeGuidance}
 
@@ -319,6 +324,28 @@ export async function POST(req: Request) {
         : "auto";
     const mode: AiMode = body.mode === "solution" ? "solution" : "guide";
     const currentPath = typeof body.currentPath === "string" ? body.currentPath : undefined;
+    const wantsStream = body.stream === true;
+    const chapterCtx =
+      body.chapterContext &&
+      typeof body.chapterContext === "object" &&
+      typeof body.chapterContext.title === "string" &&
+      body.chapterContext.title.trim().length > 0
+        ? {
+            title: body.chapterContext.title.trim().slice(0, 140),
+            pole: body.chapterContext.pole === "maths" ? ("maths" as const) : ("pc" as const),
+            moduleTitle:
+              typeof body.chapterContext.moduleTitle === "string"
+                ? body.chapterContext.moduleTitle.trim().slice(0, 120)
+                : undefined,
+            niveau:
+              body.chapterContext.niveau === "sup" || body.chapterContext.niveau === "spe"
+                ? body.chapterContext.niveau
+                : undefined,
+          }
+        : undefined;
+    const chapterContextLabel = chapterCtx
+      ? `${chapterCtx.title}${chapterCtx.moduleTitle ? ` (${chapterCtx.moduleTitle})` : ""}${chapterCtx.niveau ? ` · ${chapterCtx.niveau === "sup" ? "Sup 1ère année" : "Spé 2ème année"}` : ""}`
+      : undefined;
 
     // Validation de l'image optionnelle (max ~2.5 Mo en base64)
     let image: AiImageAttachment | undefined;
@@ -372,11 +399,18 @@ export async function POST(req: Request) {
       : [];
 
     // 1. Moteur local de recommandation STRICTE (0 hors-sujet, chapitres + TDs + livres de référence + annales)
-    // Si la question est une relance courte ("comment traiter ce chapitre ?", "quels TDs dessus ?"),
-    // on enrichit avec la dernière question étudiante de l'historique pour garder le bon thème.
-    let matched = message
-      ? matchPlatformResources(message, subject, 4)
-      : { inferredSubject: subject === "auto" ? ("both" as const) : subject, resources: [], promptContext: "" };
+    const effectiveSubject: AiSubject =
+      subject !== "auto" ? subject : chapterCtx ? chapterCtx.pole : "auto";
+    const matchQuery = chapterCtx
+      ? `${message} ${chapterCtx.title}`.trim()
+      : message;
+    let matched = matchQuery
+      ? matchPlatformResources(matchQuery, effectiveSubject, 4)
+      : {
+          inferredSubject: effectiveSubject === "auto" ? ("both" as const) : effectiveSubject,
+          resources: [],
+          promptContext: "",
+        };
 
     if (
       matched.resources.length === 0 &&
@@ -388,7 +422,7 @@ export async function POST(req: Request) {
     ) {
       const prevUserText = [...history].reverse().find((m) => m.role === "user")?.text;
       if (prevUserText) {
-        matched = matchPlatformResources(`${prevUserText} ${message}`, subject, 4);
+        matched = matchPlatformResources(`${prevUserText} ${message}`, effectiveSubject, 4);
       }
     }
 
@@ -447,11 +481,96 @@ export async function POST(req: Request) {
     // 3. Appel au routeur multi-fournisseurs (totalement anonyme côté étudiant)
     const systemInstruction = buildSystemInstruction({
       user: session,
-      subject,
+      subject: effectiveSubject,
       inferredSubject: matched.inferredSubject,
       mode,
       resourcesContext: matched.promptContext,
+      chapterContextLabel,
     });
+
+    // Mode Streaming SSE mot par mot (body.stream === true)
+    if (wantsStream) {
+      const encoder = new TextEncoder();
+      const sendEvent = (
+        controller: ReadableStreamDefaultController<Uint8Array>,
+        eventName: string,
+        payload: unknown
+      ) => {
+        controller.enqueue(
+          encoder.encode(`event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`)
+        );
+      };
+
+      const stream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          try {
+            sendEvent(controller, "meta", {
+              resources: matched.resources,
+            });
+
+            const aiResult = await generateAiResponseStream(
+              {
+                systemInstruction,
+                userMessage:
+                  message || "Analyse cette photo d'exercice et aide-moi à le résoudre.",
+                history,
+                image,
+              },
+              (chunk) => {
+                if (chunk) {
+                  sendEvent(controller, "delta", { text: chunk });
+                }
+              }
+            );
+
+            const updatedQuota = incrementUserQuota(session);
+            const parsed = extractEscalationTag(aiResult.text, fallbackPole);
+            const finalEscalation = parsed.escalation || directEscalation || undefined;
+
+            sendEvent(controller, "done", {
+              success: true,
+              reply: parsed.cleanReply,
+              resources: matched.resources,
+              escalation: finalEscalation,
+              quota: updatedQuota,
+            });
+          } catch (aiErr) {
+            console.error("[/api/ai/chat] Stream error:", aiErr);
+            const isStaff = session.role === "admin" || session.role === "teacher";
+            const fallbackReply = buildLocalOrientationFallback(
+              message || "Ta question",
+              matched.resources.length > 0,
+              isStaff
+            );
+            sendEvent(controller, "done", {
+              success: true,
+              reply: fallbackReply,
+              resources: matched.resources,
+              escalation: directEscalation || {
+                pole: fallbackPole,
+                reason: "blocage",
+                professorName: getProfessorTarget(fallbackPole).name,
+                summary: message.slice(0, 220) || "Question d'exercice CPGE",
+              },
+              quota: currentQuota,
+              fallbackLocalOnly: true,
+            });
+          } finally {
+            controller.close();
+          }
+        },
+      });
+
+      return new Response(stream, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+          "X-Accel-Buffering": "no",
+        },
+      });
+    }
 
     try {
       const aiResult = await generateAiResponse({

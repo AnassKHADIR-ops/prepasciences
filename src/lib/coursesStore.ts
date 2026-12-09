@@ -2220,7 +2220,10 @@ export async function syncCoursesFromSupabase(): Promise<ModuleCoursBlock[]> {
     const cloudMeta = parseCloudMeta(metaRow?.description);
 
     const chaptersData = rawChapters.filter(
-      (c) => c.id !== SYNC_META_CHAPTER_ID && c.module_id !== "__ps_inbox__"
+      (c) =>
+        c.id !== SYNC_META_CHAPTER_ID &&
+        c.module_id !== "__ps_inbox__" &&
+        c.module_id !== "__ps_threads__"
     );
 
     const deletedModuleSet = new Set(cloudMeta.deletedModuleIds);
