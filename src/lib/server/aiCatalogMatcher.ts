@@ -1,4 +1,5 @@
 import { PC_COURSES_DATA } from "@/components/eddams/pcCoursesData";
+import { PC_REFERENCES_DATA } from "@/components/eddams/pcReferencesData";
 import { MATH_COURSES_DATA } from "@/data/mathCoursesData";
 import { EXERCICES_SEPARES_DATA } from "@/data/exercicesSeparesData";
 import { SOUS_THEMES_CATALOG } from "@/lib/concoursCorrespondances";
@@ -21,12 +22,13 @@ const STOP_WORDS = new Set([
   "aide", "aider", "exercice", "exercices", "exo", "exos", "probleme", "problemes",
   "question", "questions", "cours", "site", "plateforme", "svp", "merci", "bonjour",
   "bonsoir", "salut", "coucou", "peux", "pouvez", "peut", "veux", "voudrais", "aimerais",
-  "trouver", "chercher", "explique", "expliquer", "resoudre", "correction", "corrige",
-  "corriges", "enonce", "enonces", "mon", "ma", "mes", "ton", "ta", "tes", "son", "sa",
-  "ses", "notre", "votre", "leur", "ce", "cet", "cette", "ces", "je", "tu", "il", "elle",
-  "on", "nous", "vous", "ils", "elles", "me", "te", "se", "moi", "toi", "lui", "pas",
-  "ne", "ni", "mais", "donc", "car", "si", "tout", "tous", "toute", "toutes", "tres",
-  "bien", "mal", "bon", "bonne", "oui", "non", "accord", "ok", "parfait", "super",
+  "trouver", "chercher", "indiquer", "indique", "explique", "expliquer", "resoudre",
+  "correction", "corrige", "corriges", "enonce", "enonces", "mon", "ma", "mes", "ton",
+  "ta", "tes", "son", "sa", "ses", "notre", "votre", "leur", "ce", "cet", "cette", "ces",
+  "je", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles", "me", "te", "se", "moi",
+  "toi", "lui", "pas", "ne", "ni", "mais", "donc", "car", "si", "tout", "tous", "toute",
+  "toutes", "tres", "bien", "mal", "bon", "bonne", "oui", "non", "accord", "ok", "parfait",
+  "super", "relation", "rapport", "lien", "liens", "traiter", "aborder", "comprendre",
   // Mots de planification / méthodologie générale (ne doivent JAMAIS déclencher un chapitre scientifique)
   "plan", "planning", "travail", "travailler", "programme", "reviser", "revision",
   "revisions", "organiser", "organisation", "methode", "methodologie", "conseil",
@@ -35,32 +37,28 @@ const STOP_WORDS = new Set([
   "note", "notes", "niveau", "sup", "spe", "prepa", "cpge", "filiere", "etudiant",
   "etudiants", "eleve", "prof", "professeur", "professeurs", "essai", "essais",
   "brouillon", "copie", "envoyer", "envoie", "transmettre", "signaler", "bug", "erreur",
-  "erreurs", "lien", "liens", "marche", "bloque", "bloquee", "comprends", "comprendre",
-  "donne", "donner", "propose", "proposer", "suggere", "suggerer", "creer", "etablir",
-  "besoin", "savoir", "voir", "ouvrir", "acces", "compte", "chapitre", "chapitres",
-  "module", "modules", "rubrique", "section", "page", "fiche", "fiches", "resume",
-  "resumes", "serie", "series", "sujet", "sujets", "video", "videos", "pdf", "document",
-  "calcul", "calculer", "montrer", "demontrer", "determiner", "comparer", "plusieurs",
-  "premier", "premiere", "deuxieme", "second", "seconde", "general", "generale",
-  "complet", "complete", "detail", "detaille", "aspect", "aspects", "notion", "notions",
-  "base", "bases", "type", "cas", "partie", "parties", "etape", "etapes", "exemple",
-  "exemples", "application", "applications", "classique", "classiques", "officiel",
-  "officiels", "principe", "principes", "loi", "lois", "theoreme", "theoremes",
+  "erreurs", "marche", "bloque", "bloquee", "comprends", "donne", "donner", "propose",
+  "proposer", "suggere", "suggerer", "creer", "etablir", "besoin", "savoir", "voir",
+  "ouvrir", "acces", "compte", "chapitre", "chapitres", "module", "modules", "rubrique",
+  "section", "page", "fiche", "fiches", "resume", "resumes", "sujet", "sujets", "video",
+  "videos", "pdf", "document", "calcul", "calculer", "montrer", "demontrer", "determiner",
+  "comparer", "plusieurs", "premier", "premiere", "deuxieme", "second", "seconde",
+  "general", "generale", "complet", "complete", "detail", "detaille", "aspect", "aspects",
+  "notion", "notions", "base", "bases", "type", "cas", "partie", "parties", "etape",
+  "etapes", "exemple", "exemples", "application", "applications", "classique", "classiques",
+  "officiel", "officiels", "principe", "principes", "loi", "lois", "theoreme", "theoremes",
   "propriete", "proprietes", "definition", "relation", "formule", "formules",
   "systeme", "systemes", "etat", "etats", "point", "points", "milieu", "milieux",
   "physique", "chimie", "maths", "mathematiques", "mathematique", "pc", "mp", "psi", "tsi", "pt",
+  "reference", "references", "livre", "livres", "ouvrage", "ouvrages", "manuel", "manuels",
 ]);
 
-// Mots polysémiques qui ne doivent pas suffire à eux seuls pour matcher une ressource
+// Uniquement les mots réellement génériques qui ne désignent PAS un chapitre à eux seuls
 const AMBIGUOUS_SINGLE_TOKENS = new Set([
-  "suite", "suites", "serie", "series", "limite", "limites", "image", "rang", "noyau",
-  "trace", "norme", "ordre", "corps", "groupe", "force", "forces", "energie", "puissance",
-  "champ", "champs", "flux", "couple", "regime", "source", "phase", "pression",
-  "temperature", "solide", "solides", "fluide", "fluides", "onde", "ondes", "mouvement",
-  "vitesse", "equilibre", "reaction", "solution", "solutions", "fonction", "fonctions",
+  "image", "rang", "noyau", "trace", "norme", "ordre", "corps", "groupe",
+  "source", "phase", "solution", "solutions", "fonction", "fonctions",
   "variable", "equation", "equations", "espace", "espaces", "produit", "somme",
-  "reduire", "reduction", "transfert", "conversion", "dynamique", "statique", "reel",
-  "complexe", "lineaire", "continu", "continue", "discrete", "direct", "directe",
+  "reel", "complexe", "lineaire", "continu", "continue", "discrete", "direct", "directe",
 ]);
 
 const MATHS_KEYWORDS = [
@@ -69,9 +67,10 @@ const MATHS_KEYWORDS = [
   "endomorphisme", "espace vectoriel", "espaces vectoriels", "algebre lineaire", "algebre",
   "euclidien", "euclidiens", "gram schmidt", "produit scalaire", "cauchy schwarz",
   "orthogonal", "orthogonale", "projecteur", "polynome", "polynomes", "fraction rationnelle",
-  "elements simples", "serie numerique", "series numeriques", "serie entiere", "series entieres",
-  "serie de fourier", "convergence dominee", "riemann", "integrale", "integrales",
-  "integration", "integrale generalisee", "integrale impropre", "taylor", "developpement limite",
+  "elements simples", "suite", "suites", "serie", "series", "serie numerique",
+  "series numeriques", "serie entiere", "series entieres", "serie de fourier",
+  "convergence dominee", "riemann", "integrale", "integrales", "integration",
+  "integrale generalisee", "integrale impropre", "taylor", "developpement limite",
   "developpements limites", "probabilite", "probabilites", "variable aleatoire", "esperance",
   "variance", "binomiale", "poisson", "bayes", "topologie", "compacite", "connexite",
   "equadiff", "equation differentielle", "equations differentielles", "pivot de gauss",
@@ -89,18 +88,20 @@ const PC_KEYWORDS = [
   "carnot", "clapeyron", "machine thermique", "machines thermiques", "gaz parfait",
   "conduction thermique", "diffusion thermique", "diffusion particulaire", "boltzmann",
   "physique statistique", "fick", "mecanique", "cinematique", "newton", "kepler", "coriolis",
-  "moment d inertie", "inertie", "moment cinetique", "mecanique du solide", "frottement",
-  "coulomb", "optique", "snell", "descartes", "lentille", "lentilles", "michelson",
-  "fentes d young", "young", "interferences", "interference", "diffraction", "reseau optique",
-  "electromagnetisme", "electrostatique", "magnetostatique", "theoreme de gauss", "ampere",
-  "biot", "savart", "induction", "faraday", "lenz", "laplace", "rails de laplace", "maxwell",
-  "poynting", "onde electromagnetique", "ondes electromagnetiques", "alembert", "acoustique",
-  "plasma", "effet de peau", "rayonnement dipolaire", "hysteresis", "ferromagnetique",
-  "quantique", "schrodinger", "effet tunnel", "heisenberg", "mecanique des fluides",
-  "bernoulli", "navier", "stokes", "poiseuille", "reynolds", "archimede", "venturi",
-  "cristallographie", "maille cfc", "thermochimie", "ellingham", "cinetique chimique",
-  "electrochimie", "nernst", "potentiel ph", "pourbaix", "titrage", "oxydoreduction",
-  "eddams", "annale", "annales", "concours", "cnc", "mines", "centrale", "ccinp",
+  "moment d inertie", "inertie", "moment cinetique", "mecanique du solide", "solide",
+  "solides", "frottement", "coulomb", "optique", "snell", "descartes", "lentille",
+  "lentilles", "michelson", "fentes d young", "young", "interferences", "interference",
+  "diffraction", "reseau optique", "electromagnetisme", "electrostatique", "magnetostatique",
+  "theoreme de gauss", "gauss", "ampere", "biot", "savart", "induction", "faraday", "lenz",
+  "laplace", "rails de laplace", "maxwell", "poynting", "onde", "ondes", "acoustique",
+  "sonore", "sonores", "corde vibrante", "propagation", "alembert", "dispersion", "plasma",
+  "plasmas", "effet de peau", "rayonnement dipolaire", "hysteresis", "ferromagnetique",
+  "quantique", "schrodinger", "effet tunnel", "heisenberg", "fluide", "fluides",
+  "mecanique des fluides", "bernoulli", "navier", "stokes", "poiseuille", "reynolds",
+  "archimede", "venturi", "cristallographie", "maille cfc", "thermochimie", "ellingham",
+  "cinetique chimique", "electrochimie", "nernst", "potentiel ph", "pourbaix", "titrage",
+  "oxydoreduction", "eddams", "annale", "annales", "concours", "cnc", "mines", "centrale",
+  "ccinp",
 ];
 
 const MATH_EXTRA_KEYWORDS: Record<string, string[]> = {
@@ -118,8 +119,9 @@ const MATH_EXTRA_KEYWORDS: Record<string, string[]> = {
     "blocs", "cramer",
   ],
   "m-suites-series": [
-    "suite numerique", "suites numeriques", "serie numerique", "series numeriques",
-    "convergence", "abel", "serie alternee", "riemann", "dalembert", "cauchy",
+    "suite", "suites", "serie", "series", "suite numerique", "suites numeriques",
+    "serie numerique", "series numeriques", "convergence", "abel", "serie alternee",
+    "riemann", "dalembert", "cauchy",
   ],
   "m-integration": [
     "integrale", "integrales", "integration", "integrale impropre", "integrale generalisee",
@@ -147,9 +149,12 @@ const MATH_EXTRA_KEYWORDS: Record<string, string[]> = {
 const META_PLANNING_REGEX =
   /\b(plan de travail|planning|emploi du temps|comment m organiser|comment organiser|comment reviser|methode de travail|programme de revision|conseils de revision|gestion du temps|signaler un probleme|signaler un bug|contacter le prof|envoyer au prof|mon essai)\b/i;
 
-// Intention explicite de localisation de plateforme / rubrique générale
+// Intention explicite de localisation de plateforme / livres de référence / annales
 const EXPLICIT_NAVIGATION_REGEX =
-  /\b(ou trouver|ou sont|acces a la plateforme|lien de la plateforme|lien vers|bibliotheque|livres? de reference|programmes? officiels?|banque de concours|annales|replays?|tout en un|perez|dunod|h prepa|cnc book)\b/i;
+  /\b(ou trouver|ou sont|acces a la plateforme|lien de la plateforme|lien vers|bibliotheque|livres?|ouvrages?|manuels?|references?|programmes? officiels?|banque de concours|annales|replays?|tout en un|perez|dunod|h prepa|precis|taupe|nathan|lumbroso|grecias|cnc book)\b/i;
+
+const WANTS_REFERENCES_REGEX =
+  /\b(references?|livres?|ouvrages?|manuels?|bibliotheque|bouquins?|perez|h prepa|precis|tout en un|dunod|nathan|lumbroso|grecias|taupe|programmes? officiels?)\b/i;
 
 function normalizeText(input: string): string {
   return input
@@ -160,10 +165,28 @@ function normalizeText(input: string): string {
     .trim();
 }
 
+/**
+ * Racinisation légère pluriel/singulier français pour que "ondes" matche "onde",
+ * "fluides" matche "fluide", "matrices" matche "matrice", etc.
+ */
+function stemToken(tok: string): string {
+  if (tok.length >= 5 && tok.endsWith("s") && !tok.endsWith("ss") && !tok.endsWith("us") && !tok.endsWith("is")) {
+    return tok.slice(0, -1);
+  }
+  return tok;
+}
+
 function tokenize(input: string): string[] {
-  return normalizeText(input)
-    .split(/\s+/)
-    .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+  const raw = normalizeText(input).split(/\s+/);
+  const out: string[] = [];
+  for (const w of raw) {
+    if (w.length < 3 || STOP_WORDS.has(w)) continue;
+    const stemmed = stemToken(w);
+    if (!STOP_WORDS.has(stemmed)) {
+      out.push(stemmed);
+    }
+  }
+  return out;
 }
 
 function hasWholePhrase(haystackNorm: string, phraseNorm: string): boolean {
@@ -178,7 +201,7 @@ function buildCatalogIndex(): IndexedEntry[] {
 
   const entries: IndexedEntry[] = [];
 
-  // 1. Chapitres & TDs officiels de Physique-Chimie (Sup + Spé) avec deep-link précis
+  // 1. Chapitres & TDs officiels de Physique-Chimie (Sup + Spé)
   for (const mod of PC_COURSES_DATA) {
     const niveau = mod.niveau || "spe";
     const niveauLabel = niveau === "sup" ? "Sup (1ère année)" : "Spé (2ème année)";
@@ -210,7 +233,6 @@ function buildCatalogIndex(): IndexedEntry[] {
         priority: 3.1,
       });
 
-      // Indexer chaque TD officiel du professeur avec deep-link direct sur le chapitre + TD
       for (const td of ch.tds || []) {
         if (td.id?.startsWith("ex-sep-")) continue;
         const tdTargetId = td.id || td.titre;
@@ -236,7 +258,29 @@ function buildCatalogIndex(): IndexedEntry[] {
     }
   }
 
-  // 2. Sous-thèmes Concours & Classification Intelligente (PC) avec deep-link sousTheme
+  // 2. Livres & Ouvrages de Référence CPGE (Bibliothèque complète PC_REFERENCES_DATA)
+  for (const livre of PC_REFERENCES_DATA) {
+    const refText = `${livre.titre} ${livre.auteur || ""} ${livre.description || ""} ${livre.badge || ""} ${livre.collection}`;
+    entries.push({
+      item: {
+        id: `pc-ref-${livre.id}`,
+        pole: "pc",
+        kind: "reference",
+        title: livre.titre,
+        subtitle: `${livre.auteur ? `${livre.auteur} · ` : ""}${livre.description || "Ouvrage de référence PDF (accès libre)"}`,
+        href: `/eddams?rubrique=references&livre=${encodeURIComponent(livre.id)}`,
+        isExternal: false,
+        badge: livre.badge || "Livre Référence",
+      },
+      titleTokens: new Set(tokenize(`${livre.titre} ${livre.collection}`)),
+      tokens: new Set(tokenize(refText)),
+      normalizedTitle: normalizeText(livre.titre),
+      normalizedText: normalizeText(refText),
+      priority: 2.8,
+    });
+  }
+
+  // 3. Sous-thèmes Concours & Classification Intelligente (PC)
   for (const st of SOUS_THEMES_CATALOG) {
     const text = `${st.label} ${st.shortLabel} ${st.themeParent}`;
     entries.push({
@@ -258,7 +302,7 @@ function buildCatalogIndex(): IndexedEntry[] {
     });
   }
 
-  // 3. Exercices séparés ciblés (avec deep-link direct sur le chapitre + ex-sep-id)
+  // 4. Exercices séparés ciblés
   for (const ex of EXERCICES_SEPARES_DATA) {
     const niveau = ex.niveau.toLowerCase().includes("sup") ? "sup" : "spe";
     const text = `${ex.titre} ${ex.chapitreTitre} ${ex.moduleTitre} ${ex.sousThemes.join(" ")}`;
@@ -281,7 +325,7 @@ function buildCatalogIndex(): IndexedEntry[] {
     });
   }
 
-  // 4. Chapitres Mathématiques (Plateforme Pr. Anass Khadir — quiz.anasskhadir.com)
+  // 5. Chapitres Mathématiques (Plateforme Pr. Anass Khadir — quiz.anasskhadir.com)
   for (const m of MATH_COURSES_DATA) {
     const extras = (MATH_EXTRA_KEYWORDS[m.id] || []).join(" ");
     const text = `${m.titre} ${m.desc} ${m.cat} ${extras}`;
@@ -304,7 +348,7 @@ function buildCatalogIndex(): IndexedEntry[] {
     });
   }
 
-  // 5. Références & Concours globaux (uniquement si intention explicite)
+  // 6. Portails globaux (uniquement si intention explicite)
   entries.push(
     {
       item: {
@@ -312,16 +356,16 @@ function buildCatalogIndex(): IndexedEntry[] {
         pole: "pc",
         kind: "plateforme",
         title: "Bibliothèque de Référence & Programmes Officiels CPGE",
-        subtitle: "Programmes officiels, Tout-en-un, Pérez, H-Prépa, CNC Book et méthodologie",
+        subtitle: "Programmes officiels, Tout-en-un, Pérez, H-Prépa, Précis, CNC Book (accès libre)",
         href: "/eddams?rubrique=references",
         isExternal: false,
-        badge: "Livres PDF",
+        badge: "Bibliothèque PDF",
       },
-      titleTokens: new Set(tokenize("bibliotheque livres reference perez dunod tout en un cnc book")),
-      tokens: new Set(tokenize("livre livres reference references bibliotheque perez dunod tout en un h prepa cnc book")),
-      normalizedTitle: normalizeText("bibliotheque livres reference perez dunod"),
-      normalizedText: normalizeText("livre livres reference references bibliotheque perez dunod tout en un h prepa cnc book"),
-      priority: 2.5,
+      titleTokens: new Set(tokenize("bibliotheque perez dunod tout en un h prepa precis cnc book")),
+      tokens: new Set(tokenize("bibliotheque perez dunod tout en un h prepa precis nathan lumbroso cnc book")),
+      normalizedTitle: normalizeText("bibliotheque de reference programmes officiels"),
+      normalizedText: normalizeText("bibliotheque perez dunod tout en un h prepa precis nathan lumbroso cnc book"),
+      priority: 2.2,
     },
     {
       item: {
@@ -371,11 +415,29 @@ export function inferSubjectFromText(
 
 function hasExplicitScientificSignal(queryNorm: string): boolean {
   for (const kw of MATHS_KEYWORDS) {
-    if (kw === "maths" || kw === "mathematiques" || kw === "mathematique" || kw === "anass" || kw === "khadir" || kw === "quiz") continue;
+    if (
+      kw === "maths" ||
+      kw === "mathematiques" ||
+      kw === "mathematique" ||
+      kw === "anass" ||
+      kw === "khadir" ||
+      kw === "quiz"
+    ) {
+      continue;
+    }
     if (hasWholePhrase(queryNorm, kw)) return true;
   }
   for (const kw of PC_KEYWORDS) {
-    if (kw === "physique" || kw === "chimie" || kw === "eddams" || kw === "concours" || kw === "annale" || kw === "annales") continue;
+    if (
+      kw === "physique" ||
+      kw === "chimie" ||
+      kw === "eddams" ||
+      kw === "concours" ||
+      kw === "annale" ||
+      kw === "annales"
+    ) {
+      continue;
+    }
     if (hasWholePhrase(queryNorm, kw)) return true;
   }
   return false;
@@ -398,9 +460,10 @@ export function matchPlatformResources(
   const isMetaOrPlanning = META_PLANNING_REGEX.test(queryNorm);
   const hasScienceSignal = hasExplicitScientificSignal(queryNorm);
   const wantsNavigation = EXPLICIT_NAVIGATION_REGEX.test(queryNorm);
+  const wantsReferences = WANTS_REFERENCES_REGEX.test(queryNorm);
 
-  // Si c'est une demande générale (plan de travail, conseils, salutation, escalade prof)
-  // sans notion scientifique précise ni demande explicite d'orientation -> NE RIEN suggérer hors sujet !
+  // Si c'est une demande purement générale (plan de travail, salutation, etc.)
+  // sans notion scientifique précise ni demande de références/navigation -> ZERO hors-sujet !
   if ((isMetaOrPlanning || queryTokens.length === 0) && !hasScienceSignal && !wantsNavigation) {
     return {
       inferredSubject: inferred,
@@ -425,17 +488,16 @@ export function matchPlatformResources(
       const inTokens = entry.tokens.has(tok);
 
       if (inTitle) {
-        score += isAmbiguous ? 1.8 : tok.length >= 6 ? 5.0 : 3.4;
+        score += isAmbiguous ? 1.8 : tok.length >= 4 ? 5.0 : 3.4;
         totalTokenMatches += 1;
-        if (!isAmbiguous && tok.length >= 5) strongTokenMatches += 1;
+        if (!isAmbiguous && tok.length >= 4) strongTokenMatches += 1;
       } else if (inTokens) {
-        score += isAmbiguous ? 1.0 : tok.length >= 6 ? 3.2 : 2.0;
+        score += isAmbiguous ? 1.0 : tok.length >= 5 ? 3.2 : 2.2;
         totalTokenMatches += 1;
-        if (!isAmbiguous && tok.length >= 6) strongTokenMatches += 1;
+        if (!isAmbiguous && tok.length >= 4) strongTokenMatches += 1;
       }
     }
 
-    // Bonus fort si un mot/expression scientifique du titre apparaît en entier dans la requête
     if (
       entry.normalizedTitle.length >= 8 &&
       queryNorm.includes(entry.normalizedTitle)
@@ -444,27 +506,25 @@ export function matchPlatformResources(
       strongTokenMatches += 2;
     }
 
-    // Exigence de pertinence stricte :
-    // Il faut soit au moins 1 terme scientifique fort (non ambigu), soit au moins 2 tokens concordants
     if (strongTokenMatches === 0 && totalTokenMatches < 2) {
       continue;
     }
 
-    // Bonus intention explicite (TD vs Annale vs Bibliothèque)
-    if (/\b(td|tds|devoir)\b/.test(queryNorm) && entry.item.kind === "td") score += 2.2;
+    // Bonus intention explicite (TD vs Annale vs Références/Livres)
+    if (/\b(td|tds|devoir)\b/.test(queryNorm) && entry.item.kind === "td") score += 2.4;
     if (/\b(annale|annales|concours|cnc|mines|centrale|ccinp)\b/.test(queryNorm) && entry.item.kind === "annale") {
-      score += 2.2;
+      score += 2.4;
     }
-    if (/\b(livre|livres|reference|bibliotheque|perez|dunod|tout en un)\b/.test(queryNorm) && entry.item.id === "portal-pc-refs") {
-      score += 4.0;
+    if (wantsReferences && entry.item.kind === "reference") {
+      score += 3.2;
     }
 
-    // Cohérence de discipline : pénaliser si discipline clairement opposée
+    // Cohérence de discipline
     if (inferred !== "both" && entry.item.pole !== inferred) {
       score *= 0.45;
     }
 
-    if (score >= 4.5) {
+    if (score >= 4.0) {
       scored.push({ entry, score: score * (entry.priority / 2.5) });
     }
   }
@@ -474,17 +534,52 @@ export function matchPlatformResources(
   const picked: AiResourceRecommendation[] = [];
   const seenTitles = new Set<string>();
 
+  // Si l'étudiant demande explicitement un chapitre + des références, équilibrer :
+  // jusqu'à 2 chapitres/TDs + jusqu'à 2 livres de référence sur ce thème !
+  if (wantsReferences && scored.length > 0) {
+    const courseAndTd = scored.filter(
+      (s) => s.entry.item.kind === "cours" || s.entry.item.kind === "td"
+    );
+    const refs = scored.filter((s) => s.entry.item.kind === "reference");
+
+    for (const s of courseAndTd.slice(0, 2)) {
+      const key = normalizeText(s.entry.item.title);
+      if (!seenTitles.has(key)) {
+        seenTitles.add(key);
+        picked.push(s.entry.item);
+      }
+    }
+    for (const s of refs.slice(0, 2)) {
+      const key = normalizeText(s.entry.item.title);
+      if (!seenTitles.has(key) && picked.length < maxResults) {
+        seenTitles.add(key);
+        picked.push(s.entry.item);
+      }
+    }
+  }
+
   for (const { entry } of scored) {
+    if (picked.length >= maxResults) break;
     const key = normalizeText(entry.item.title);
     if (seenTitles.has(key)) continue;
     seenTitles.add(key);
     picked.push(entry.item);
-    if (picked.length >= maxResults) break;
   }
 
-  // Fallback plateformes UNIQUEMENT si l'étudiant a explicitement demandé où trouver la plateforme / les cours / les annales
+  // Fallback plateformes/bibliothèque UNIQUEMENT si demande explicite de navigation/références
   if (picked.length === 0 && wantsNavigation) {
-    if (inferred === "maths" || subject === "maths") {
+    if (wantsReferences) {
+      picked.push({
+        id: "portal-pc-refs-explicit",
+        pole: "pc",
+        kind: "reference",
+        title: "Bibliothèque de Référence & Programmes Officiels CPGE",
+        subtitle: "Tout-en-un, Pérez, H-Prépa, Précis, Nathan, CNC Book et programmes officiels",
+        href: "/eddams?rubrique=references",
+        isExternal: false,
+        badge: "Bibliothèque PDF",
+      });
+    } else if (inferred === "maths" || subject === "maths") {
       picked.push({
         id: "portal-maths-explicit",
         pole: "maths",
@@ -518,36 +613,13 @@ export function matchPlatformResources(
           badge: "Concours PC",
         }
       );
-    } else {
-      picked.push(
-        {
-          id: "portal-both-pc-explicit",
-          pole: "pc",
-          kind: "plateforme",
-          title: "Plateforme Physique-Chimie — Pr. Hassan Eddams",
-          subtitle: "Polycopiés, TDs corrigés, replays vidéo et banque de concours",
-          href: "/eddams?rubrique=cours",
-          isExternal: false,
-          badge: "Pôle PC",
-        },
-        {
-          id: "portal-both-maths-explicit",
-          pole: "maths",
-          kind: "plateforme",
-          title: "Plateforme Mathématiques — Pr. Anass Khadir",
-          subtitle: "Cours, exercices, quiz interactifs et annales CPGE",
-          href: "https://quiz.anasskhadir.com/",
-          isExternal: true,
-          badge: "Pôle Maths",
-        }
-      );
     }
   }
 
   const promptContext = picked
     .map(
       (r, i) =>
-        `${i + 1}. [${r.pole === "maths" ? "MATHS" : "PHYSIQUE-CHIMIE"}] ${r.title} (${r.badge || r.kind}) — ${r.subtitle}`
+        `${i + 1}. [${r.pole === "maths" ? "MATHS" : "PHYSIQUE-CHIMIE"} · ${r.kind.toUpperCase()}] ${r.title} (${r.badge || r.kind}) — ${r.subtitle}`
     )
     .join("\n");
 

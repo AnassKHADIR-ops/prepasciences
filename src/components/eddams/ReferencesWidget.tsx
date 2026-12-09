@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useDeferredValue, useSyncExternalStore } from "react";
+import React, { useState, useMemo, useEffect, useDeferredValue, useSyncExternalStore } from "react";
 import { CourseBookCard, LivreReference } from "./CourseBookCard";
 import { PC_REFERENCES_DATA, COLLECTIONS_LIST } from "./pcReferencesData";
 import { Search, BookmarkCheck, BookOpen, X, Plus, ChevronDown, SlidersHorizontal, CheckCircle2 } from "lucide-react";
@@ -8,6 +8,8 @@ import { useAuth } from "@/context/AuthContext";
 
 interface ReferencesWidgetProps {
   onOpenPdf: (url: string, title: string) => void;
+  initialBookId?: string | null;
+  focusToken?: string;
 }
 
 type DisciplineFilter = "all" | "physique" | "chimie" | "officiels";
@@ -42,7 +44,11 @@ const COLLECTION_ICONS: Record<string, string> = {
   "elec-specialisee": "🔌",
 };
 
-export function ReferencesWidget({ onOpenPdf }: ReferencesWidgetProps) {
+export function ReferencesWidget({
+  onOpenPdf,
+  initialBookId = null,
+  focusToken = "",
+}: ReferencesWidgetProps) {
   const { isTeacher, isAdmin, teacherViewMode } = useAuth();
   const isMounted = useSyncExternalStore(
     () => () => {},
@@ -56,8 +62,38 @@ export function ReferencesWidget({ onOpenPdf }: ReferencesWidgetProps) {
   const [selectedCollection, setSelectedCollection] = useState<string>("all");
   const [selectedDiscipline, setSelectedDiscipline] = useState<DisciplineFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [highlightedBookId, setHighlightedBookId] = useState<string | null>(null);
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [addModalOpen, setAddModalOpen] = useState(false);
+
+  // Ouverture & mise en évidence directe lorsqu'une référence est recommandée par le Support PrépaSciences
+  useEffect(() => {
+    if (!initialBookId) return;
+
+    const timer = window.setTimeout(() => {
+      setSelectedCollection("all");
+      setSelectedDiscipline("all");
+      setSearchQuery("");
+      setHighlightedBookId(initialBookId);
+    }, 0);
+
+    const scrollTimer = window.setTimeout(() => {
+      const el = document.getElementById(`ai-ref-${initialBookId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 240);
+
+    const clearTimer = window.setTimeout(() => {
+      setHighlightedBookId(null);
+    }, 11000);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(scrollTimer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [initialBookId, focusToken]);
 
   // Formulaire d'ajout rapide
   const [newTitre, setNewTitre] = useState("");
@@ -347,9 +383,27 @@ export function ReferencesWidget({ onOpenPdf }: ReferencesWidgetProps) {
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6 sm:gap-7 items-start">
-          {filteredLivres.map((livre) => (
-            <CourseBookCard key={livre.id} livre={livre} onOpenPdf={onOpenPdf} />
-          ))}
+          {filteredLivres.map((livre) => {
+            const isSpotlight = highlightedBookId === livre.id;
+            return (
+              <div
+                key={livre.id}
+                id={`ai-ref-${livre.id}`}
+                className={`scroll-mt-28 rounded-2xl transition-all ${
+                  isSpotlight
+                    ? "ps-ai-spotlight p-2 -m-2 bg-[#FAF7FF] dark:bg-purple-950/35 border border-[#5B21B6]"
+                    : ""
+                }`}
+              >
+                {isSpotlight && (
+                  <div className="mb-2 px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#162A4A] to-[#5B21B6] text-white text-[10px] font-bold text-center">
+                    Référence recommandée · À ouvrir
+                  </div>
+                )}
+                <CourseBookCard livre={livre} onOpenPdf={onOpenPdf} />
+              </div>
+            );
+          })}
         </div>
       )}
 

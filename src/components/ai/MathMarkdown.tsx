@@ -23,12 +23,79 @@ function renderKatex(tex: string, displayMode: boolean): string {
 }
 
 /**
+ * Découpe une ligne de tableau Markdown GFM en cellules tout en ignorant les `|`
+ * situés à l'intérieur des formules LaTeX (`$|x|$`, `$\|u\|$`) ou du code inline.
+ */
+function splitMarkdownTableRow(rawLine: string): string[] {
+  let line = rawLine.trim();
+  if (line.startsWith("|")) line = line.slice(1);
+  if (line.endsWith("|") && !line.endsWith("\\|")) line = line.slice(0, -1);
+
+  const cells: string[] = [];
+  let current = "";
+  let inMath = false;
+  let inCode = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    const prev = i > 0 ? line[i - 1] : "";
+
+    if (ch === "\\" && i + 1 < line.length && line[i + 1] === "|") {
+      current += "|";
+      i++;
+      continue;
+    }
+
+    if (ch === "`" && prev !== "\\") {
+      inCode = !inCode;
+      current += ch;
+      continue;
+    }
+
+    if (ch === "$" && !inCode && prev !== "\\") {
+      inMath = !inMath;
+      current += ch;
+      continue;
+    }
+
+    if (ch === "|" && !inMath && !inCode) {
+      cells.push(current.trim());
+      current = "";
+      continue;
+    }
+
+    current += ch;
+  }
+
+  cells.push(current.trim());
+  return cells;
+}
+
+function parseTableSeparator(
+  rawLine: string
+): Array<"left" | "center" | "right"> | null {
+  const trimmed = rawLine.trim();
+  if (!trimmed.includes("-") || !trimmed.includes("|")) return null;
+  const cells = splitMarkdownTableRow(trimmed);
+  if (cells.length < 1) return null;
+
+  const alignments: Array<"left" | "center" | "right"> = [];
+  for (const cell of cells) {
+    const c = cell.replace(/\s+/g, "");
+    if (!/^:?-{2,}:?$/.test(c)) return null;
+    if (c.startsWith(":") && c.endsWith(":")) alignments.push("center");
+    else if (c.endsWith(":")) alignments.push("right");
+    else alignments.push("left");
+  }
+  return alignments;
+}
+
+/**
  * Rend le texte inline (formules $...$ et \(...\), **gras**, *italique*, `code`, [lien](url))
  * sans jamais injecter de HTML arbitraire (seul KaTeX avec trust: false génère du HTML mathématique).
  */
 function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
-  // Ordre : inline math ($...$ ou \(...\)), code inline, liens markdown, gras, italique
   const tokenRegex =
     /(\$(?!\$)(?:\\.|[^$\n])+?\$|\\\((?:\\.|[^)\n])+?\\\)|`[^`\n]+`|\[[^\]]+\]\((?:https?:\/\/|\/)[^)\s]+\)|\*\*[^*\n]+?\*\*|\*[^*\n]+?\*)/g;
 
@@ -119,6 +186,12 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
 type BlockNode =
   | { type: "math"; tex: string }
   | { type: "code"; lang: string; code: string }
+  | {
+      type: "table";
+      headers: string[];
+      alignments: Array<"left" | "center" | "right">;
+      rows: string[][];
+    }
   | { type: "heading"; level: number; text: string }
   | { type: "quote"; lines: string[] }
   | { type: "ul"; items: string[] }
@@ -126,9 +199,18 @@ type BlockNode =
   | { type: "hr" }
   | { type: "p"; lines: string[] };
 
+function isTableStart(lines: string[], idx: number): boolean {
+  if (idx + 1 >= lines.length) return false;
+  const headerLine = lines[idx].trim();
+  if (!headerLine.includes("|")) return false;
+  const sep = parseTableSeparator(lines[idx + 1]);
+  if (!sep) return false;
+  const headers = splitMarkdownTableRow(headerLine);
+  return headers.length >= 2;
+}
+
 function parseMarkdownBlocks(raw: string): BlockNode[] {
   const blocks: BlockNode[] = [];
-  // Extraire d'abord les blocs de code ```...``` et les blocs math $$...$$ ou \[...\]
   const normalized = raw.replace(/\r\n/g, "\n");
   const lines = normalized.split("\n");
   let i = 0;
@@ -156,7 +238,7 @@ function parseMarkdownBlocks(raw: string): BlockNode[] {
       continue;
     }
 
-    // Bloc math display $$...$$ (une ligne ou multilignes)
+    // Bloc math display $$...$$
     if (trimmed.startsWith("$$")) {
       if (trimmed.length > 4 && trimmed.endsWith("$$")) {
         blocks.push({ type: "math", tex: trimmed.slice(2, -2) });
@@ -205,6 +287,40 @@ function parseMarkdownBlocks(raw: string): BlockNode[] {
         i++;
       }
       blocks.push({ type: "math", tex: mathLines.join("\n") });
+      continue;
+    }
+
+    // Tableau Markdown GFM (| Col 1 | Col 2 | \n |---|---|)
+    if (isTableStart(lines, i)) {
+      const headers = splitMarkdownTableRow(lines[i]);
+      const alignments = parseTableSeparator(lines[i + 1]) || headers.map(() => "left" as const);
+      const colCount = headers.length;
+      const rows: string[][] = [];
+      i += 2;
+
+      while (i < lines.length) {
+        const rowLine = lines[i].trim();
+        if (
+          !rowLine ||
+          !rowLine.includes("|") ||
+          rowLine.startsWith("#") ||
+          rowLine.startsWith("```") ||
+          rowLine.startsWith("$$")
+        ) {
+          break;
+        }
+        const rawCells = splitMarkdownTableRow(rowLine);
+        const normalizedRow = Array.from({ length: colCount }, (_, cIdx) => rawCells[cIdx] ?? "");
+        rows.push(normalizedRow);
+        i++;
+      }
+
+      blocks.push({
+        type: "table",
+        headers,
+        alignments: Array.from({ length: colCount }, (_, cIdx) => alignments[cIdx] || "left"),
+        rows,
+      });
       continue;
     }
 
@@ -271,7 +387,8 @@ function parseMarkdownBlocks(raw: string): BlockNode[] {
       !lines[i].trim().startsWith("#") &&
       !lines[i].trim().startsWith(">") &&
       !/^[-*•]\s+/.test(lines[i].trim()) &&
-      !/^\d+[.)]\s+/.test(lines[i].trim())
+      !/^\d+[.)]\s+/.test(lines[i].trim()) &&
+      !isTableStart(lines, i)
     ) {
       pLines.push(lines[i]);
       i++;
@@ -286,11 +403,19 @@ function parseMarkdownBlocks(raw: string): BlockNode[] {
   return blocks;
 }
 
+const ALIGN_CLASS: Record<"left" | "center" | "right", string> = {
+  left: "text-left",
+  center: "text-center",
+  right: "text-right",
+};
+
 export function MathMarkdown({ content, className = "" }: MathMarkdownProps) {
   const blocks = useMemo(() => parseMarkdownBlocks(content), [content]);
 
   return (
-    <div className={`space-y-2.5 text-[13.5px] leading-relaxed text-slate-700 dark:text-slate-200 ${className}`}>
+    <div
+      className={`space-y-2.5 text-[13.5px] leading-relaxed text-slate-700 dark:text-slate-200 ${className}`}
+    >
       {blocks.map((block, bIdx) => {
         const key = `blk-${bIdx}`;
         switch (block.type) {
@@ -306,10 +431,53 @@ export function MathMarkdown({ content, className = "" }: MathMarkdownProps) {
             return (
               <pre
                 key={key}
-                className="p-3 rounded-xl bg-slate-900 text-slate-100 text-xs font-mono overflow-x-auto border border-slate-800"
+                className="ps-ai-math-block p-3 rounded-xl bg-slate-900 text-slate-100 text-xs font-mono border border-slate-800"
               >
                 <code>{block.code}</code>
               </pre>
+            );
+          case "table":
+            return (
+              <div
+                key={key}
+                className="ps-ai-math-block my-2.5 rounded-xl border border-indigo-200/75 dark:border-slate-700/80 bg-white/80 dark:bg-[#0D1426] shadow-2xs"
+              >
+                <table className="w-full border-collapse text-[12.5px] leading-snug">
+                  <thead>
+                    <tr className="bg-gradient-to-r from-[#162A4A] to-[#3B1F7A] text-white">
+                      {block.headers.map((header, hIdx) => (
+                        <th
+                          key={`${key}-th-${hIdx}`}
+                          className={`px-3 py-2 font-display font-bold text-[12px] tracking-tight border-b border-indigo-200/40 dark:border-slate-700 ${
+                            ALIGN_CLASS[block.alignments[hIdx] || "left"]
+                          }`}
+                        >
+                          {renderInline(header, `${key}-th-${hIdx}`)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-indigo-100/80 dark:divide-slate-800">
+                    {block.rows.map((row, rIdx) => (
+                      <tr
+                        key={`${key}-tr-${rIdx}`}
+                        className="odd:bg-white/70 even:bg-[#F5F2FB]/65 dark:odd:bg-[#0D1426] dark:even:bg-slate-800/35"
+                      >
+                        {row.map((cell, cIdx) => (
+                          <td
+                            key={`${key}-td-${rIdx}-${cIdx}`}
+                            className={`px-3 py-2 align-top text-slate-700 dark:text-slate-200 break-words ${
+                              ALIGN_CLASS[block.alignments[cIdx] || "left"]
+                            } ${cIdx === 0 ? "font-semibold text-[#162A4A] dark:text-white" : ""}`}
+                          >
+                            {renderInline(cell, `${key}-td-${rIdx}-${cIdx}`)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             );
           case "heading":
             return (

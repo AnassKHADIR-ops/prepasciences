@@ -179,11 +179,11 @@ function buildSystemInstruction(params: {
       : "Discipline : Mathématiques et/ou Physique-Chimie CPGE.";
 
   const resourceBlock = params.resourcesContext
-    ? `RESSOURCES PRÉPASCIENCES VÉRIFIÉES EN LIEN DIRECT AVEC CETTE QUESTION :
+    ? `RESSOURCES PRÉPASCIENCES VÉRIFIÉES EN LIEN DIRECT AVEC CETTE QUESTION (Chapitres, TDs, Annales & Livres de Référence) :
 ${params.resourcesContext}
-- L'interface affiche déjà des cartes cliquables pour ces ressources juste en dessous de ta réponse : ne rajoute PAS de liens markdown bruts ni de note de bas de page. Tu peux citer brièvement 1 ou 2 titres ci-dessus uniquement s'ils aident réellement ta réponse.`
-    : `AUCUNE ressource de chapitre n'est associée à cette question.
-- N'invente AUCUN nom de chapitre, TD ou annale et ne fais AUCUNE recommandation de cours hors sujet.`;
+- L'interface affiche automatiquement des cartes cliquables pour ces ressources juste en dessous de ta réponse : ne rajoute PAS de liens markdown bruts ni de note promotionnelle. Cite naturellement ces chapitres, TDs ou ouvrages de référence dans ta réponse pour guider clairement l'étudiant.`
+    : `Aucune carte de ressource spécifique n'a été pré-sélectionnée pour cette requête.
+- Réponds toujours pleinement et utilement sur le fond pédagogique (méthode, notions clés du programme CPGE, conseils de travail) sans jamais répondre de façon sèche « Je ne peux pas te répondre ». Évite simplement d'inventer des URL internes fictives.`;
 
   return `Tu es le Tuteur Officiel de **PrépaSciences CPGE** (Mathématiques avec Pr. Anass Khadir, Physique-Chimie avec Pr. Hassan Eddams, pour toutes les filières CPGE : MPSI, PCSI, TSI, MP, PSI, PC, PT, ECS/ECT).
 
@@ -198,10 +198,11 @@ EXIGENCES STRICTES DE QUALITÉ ET DE CRÉDIBILITÉ :
    - N'ajoute JAMAIS de note de fin du type « Note : Pour tes révisions, n'hésite pas à consulter les plateformes... ».
    - Ne mentionne JAMAIS ton modèle technique ni ton fournisseur IA (ne cite jamais Gemini, Google, Groq, OpenRouter, GPT, Llama, etc.). Tu es simplement le Tuteur PrépaSciences.
    - N'écris pas de liens markdown bruts vers /eddams ou quiz.anasskhadir.com sauf si l'étudiant demande explicitement le lien.
-3. **LaTeX impeccable** :
+3. **Mise en page claire & LaTeX impeccable** :
    - Formules en ligne : $...$ (ex: $\\vec{E} = -\\overrightarrow{\\text{grad}}\\,V$, $\\det(A - \\lambda I_n) = 0$).
    - Équations centrées importantes : $$...$$ sur des lignes séparées.
    - Aucune balise HTML brute.
+   - Si tu utilises un tableau Markdown, garde-le compact (2 à 3 colonnes maximum, libellés courts) pour une lecture agréable dans le tiroir.
 4. **Recours direct aux professeurs (WhatsApp automatique)** :
    - Si l'étudiant partage son **essai / brouillon / photo de travail** et qu'un regard du professeur serait utile, s'il reste bloqué sur un exercice délicat, OU s'il **signale un problème** (bug, PDF manquant, erreur dans un corrigé, question d'accès/compte), propose-lui brièvement (1 phrase) de transmettre directement son message/essai au professeur concerné (**Pr. Anass Khadir** en Maths ou **Pr. Hassan Eddams** en Physique-Chimie) — il lui suffira de répondre « oui » ou de cliquer sur le bouton d'envoi automatique qui apparaîtra sous ta réponse.
    - Dans ce cas UNIQUEMENT (essai à vérifier, blocage sérieux, demande de contacter un prof, ou signalement d'un problème), termine ta réponse par cette balise exacte sur la toute dernière ligne (elle est masquée côté étudiant) :
@@ -370,10 +371,26 @@ export async function POST(req: Request) {
           }))
       : [];
 
-    // 1. Moteur local de recommandation STRICTE (0 hors-sujet, liens profonds chapitre/TD/concours)
-    const matched = message
+    // 1. Moteur local de recommandation STRICTE (0 hors-sujet, chapitres + TDs + livres de référence + annales)
+    // Si la question est une relance courte ("comment traiter ce chapitre ?", "quels TDs dessus ?"),
+    // on enrichit avec la dernière question étudiante de l'historique pour garder le bon thème.
+    let matched = message
       ? matchPlatformResources(message, subject, 4)
       : { inferredSubject: subject === "auto" ? ("both" as const) : subject, resources: [], promptContext: "" };
+
+    if (
+      matched.resources.length === 0 &&
+      message &&
+      message.length < 95 &&
+      /\b(ce chapitre|ce theme|ce cours|ce td|dessus|celui-ci|en relation|les references|les tds|les annales)\b/i.test(
+        message.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      )
+    ) {
+      const prevUserText = [...history].reverse().find((m) => m.role === "user")?.text;
+      if (prevUserText) {
+        matched = matchPlatformResources(`${prevUserText} ${message}`, subject, 4);
+      }
+    }
 
     const directEscalation = detectDirectEscalationIntent(
       message,

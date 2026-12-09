@@ -29,7 +29,10 @@ function EddamsPortal() {
   const chapitreParam = searchParams.get("chapitre");
   const tdParam = searchParams.get("td");
   const sousThemeParam = searchParams.get("sousTheme");
-  const focusToken = searchParams.get("focus") || `${chapitreParam || ""}|${tdParam || ""}|${sousThemeParam || ""}`;
+  const livreParam = searchParams.get("livre");
+  const focusToken =
+    searchParams.get("focus") ||
+    `${chapitreParam || ""}|${tdParam || ""}|${sousThemeParam || ""}|${livreParam || ""}`;
   const rawFiliere = searchParams.get("filiere")?.toUpperCase();
   const filiereParam: FiliereConcours | null =
     rawFiliere === "MP" ||
@@ -328,6 +331,8 @@ function EddamsPortal() {
           {activeSection === "references" && (
             <ReferencesWidget
               onOpenPdf={handleOpenFreePdf}
+              initialBookId={livreParam}
+              focusToken={focusToken}
             />
           )}
         </main>

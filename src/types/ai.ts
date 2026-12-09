@@ -9,7 +9,7 @@ export type AiEscalationReason = "essai" | "blocage" | "probleme";
 export interface AiResourceRecommendation {
   id: string;
   pole: "pc" | "maths";
-  kind: "cours" | "td" | "annale" | "exercice" | "plateforme";
+  kind: "cours" | "td" | "annale" | "exercice" | "reference" | "plateforme";
   title: string;
   subtitle: string;
   href: string;
