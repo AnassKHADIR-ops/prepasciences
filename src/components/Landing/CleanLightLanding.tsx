@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -14,14 +14,51 @@ import {
   GraduationCap, 
   Phone,
   Crown,
-  ArrowRight
+  ArrowRight,
+  BookOpen,
+  Radio
 } from "lucide-react";
 import { SessionCountdown } from "@/components/ui/SessionCountdown";
 import LogoMarquee from "@/components/LogoMarquee";
 
 export function CleanLightLanding() {
   const [activeTeacherMobile, setActiveTeacherMobile] = useState<"pc" | "maths">("pc");
+  const [pricingMode, setPricingMode] = useState<"live" | "ressources">("live");
   const [activePlanMobile, setActivePlanMobile] = useState<"double" | "maths" | "pc">("double");
+  const livePanelRef = useRef<HTMLDivElement>(null);
+  const ressourcesPanelRef = useRef<HTMLDivElement>(null);
+  const liveTabRef = useRef<HTMLButtonElement>(null);
+  const ressourcesTabRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const liveEl = livePanelRef.current;
+    const resEl = ressourcesPanelRef.current;
+    const handleLiveMatch = () => setPricingMode("live");
+    const handleResMatch = () => setPricingMode("ressources");
+
+    liveEl?.addEventListener("beforematch", handleLiveMatch);
+    resEl?.addEventListener("beforematch", handleResMatch);
+    return () => {
+      liveEl?.removeEventListener("beforematch", handleLiveMatch);
+      resEl?.removeEventListener("beforematch", handleResMatch);
+    };
+  }, []);
+
+  const handlePricingTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      const nextMode: "live" | "ressources" =
+        e.key === "Home"
+          ? "live"
+          : e.key === "End"
+            ? "ressources"
+            : pricingMode === "live"
+              ? "ressources"
+              : "live";
+      setPricingMode(nextMode);
+      (nextMode === "live" ? liveTabRef : ressourcesTabRef).current?.focus();
+    }
+  };
 
   return (
     <div className="w-full bg-[#F6F7FA] text-[#0F172A]">
@@ -681,7 +718,7 @@ export function CleanLightLanding() {
       {/* ========================================================================= */}
       <section 
         id="tarifs" 
-        className="py-10 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-[1360px] mx-auto border-t border-slate-200/70"
+        className="pt-10 sm:pt-16 pb-24 sm:pb-28 px-4 sm:px-6 lg:px-8 max-w-[1360px] mx-auto border-t border-slate-200/70"
       >
         <motion.div 
           initial={{ opacity: 0, y: 22 }}
@@ -697,10 +734,64 @@ export function CleanLightLanding() {
           <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0F172A] tracking-tight">
             Tarifs &amp; Inscriptions
           </h2>
-          <p className="text-slate-600 text-sm sm:text-base font-normal max-w-xl mx-auto">
-            Accompagnement hebdomadaire interactif, replays 4K illimités, fiches de synthèse et groupes d&apos;entraide 7j/7 avec nos professeurs agrégés permanents.
+          <p className="text-slate-600 text-sm sm:text-base font-normal max-w-2xl mx-auto">
+            Choisissez entre l&apos;<strong>accompagnement Live hebdomadaire</strong> (par mois) ou l&apos;<strong>accès annuel aux ressources de la plateforme</strong> sans assister aux Live (400 DH/an par matière, 600 DH/an pour les deux).
           </p>
         </motion.div>
+
+        {/* Sélecteur Accessible de Mode d'Offre : Live (mensuel) vs Ressources (annuel) */}
+        <div className="flex justify-center mb-7 sm:mb-9">
+          <div
+            role="tablist"
+            aria-label="Type de formule tarifaire"
+            onKeyDown={handlePricingTabKeyDown}
+            {...({ focusgroup: "tablist nomemory" } as Record<string, string>)}
+            className="inline-flex w-full max-w-3xl p-1.5 rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-x-auto gap-1"
+          >
+            <button
+              ref={liveTabRef}
+              id="tab-tarifs-live"
+              type="button"
+              role="tab"
+              aria-selected={pricingMode === "live"}
+              tabIndex={pricingMode === "live" ? 0 : -1}
+              {...(pricingMode === "live" ? ({ focusgroupstart: "" } as Record<string, string>) : {})}
+              onClick={() => setPricingMode("live")}
+              className="relative flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-colors cursor-pointer aria-selected:bg-[#162A4A] aria-selected:text-white text-slate-600 hover:text-slate-900 after:content-[''] after:absolute after:bottom-0 after:inset-x-4 after:border-b-[3px] after:border-transparent aria-selected:after:border-amber-400"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Radio className="h-4 w-4 shrink-0" />
+                <span>Séances Live + Suivi</span>
+              </span>
+              <span className="text-[11px] font-mono opacity-90">
+                300–600 DH/mois
+              </span>
+            </button>
+
+            <button
+              ref={ressourcesTabRef}
+              id="tab-tarifs-ressources"
+              type="button"
+              role="tab"
+              aria-selected={pricingMode === "ressources"}
+              tabIndex={pricingMode === "ressources" ? 0 : -1}
+              {...(pricingMode === "ressources" ? ({ focusgroupstart: "" } as Record<string, string>) : {})}
+              onClick={() => setPricingMode("ressources")}
+              className="relative flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-colors cursor-pointer aria-selected:bg-[#5B21B6] aria-selected:text-white text-slate-600 hover:text-slate-900 after:content-[''] after:absolute after:bottom-0 after:inset-x-4 after:border-b-[3px] after:border-transparent aria-selected:after:border-amber-300"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <BookOpen className="h-4 w-4 shrink-0" />
+                <span>Ressources (sans Live)</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono opacity-95">
+                <span>400–600 DH/an</span>
+                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] bg-amber-400 text-slate-950 font-extrabold">
+                  -200 DH
+                </span>
+              </span>
+            </button>
+          </div>
+        </div>
 
         {/* Sélecteur Mobile : Choix Formule */}
         <div className="flex md:hidden items-center justify-center p-1 rounded-xl bg-slate-100 border border-slate-200 mb-6 w-full max-w-sm mx-auto shadow-2xs">
@@ -713,7 +804,7 @@ export function CleanLightLanding() {
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            ★ Pack Double (600 DH)
+            {pricingMode === "live" ? "★ Pack Double (600 DH)" : "★ 2 Matières (600 DH/an)"}
           </button>
           <button
             type="button"
@@ -724,7 +815,7 @@ export function CleanLightLanding() {
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            Maths (300 DH)
+            {pricingMode === "live" ? "Maths (300 DH)" : "Maths (400 DH/an)"}
           </button>
           <button
             type="button"
@@ -735,11 +826,19 @@ export function CleanLightLanding() {
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            Physique (300 DH)
+            {pricingMode === "live" ? "Physique (300 DH)" : "PC (400 DH/an)"}
           </button>
         </div>
 
-        {/* 3 Cartes Tarifaires avec animations échelonnées */}
+        {/* PANNEAU 1 : FORMULES SÉANCES LIVE + SUIVI (MENSUEL) */}
+        <div
+          ref={livePanelRef}
+          role="tabpanel"
+          aria-labelledby="tab-tarifs-live"
+          hidden={pricingMode !== "live" ? ("until-found" as unknown as boolean) : undefined}
+        >
+        <div>
+        {/* 3 Cartes Tarifaires Live */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
           
           {/* Card 1 : Maths Seule */}
@@ -960,6 +1059,281 @@ export function CleanLightLanding() {
             </div>
           </motion.div>
 
+        </div>
+
+        {/* Passerelle directe vers l'offre Ressources Annuelles */}
+        <div className="mt-7 max-w-4xl mx-auto rounded-2xl border border-purple-200/80 bg-purple-50/60 px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+          <div className="space-y-0.5">
+            <p className="text-sm font-bold text-[#162A4A]">
+              Vous préférez bénéficier uniquement des ressources sans assister aux Live ?
+            </p>
+            <p className="text-xs text-slate-600">
+              Accès annuel complet à la plateforme : <strong className="text-purple-800">400 DH / an</strong> par matière ou <strong className="text-purple-800">600 DH / an</strong> pour Maths + Physique-Chimie.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPricingMode("ressources")}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold whitespace-nowrap transition-colors shadow-xs cursor-pointer"
+          >
+            <span>Voir les tarifs annuels</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+        </div>
+        </div>
+
+        {/* PANNEAU 2 : FORMULES RESSOURCES PLATEFORME SANS LIVE (ANNUEL) */}
+        <div
+          ref={ressourcesPanelRef}
+          role="tabpanel"
+          aria-labelledby="tab-tarifs-ressources"
+          hidden={pricingMode !== "ressources" ? ("until-found" as unknown as boolean) : undefined}
+        >
+        <div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+
+          {/* Card 1 Annuel : Ressources Maths Seule */}
+          <div
+            className={`rounded-3xl border border-slate-200 bg-white p-6 sm:p-7 flex-col justify-between shadow-xs hover:shadow-md hover:border-amber-300 transition-all ${
+              activePlanMobile === "maths" ? "flex" : "hidden md:flex"
+            }`}
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-950 text-xs font-mono font-bold uppercase border border-amber-200">
+                  Ressources Maths · Anass Khadir
+                </span>
+                <span className="text-[10px] font-mono text-slate-500 font-semibold">Sans Live</span>
+              </div>
+
+              <div>
+                <h3 className="text-xl font-bold text-slate-900">Ressources Maths</h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Accès complet à la plateforme Maths toute l&apos;année (MP, PSI, TSI…).
+                </p>
+              </div>
+
+              <div className="pt-2">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-4xl font-black text-slate-900 font-mono">
+                    400 DH
+                  </span>
+                  <span className="text-slate-500 text-xs font-mono font-bold">/ an</span>
+                </div>
+                <p className="text-[11px] text-amber-800 font-medium mt-1">
+                  Paiement unique pour toute l&apos;année scolaire
+                </p>
+              </div>
+
+              <ul className="space-y-2.5 pt-4 text-xs text-slate-700 border-t border-slate-100">
+                <li className="flex items-center gap-2 font-semibold text-slate-900">
+                  <Check className="h-4 w-4 text-amber-600 shrink-0" />
+                  <span>Accès plateforme 24h/24 (sans séances Live)</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-amber-600 shrink-0" />
+                  <span>Tous les cours &amp; fiches de synthèse PDF</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-amber-600 shrink-0" />
+                  <span>Replays vidéo 4K enregistrés illimités</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-amber-600 shrink-0" />
+                  <span>TD, DL &amp; problèmes classiques corrigés</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-amber-600 shrink-0" />
+                  <span>Annales CNC &amp; concours français corrigées</span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="pt-6">
+              <a
+                href="https://wa.me/212659041407?text=Bonjour%20Professeur%20Anass%20Khadir,%20je%20souhaite%20m'inscrire%20%C3%A0%20l'offre%20Ressources%20Maths%20sans%20Live%20(400%20DH%2Fan)"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl font-bold text-xs bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 transition-all shadow-2xs"
+              >
+                <MessageCircle className="h-4 w-4 text-amber-700" />
+                <span>Accès Ressources Maths (400 DH/an)</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Card 2 Annuel : Pack Double Ressources (Maths + PC) */}
+          <div
+            className={`rounded-3xl border-2 border-purple-500 bg-white p-6 sm:p-7 flex-col justify-between relative shadow-lg hover:shadow-xl transition-all ${
+              activePlanMobile === "double" ? "flex" : "hidden md:flex"
+            }`}
+          >
+            {/* Top Floating Badge */}
+            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-gradient-to-r from-purple-700 via-indigo-600 to-purple-700 text-white font-extrabold text-[11px] tracking-wide uppercase shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+              <Star className="h-3.5 w-3.5 fill-white" />
+              <span>Meilleur Choix · Économisez 200 DH</span>
+            </div>
+
+            <div className="space-y-4 pt-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900 text-xs font-mono font-bold uppercase border border-purple-200 whitespace-nowrap">
+                  Pack Double (Maths + PC)
+                </span>
+                <span className="text-[10px] font-mono text-purple-700 font-bold whitespace-nowrap">Sans Live</span>
+              </div>
+
+              <div>
+                <h3 className="text-xl font-black text-slate-900">Pack Annuel Intégral</h3>
+                <p className="text-xs text-purple-800 font-semibold mt-0.5">
+                  Toutes les ressources Maths &amp; Physique-Chimie toute l&apos;année en accès libre 24h/24.
+                </p>
+              </div>
+
+              <div className="pt-2">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-4xl font-black text-purple-800 font-mono">
+                    600 DH
+                  </span>
+                  <span className="text-slate-500 text-xs font-mono font-bold">/ an</span>
+                  <span className="text-xs font-mono text-slate-400 line-through">
+                    800 DH
+                  </span>
+                </div>
+                <p className="text-[11px] text-emerald-700 font-semibold mt-1">
+                  Soit 50 DH/mois pour les 2 matières clés des concours !
+                </p>
+              </div>
+
+              <ul className="space-y-2.5 pt-4 text-xs text-slate-700 border-t border-slate-100">
+                <li className="flex items-center gap-2 font-bold text-purple-900">
+                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
+                  <span>Accès intégral Maths + Physique-Chimie (sans Live)</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
+                  <span>Pôle Maths (Pr. Khadir) + Pôle PC (Pr. Eddams)</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
+                  <span>Replays vidéo 4K illimités, cours &amp; polycopiés</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
+                  <span>Fiches de synthèse, TD/DL &amp; devoirs surveillés</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
+                  <span>Banque d&apos;annales CNC, Mines-Ponts, Centrale &amp; CCINP</span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="pt-6">
+              <a
+                href="https://wa.me/212716314673?text=Bonjour,%20je%20souhaite%20m'inscrire%20au%20Pack%20Double%20Ressources%20annuel%20sans%20Live%20(Maths%20%2B%20PC%20%C3%A0%20600%20DH%2Fan)"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 w-full py-3.5 px-4 rounded-xl font-bold text-xs bg-purple-700 hover:bg-purple-800 text-white shadow-xs transition-all"
+              >
+                <MessageCircle className="h-4 w-4 text-white" />
+                <span>Rejoindre le Pack Ressources (600 DH/an)</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Card 3 Annuel : Ressources Physique-Chimie Seule */}
+          <div
+            className={`rounded-3xl border border-slate-200 bg-white p-6 sm:p-7 flex-col justify-between shadow-xs hover:shadow-md hover:border-purple-300 transition-all ${
+              activePlanMobile === "pc" ? "flex" : "hidden md:flex"
+            }`}
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-800 text-xs font-mono font-bold uppercase border border-purple-200">
+                  Ressources PC · Hassan Eddams
+                </span>
+                <span className="text-[10px] font-mono text-slate-500 font-semibold">Sans Live</span>
+              </div>
+
+              <div>
+                <h3 className="text-xl font-bold text-slate-900">Ressources Physique</h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Accès complet à la plateforme Physique-Chimie toute l&apos;année (MP, PSI, TSI…).
+                </p>
+              </div>
+
+              <div className="pt-2">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-4xl font-black text-slate-900 font-mono">
+                    400 DH
+                  </span>
+                  <span className="text-slate-500 text-xs font-mono font-bold">/ an</span>
+                </div>
+                <p className="text-[11px] text-purple-800 font-medium mt-1">
+                  Paiement unique pour toute l&apos;année scolaire
+                </p>
+              </div>
+
+              <ul className="space-y-2.5 pt-4 text-xs text-slate-700 border-t border-slate-100">
+                <li className="flex items-center gap-2 font-semibold text-slate-900">
+                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
+                  <span>Accès plateforme 24h/24 (sans séances Live)</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
+                  <span>Polycopiés officiels rédigés par Hassan Eddams</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
+                  <span>Replays vidéo 4K : Ondes, Quantique, Électromag, Thermo</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
+                  <span>Devoirs surveillés &amp; sessions CNC corrigées</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
+                  <span>Fiches méthodes &amp; résumés téléchargeables</span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="pt-6">
+              <a
+                href="https://wa.me/212721729799?text=Bonjour%20Professeur%20Hassan%20Eddams,%20je%20souhaite%20m'inscrire%20%C3%A0%20l'offre%20Ressources%20Physique%20sans%20Live%20(400%20DH%2Fan)"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl font-bold text-xs bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 transition-all shadow-2xs"
+              >
+                <MessageCircle className="h-4 w-4 text-purple-700" />
+                <span>Accès Ressources PC (400 DH/an)</span>
+              </a>
+            </div>
+          </div>
+
+        </div>
+
+        {/* Passerelle retour vers les Séances Live */}
+        <div className="mt-7 max-w-4xl mx-auto rounded-2xl border border-slate-200 bg-white px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left shadow-2xs">
+          <div className="space-y-0.5">
+            <p className="text-sm font-bold text-[#162A4A]">
+              Envie d&apos;assister aux séances Live interactives + suivi WhatsApp 7j/7 ?
+            </p>
+            <p className="text-xs text-slate-600">
+              Nos formules avec Live hebdomadaires sont disponibles à <strong className="text-[#162A4A]">300 DH / mois</strong> par matière ou <strong className="text-[#162A4A]">600 DH / mois</strong> (Pack Double).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPricingMode("live")}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#162A4A] hover:bg-purple-800 text-white text-xs font-bold whitespace-nowrap transition-colors shadow-xs cursor-pointer"
+          >
+            <span>Voir les formules Live</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+        </div>
         </div>
       </section>
 

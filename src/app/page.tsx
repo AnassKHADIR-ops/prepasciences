@@ -42,7 +42,7 @@ export default function Home() {
           - Stage 2: Nos Professeurs Agrégés avec Contours de séances professionnels & Countdown
           - Stage 2.5: Carrousel continu du Syllabus Math & PC
           - Stage 3: Passer à l'entraînement (Maths & PC)
-          - Stage 4: Tarifs & Inscriptions (Maths 300 DH, Double 600 DH, PC 300 DH)
+          - Stage 4: Tarifs & Inscriptions (Live: 300/600 DH/mois · Ressources sans Live: 400/600 DH/an)
       */}
       <CleanLightLanding />
 

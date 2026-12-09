@@ -90,17 +90,17 @@ export default function Footer({ variant = "light" }: FooterProps) {
               </li>
               <li>
                 <a href="#tarifs" className={`transition-colors ${isLight ? "hover:text-purple-700" : "hover:text-cyan-400"}`}>
-                  Formule Maths (300 DH)
+                  Formules Live (300 – 600 DH/mois)
                 </a>
               </li>
               <li>
                 <a href="#tarifs" className={`transition-colors ${isLight ? "hover:text-purple-700" : "hover:text-cyan-400"}`}>
-                  Pack Double Excellence (600 DH)
+                  Ressources sans Live (400 DH/an)
                 </a>
               </li>
               <li>
                 <a href="#tarifs" className={`transition-colors ${isLight ? "hover:text-purple-700" : "hover:text-cyan-400"}`}>
-                  Formule Physique (300 DH)
+                  Pack Double Ressources (600 DH/an)
                 </a>
               </li>
             </ul>
