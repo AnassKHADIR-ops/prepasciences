@@ -468,15 +468,19 @@ export function PdfViewerModal({
                 />
 
                 {/*
-                  Le lecteur Google Drive dessine ses propres commandes dans
-                  l'iframe (bouton « ouvrir dans un nouvel onglet », barre
-                  d'outils). La page étant cross-origin, on ne peut pas les
-                  supprimer du dom. On couvre donc UNIQUEMENT leur zone d'un
-                  bloc opaque qui les rend invisibles et incliquables, sans
-                  jamais intercepter le défilement du document.
+                  Le lecteur Google Drive dessine ses commandes dans l'iframe
+                  (bouton « ouvrir dans un nouvel onglet »). La page étant
+                  cross-origin, on ne peut pas les supprimer du dom.
+                  Méthode : couvrir UNIQUEMENT le coin haut-droit où ce bouton
+                  apparaît — le reste de l'iframe garde ses interactions, donc
+                  le document défile normalement.
                 */}
-                <div className="ps-pdf-drivecover" aria-hidden="true">
-                  <span>PrépaSciences · lecture intégrée</span>
+                <div
+                  className="ps-pdf-drivecover"
+                  aria-hidden="true"
+                  title="Document réservé à la lecture sur la plateforme"
+                >
+                  <Lock className="w-3.5 h-3.5" />
                 </div>
               </>
             )}

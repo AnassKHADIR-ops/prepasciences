@@ -1454,43 +1454,31 @@ dialog.ps-pdf-dialog--night .ps-pdf-secure {
 }
 
 /*
- * Masque du bandeau du lecteur Google Drive.
+ * Masque du bouton « ouvrir dans un nouvel onglet » de Google Drive.
  *
- * Le lecteur dessine ses commandes dans son iframe (cross-origin) : impossible
- * de les retirer du dom. On peint donc un bandeau opaque par-dessus leur zone
- * — le lecteur n'affiche pas de commande ailleurs. Ce masque ne couvre QUE la
- * bande haute : le document reste entièrement défilable en dessous.
- *
- * Dimensions : bandeau Drive ≈ 56 px, bouton d'ouverture en haut à droite
- * (≈ 32 px, marge de 14 px). On couvre large pour absorber les variantes
- * de mise en page, sans jamais dépasser les 64 px de haut.
+ * Le lecteur dessine ce bouton dans son iframe (cross-origin) : impossible de
+ * le retirer du dom. Méthode reprise du projet quizz.anasskhadir.com — on ne
+ * couvre QUE le coin haut-droit où il apparaît (64 × 58 px). Le reste de
+ * l'iframe conserve ses interactions : le PDF défile et se feuillette
+ * normalement, sans aucun chevauchement sur le document.
  */
 .ps-pdf-drivecover {
   position: absolute;
   inset-block-start: 0;
-  inset-inline: 0;
-  block-size: 56px;
-  z-index: 3;
+  inset-inline-end: 0;
+  inline-size: 64px;
+  block-size: 58px;
+  z-index: 6;
   pointer-events: auto;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding-inline: 16px;
-  background: var(--psv-stage);
-  border-block-end: 1px solid var(--psv-border);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--psv-ink-mute);
+  justify-content: center;
+  background: #202124;
+  border-end-start-radius: 10px;
+  color: rgba(226, 232, 240, 0.5);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+  cursor: default;
   user-select: none;
-}
-
-.ps-pdf-drivecover span {
-  opacity: 0.75;
-}
-
-dialog.ps-pdf-dialog--compact .ps-pdf-drivecover {
-  block-size: 40px;
 }
 
 .ps-pdf-loading {
