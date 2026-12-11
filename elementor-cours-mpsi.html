@@ -1,0 +1,806 @@
+<!-- ============================================================
+   Elementor > widget "HTML" — Version légère & rapide
+   • Ressources PDF (cours, analyses, fiches, TD, DS, DL, corrigés, livres) :
+     ouvertes en consultation en ligne pour tout le monde.
+   • Vidéos : miniatures conservées avec cadenas 🔒 (vers quiz.anasskhadir.com/connexion).
+   ============================================================ -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Cours, Résumés et Exercices Corrigés Maths MPSI (CPGE 1ère Année)","description":"Programme complet de mathématiques MPSI (Maths Sup) : cours, séances d'analyse de cours, TD, DS, DL corrigés, replays vidéo et bibliothèque.","provider":{"@type":"Person","name":"Anass Khadir","url":"https://anasskhadir.com"},"educationalLevel":"CPGE MPSI (Bac+1 / Maths Sup)","inLanguage":"fr","isAccessibleForFree":true}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>#cm,#cm *,#cm ::before,#cm ::after{box-sizing:border-box;margin:0;padding:0}#cm{--c1:#9a7828;--c2:#c6a15b;--c3:#7d601e;--gt:#f8f1e2;--nv:#162a4a;--nv2:#223e6b;--nvs:#e6edf7;--pl:#68436e;--pls:#f2e8f4;--vt:#2c5e28;--vts:#e9f3e7;--am:#945420;--ams:#f7eadc;--cr:#b82924;--cr2:#941d19;--bg:#f7f3eb;--bg2:#eee6d6;--sf:#fff;--br:rgba(45,31,14,.11);--brg:rgba(154,120,40,.34);--s1:0 2px 8px rgba(35,26,16,.05);--s2:0 10px 26px rgba(35,26,16,.09);--s3:0 18px 40px rgba(35,26,16,.14);--ink:#231a10;--im:#4e3f2d;--is:#72604b;--ez:cubic-bezier(.22,1,.36,1);--ts:36px;font:400 15px/1.55 'Inter','Segoe UI',system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;overflow-wrap:break-word;inline-size:var(--cm-vw,100%);position:relative;inset-inline-start:50%;margin-inline-start:calc(var(--cm-vw,100%)/-2)}@media(pointer:coarse){#cm{--ts:44px}}#cm .sh{max-inline-size:1440px;margin-inline:auto;padding-inline:clamp(14px,2.4vw,32px)}#cm :where(button,a,input):focus-visible{outline:2.5px solid var(--nv);outline-offset:2px}#cm .ic{display:inline-block;flex-shrink:0;vertical-align:middle}#cm .hero{position:relative;background:radial-gradient(ellipse 75% 90% at 50% 0%,rgba(198,161,91,.22),transparent 68%),linear-gradient(155deg,#faf6ee,#f1e9d8 58%,#e9dec7);border-bottom:1px solid var(--br);padding:clamp(30px,4.2vw,52px) 16px clamp(42px,4.8vw,58px);text-align:center;overflow:clip}#cm .hero::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.34;background:linear-gradient(90deg,rgba(154,120,40,.1) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(rgba(154,120,40,.1) 1px,transparent 1px) 0 0/40px 40px;mask-image:radial-gradient(ellipse 80% 75% at 50% 35%,#000 30%,transparent)}#cm .hero::after{content:'';position:absolute;inset-block-end:0;inset-inline:0;block-size:3px;background:linear-gradient(90deg,transparent 4%,var(--c2) 25%,var(--c1) 50%,var(--c2) 75%,transparent 96%)}#cm .hero-in{position:relative;z-index:1;max-inline-size:780px;margin-inline:auto}#cm .eyebrow{display:inline-flex;align-items:center;gap:8px;margin-block-end:12px;font:700 11.5px/1 'Outfit',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--c3);background:rgba(255,253,249,.86);border:1px solid rgba(154,120,40,.3);padding:6px 15px;border-radius:999px}#cm .dot{inline-size:7px;block-size:7px;border-radius:50%;background:var(--c1);box-shadow:0 0 0 3px rgba(154,120,40,.22)}#cm .hero h1{font:800 clamp(1.6rem,1.05rem + 2.2vw,2.65rem)/1.15 'Outfit',sans-serif;letter-spacing:-.025em;margin-block-end:10px;text-wrap:balance}#cm .hero h1 em{font-style:normal;background:linear-gradient(120deg,#87661c,#b38932 55%,#7c5c19);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}#cm .hero p{font-size:clamp(.88rem,.82rem + .28vw,.98rem);color:var(--im);max-inline-size:660px;margin-inline:auto;line-height:1.62}#cm .sw{position:relative;z-index:2;margin-block-start:-26px}#cm .sr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--sf);border:1px solid var(--br);border-radius:18px;box-shadow:var(--s2);overflow:clip}#cm .st{position:relative;padding:14px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}#cm .st:not(:last-child)::after{content:'';position:absolute;inset-inline-end:0;inset-block:18%;inline-size:1px;background:var(--br)}#cm .sn{font:800 clamp(1.2rem,1rem + .7vw,1.55rem)/1.05 'Outfit',sans-serif;color:var(--nv);font-variant-numeric:tabular-nums}#cm .sl{font:600 10.5px/1.3 'Inter',sans-serif;color:var(--is);text-transform:uppercase;letter-spacing:.08em}#cm .flt{padding-block:22px 4px}#cm .flti{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 18px;flex-wrap:wrap}#cm .fltb{flex:1 1 460px;min-inline-size:0}#cm .fltl{font:700 11px/1 'Outfit',sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--is);margin-block-end:9px}#cm .fltr{display:flex;flex-wrap:wrap;gap:8px}#cm .fb{display:inline-flex;align-items:center;gap:7px;min-block-size:var(--ts);padding:7px 14px;border-radius:999px;border:1.5px solid var(--br);background:var(--sf);color:var(--im);font:600 13px/1 'Outfit',sans-serif;cursor:pointer;white-space:nowrap;transition:background-color .16s,border-color .16s,color .16s}#cm .fb:hover{border-color:var(--c1);color:var(--c3);background:var(--gt)}#cm .fbc{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--bg2);color:var(--is)}#cm .fb.on{background:var(--nv);color:#fff;border-color:var(--nv);box-shadow:0 6px 14px rgba(22,42,74,.22)}#cm .fb.on .fbc{background:rgba(255,255,255,.18);color:#fff}#cm .sb{position:relative;flex:0 1 340px;min-inline-size:240px}#cm .sic{position:absolute;inset-inline-start:14px;inset-block-start:50%;transform:translateY(-50%);color:var(--is);pointer-events:none}#cm .sq{inline-size:100%;min-block-size:max(40px,var(--ts));padding:8px 36px 8px 40px;border-radius:999px;border:1.5px solid var(--br);background:var(--sf);color:var(--ink);font:400 14px/1.2 inherit;box-shadow:var(--s1)}#cm .sq::-webkit-search-cancel-button{-webkit-appearance:none}#cm .sq:focus{outline:none;border-color:var(--c1);box-shadow:0 0 0 3px rgba(198,161,91,.22)}#cm .sclr{position:absolute;inset-inline-end:6px;inset-block-start:50%;transform:translateY(-50%);inline-size:28px;block-size:28px;border-radius:50%;border:none;background:var(--bg2);color:var(--im);display:none;align-items:center;justify-content:center;cursor:pointer}#cm .sclr.show{display:inline-flex}#cm .wrap{padding-block:14px 44px}#cm .sep{display:flex;align-items:center;gap:12px;padding:20px 2px 10px}#cm .sepl{font:800 12px/1 'Outfit',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--c3);display:inline-flex;align-items:center;gap:8px}#cm .sepd{inline-size:8px;block-size:8px;border-radius:50%;background:var(--c2)}#cm .sepln{flex:1;block-size:1px;background:linear-gradient(90deg,rgba(154,120,40,.3),rgba(45,31,14,.06))}#cm .card{position:relative;background:var(--sf);border:1px solid var(--br);border-radius:16px;margin-block-end:12px;overflow:clip;box-shadow:var(--s1);transition:box-shadow .2s,border-color .2s}#cm .card.cv{content-visibility:auto;contain-intrinsic-size:auto none auto 112px}#cm .card.open.cv{content-visibility:visible}#cm .card::before{content:'';position:absolute;inset-block:0;inset-inline-start:0;inline-size:4px;background:var(--cc,var(--c2));opacity:.6}#cm .c-algebre{--cc:var(--nv)}#cm .c-analyse{--cc:var(--vt)}#cm .c-geometrie{--cc:var(--am)}#cm .c-probabilites{--cc:var(--pl)}#cm .c-devoirs{--cc:var(--cr)}#cm .card:hover{box-shadow:var(--s2);border-color:rgba(154,120,40,.28)}#cm .card.open{box-shadow:var(--s3);border-color:var(--brg)}#cm .card.open::before{opacity:1}#cm .chd{display:flex;align-items:center;gap:14px;padding:15px 18px 15px 20px;cursor:pointer;background:none;border:none;inline-size:100%;text-align:start;font-family:inherit;transition:background-color .15s}#cm .chd:hover{background:rgba(247,243,235,.55)}#cm .cn{font:800 15px/1 'Outfit',sans-serif;color:var(--c3);background:var(--bg2);border:1px solid var(--br);inline-size:40px;block-size:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background-color .18s,color .18s}#cm .card.open .cn{background:var(--nv);border-color:var(--nv);color:#fff}#cm .ctit{flex:1;min-inline-size:0}#cm .ct{display:block;font:700 clamp(1rem,.94rem + .24vw,1.12rem)/1.28 'Outfit',sans-serif;color:var(--ink)}#cm .cd{display:block;font-size:13px;color:var(--is);line-height:1.45;margin-block-start:3px}#cm .chips{display:flex;flex-wrap:wrap;gap:6px;margin-block-start:8px}#cm .chip{display:inline-flex;align-items:center;gap:4px;font:600 11px/1.2 'Outfit',sans-serif;padding:3px 9px;border-radius:999px;background:var(--bg);color:var(--im);border:1px solid var(--br)}#cm .chip.ok{background:var(--vts);color:var(--vt);border-color:rgba(44,94,40,.22)}#cm .chip.vid{background:#fdf0ef;color:#9e221d;border-color:rgba(184,41,36,.2)}#cm .bdg{font:700 11px/1 'Outfit',sans-serif;padding:5px 12px;border-radius:999px;white-space:nowrap;flex-shrink:0}#cm .b-algebre{background:var(--nvs);color:var(--nv)}#cm .b-analyse{background:var(--vts);color:var(--vt)}#cm .b-probabilites{background:var(--pls);color:var(--pl)}#cm .b-geometrie{background:var(--ams);color:var(--am)}#cm .b-devoirs{background:#fdecea;color:var(--cr2)}#cm .chev{inline-size:32px;block-size:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--is);flex-shrink:0;transition:transform .24s var(--ez)}#cm .card.open .chev{transform:rotate(180deg);background:var(--gt);color:var(--c1)}#cm .cbody{display:none;border-top:1px solid var(--br);background:linear-gradient(180deg,#faf6ee,#fffdf9 140px);padding:18px 20px 22px;container:cb/inline-size}#cm .card.open .cbody{display:block;animation:cmF .2s var(--ez)}#cm .tabs{display:flex;gap:8px;margin-block-end:16px;padding-block-end:12px;border-bottom:1px solid var(--br);overflow-x:auto;scrollbar-width:none}#cm .tabs::-webkit-scrollbar{display:none}#cm .tab{display:inline-flex;align-items:center;gap:6px;min-block-size:34px;padding:6px 13px;border-radius:999px;border:1.5px solid var(--br);background:var(--sf);color:var(--im);font:600 12.5px/1 'Outfit',sans-serif;white-space:nowrap;cursor:pointer}#cm .tab.on{background:var(--nv);border-color:var(--nv);color:#fff}#cm .tabn{font-size:10.5px;font-weight:700;padding:1.5px 6px;border-radius:999px;background:var(--bg2);color:var(--is)}#cm .tab.on .tabn{background:rgba(255,255,255,.2);color:#fff}#cm .stk{display:flex;flex-direction:column;gap:22px}#cm .sec[hidden]{display:none!important}#cm .sect{display:flex;align-items:center;gap:9px;margin-block-end:12px;flex-wrap:wrap}#cm .sect b{font:800 13px/1.2 'Outfit',sans-serif;letter-spacing:.07em;text-transform:uppercase}#cm .sect s{text-decoration:none;flex:1;min-inline-size:20px;block-size:1px;background:var(--br)}#cm .secic{inline-size:28px;block-size:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}#cm .i-v{background:#fdecea;color:var(--cr)}#cm .i-f{background:var(--pls);color:var(--pl)}#cm .i-c{background:var(--gt);color:var(--c3)}#cm .i-t{background:var(--nvs);color:var(--nv)}#cm .secn{font:700 11px/1.2 'Outfit',sans-serif;color:var(--is);background:var(--bg2);border:1px solid var(--br);border-radius:999px;padding:2px 9px}#cm .vsw{display:inline-flex;background:var(--bg2);border:1px solid var(--br);border-radius:9px;padding:2px;gap:2px}#cm .vswb{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;min-block-size:28px;border-radius:7px;border:none;background:none;color:var(--is);font:600 11.5px/1 'Outfit',sans-serif;cursor:pointer}#cm .vswb.on{background:var(--sf);color:var(--nv);box-shadow:0 1px 4px rgba(35,26,16,.12)}#cm .fsh{background:linear-gradient(135deg,rgba(198,161,91,.13),rgba(247,243,235,.65));border:1px solid rgba(154,120,40,.24);border-radius:14px;padding:12px 14px}#cm .dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:11px}#cm .dc{display:flex;align-items:center;gap:12px;background:var(--sf);border:1px solid var(--br);border-radius:13px;padding:10px 12px 10px 10px;box-shadow:var(--s1);text-align:start;inline-size:100%;font-family:inherit;cursor:pointer;transition:transform .18s,box-shadow .18s,border-color .18s}#cm .dc:hover{transform:translateY(-2px);border-color:var(--brg);box-shadow:var(--s2)}#cm .dth{position:relative;display:block;inline-size:56px;flex-shrink:0;aspect-ratio:1/1.34;border-radius:3px 7px 7px 3px;overflow:clip;background:var(--bg2);box-shadow:0 4px 10px rgba(35,26,16,.16)}#cm .dimg{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover;z-index:2;display:block}#cm .gen{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;padding:7px 6px 6px 9px;color:#f7f1e4}#cm .gk{font:700 7px/1 'Outfit',sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.85}#cm .go{inline-size:14px;block-size:1.5px;background:rgba(247,241,228,.6);margin:4px 0 5px}#cm .gt{font:700 8.5px/1.22 'Outfit',sans-serif;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:clip}#cm .dbi{position:absolute;z-index:4;inset-inline-end:4px;inset-block-end:4px;inline-size:22px;block-size:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(22,42,74,.86)}#cm .di{flex:1;min-inline-size:0;display:flex;flex-direction:column;gap:3px}#cm .dt{font:700 13.5px/1.3 'Outfit',sans-serif;color:var(--ink)}#cm .dd{font-size:11.5px;color:var(--is);line-height:1.35}#cm .dcta{display:inline-flex;align-items:center;gap:5px;margin-block-start:3px;font:700 11.5px/1 'Outfit',sans-serif;color:var(--c3)}#cm .sg{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}@container cb (inline-size>=540px){#cm .sg{grid-template-columns:repeat(2,minmax(0,1fr))}}@container cb (inline-size>=860px){#cm .sg{grid-template-columns:repeat(3,minmax(0,1fr))}}@container cb (inline-size>=1140px){#cm .sg{grid-template-columns:repeat(4,minmax(0,1fr))}}#cm .sg.cmp{grid-template-columns:minmax(0,1fr);gap:9px}@container cb (inline-size>=920px){#cm .sg.cmp{grid-template-columns:repeat(2,minmax(0,1fr))}}#cm .sc{background:var(--sf);border:1px solid var(--br);border-radius:14px;overflow:clip;display:flex;flex-direction:column;box-shadow:var(--s1);transition:transform .18s,box-shadow .18s,border-color .18s}#cm .sc:hover{transform:translateY(-2px);border-color:var(--brg);box-shadow:var(--s2)}#cm .sth{position:relative;inline-size:100%;aspect-ratio:16/9;background:linear-gradient(135deg,#0f1c33,#1d3760);border:none;cursor:pointer;display:block;padding:0;text-align:start;overflow:clip}#cm .sthi{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover;display:block;transition:transform .32s var(--ez)}#cm .sc:hover .sthi{transform:scale(1.04)}#cm .sov{position:relative;z-index:2;block-size:100%;background:linear-gradient(180deg,rgba(14,24,44,.52),rgba(14,24,44,.14) 44%,rgba(14,24,44,.68));display:flex;flex-direction:column;justify-content:space-between;padding:9px 10px}#cm .stop{display:flex;align-items:center;justify-content:space-between;gap:6px}#cm .sidx{font:700 10.5px/1 'Outfit',sans-serif;color:#fff;background:rgba(15,28,51,.75);border:1px solid rgba(255,255,255,.22);padding:3px 8px;border-radius:999px}#cm .slp{font:700 10px/1 'Outfit',sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#fff;background:rgba(154,120,40,.92);padding:3px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:4px}#cm .sply{position:absolute;z-index:3;inset-inline-start:50%;inset-block-start:50%;transform:translate(-50%,-50%);inline-size:44px;block-size:44px;border-radius:50%;background:rgba(16,27,48,.62);border:2px solid rgba(255,253,249,.92);display:flex;align-items:center;justify-content:center;color:#fff;transition:transform .18s,background-color .18s}#cm .sc:hover .sply{background:var(--cr);transform:translate(-50%,-50%) scale(1.08)}#cm .si{padding:12px 13px 13px;display:flex;flex-direction:column;flex:1;gap:5px;min-inline-size:0}#cm .st2{font:700 13.5px/1.32 'Outfit',sans-serif;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:clip}#cm .sd{font-size:12px;color:var(--is);line-height:1.42;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:clip}#cm .sa{display:flex;gap:7px;margin-block-start:auto;padding-block-start:9px}#cm .sa .btn{flex:1 1 0;min-inline-size:0;font-size:12px;padding:7px 9px;white-space:nowrap}#cm .sg.cmp .sc{flex-direction:row;align-items:center}#cm .sg.cmp .sth{inline-size:112px;flex-shrink:0;aspect-ratio:16/10;border-radius:9px;margin:9px 0 9px 9px}#cm .sg.cmp .slp{display:none}#cm .sg.cmp .sply{inline-size:30px;block-size:30px}#cm .sg.cmp .si{padding:9px 12px}#cm .sg.cmp .sd{-webkit-line-clamp:1}#cm .dl{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}@container cb (inline-size>=900px){#cm .dl:not([data-n='1']){grid-template-columns:repeat(2,minmax(0,1fr))}}#cm .dlw{background:var(--sf);border:1px solid var(--br);border-radius:13px;padding:11px 13px;box-shadow:var(--s1);transition:border-color .18s,box-shadow .18s,transform .18s}#cm .dlw:hover{border-color:var(--brg);box-shadow:var(--s2);transform:translateY(-1px)}#cm .dln{display:flex;align-items:center;justify-content:space-between;gap:11px;flex-wrap:wrap}#cm .dlic{inline-size:34px;block-size:38px;flex-shrink:0;border-radius:4px 8px 8px 4px;display:flex;align-items:center;justify-content:center;color:#f7f1e4;background:linear-gradient(150deg,#22406e,#12233f)}#cm .dlic.g{background:linear-gradient(150deg,#8a6c28,#3d2c12)}#cm .dltx{flex:1 1 190px;min-inline-size:0;display:flex;flex-direction:column;gap:2px}#cm .dlt{font:700 13.5px/1.32 'Outfit',sans-serif}#cm .dld{font-size:12px;color:var(--is);line-height:1.35}#cm .dlb{display:flex;align-items:center;flex-wrap:wrap;gap:7px;flex-shrink:0}#cm .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-block-size:var(--ts);padding:7px 12px;border-radius:10px;font:600 12.5px/1.2 'Outfit',sans-serif;text-decoration:none;border:1.5px solid transparent;cursor:pointer;transition:background-color .15s,border-color .15s,transform .15s}#cm .btn:hover{transform:translateY(-1px)}#cm .b-pdf{background:var(--gt);color:var(--c3);border-color:rgba(154,120,40,.34)}#cm .b-pdf:hover{background:#efe1bf;border-color:var(--c1)}#cm .b-ex{background:var(--nvs);color:var(--nv);border-color:rgba(22,42,74,.2)}#cm .b-ex:hover{background:#d7e3f4}#cm .b-cr{background:var(--vts);color:var(--vt);border-color:rgba(44,94,40,.24)}#cm .b-cr:hover{background:#d9ebd5}#cm .b-vd{background:linear-gradient(135deg,#c5332d,#961d19);color:#fff;box-shadow:0 3px 10px rgba(184,41,36,.24)}#cm .b-vd:hover{background:linear-gradient(135deg,#b22a24,#7d1512);color:#fff}#cm .bcnt{display:inline-flex;align-items:center;justify-content:center;min-inline-size:18px;block-size:18px;padding:0 5px;border-radius:999px;font-size:10.5px;font-weight:800;background:var(--vt);color:#fff}#cm .bchv{transition:transform .22s var(--ez)}#cm .b-m[aria-expanded='true'] .bchv{transform:rotate(180deg)}#cm .drw{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .26s var(--ez),opacity .18s}#cm .drw.open{grid-template-rows:1fr;opacity:1}#cm .drwc{overflow:hidden;min-block-size:0}#cm .drwi{margin-block-start:10px;border-radius:10px;border:1px solid rgba(44,94,40,.2);background:linear-gradient(180deg,#f1f8ef,#fffdf9);padding:10px;display:flex;flex-direction:column;gap:6px}#cm .dri{display:flex;align-items:center;justify-content:space-between;gap:10px;inline-size:100%;min-block-size:40px;padding:8px 11px;border-radius:9px;border:1px solid var(--br);background:var(--sf);color:var(--ink);font:600 12.5px/1.25 'Outfit',sans-serif;cursor:pointer;text-align:start}#cm .dri:hover{border-color:var(--c1);background:#fffcf5}#cm .dit{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--vts);color:var(--vt);flex-shrink:0}#cm .note{background:var(--sf);border:1px solid var(--br);border-inline-start:4px solid var(--c2);border-radius:14px;padding:15px 18px;display:flex;gap:13px;align-items:flex-start;margin-block-start:20px;box-shadow:var(--s1)}#cm .nic{inline-size:32px;block-size:32px;border-radius:10px;background:var(--gt);color:var(--c3);display:flex;align-items:center;justify-content:center;flex-shrink:0}#cm .ntx{font-size:13.5px;color:var(--im);line-height:1.6}#cm .ntx a{color:var(--nv);font-weight:700}#cm .empty{padding:36px 18px;text-align:center;color:var(--is);background:var(--sf);border:1.5px dashed var(--br);border-radius:16px;font-size:14px}#cm .liv{border-top:1px solid var(--br);margin-block-start:36px;padding:30px 4px 10px;background:linear-gradient(180deg,rgba(198,161,91,.1),transparent 55%);border-radius:20px 20px 0 0;content-visibility:auto;contain-intrinsic-size:auto none auto 400px}#cm .livh{text-align:center;margin-block-end:22px}#cm .livt{display:inline-block;font:700 11px/1 'Outfit',sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--c3);background:rgba(198,161,91,.15);border:1px solid rgba(154,120,40,.28);padding:4px 13px;border-radius:999px;margin-block-end:9px}#cm .livh h2{font:800 clamp(1.2rem,1rem + .9vw,1.5rem)/1.25 'Outfit',sans-serif}#cm .livh p{font-size:13.5px;color:var(--is);margin-block-start:5px}#cm .livg{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:22px 18px;justify-items:center}#cm .bk{appearance:none;background:none;border:none;padding:0;font-family:inherit;text-align:center;cursor:pointer;inline-size:100%;max-inline-size:170px;display:flex;flex-direction:column;gap:9px;align-items:center}#cm .bkc{position:relative;inline-size:100%;aspect-ratio:1/1.42;border-radius:3px 9px 9px 3px;overflow:clip;background:var(--bg2);box-shadow:0 10px 22px rgba(35,26,16,.18);transition:transform .24s var(--ez),box-shadow .24s}#cm .bkc::before{content:'';position:absolute;inset-inline-start:0;inset-block:0;inline-size:9px;z-index:3;background:linear-gradient(90deg,rgba(0,0,0,.32),transparent)}#cm .bk:hover .bkc{transform:translateY(-6px);box-shadow:0 18px 34px rgba(35,26,16,.24)}#cm .bk .gen{padding:20px 12px 14px 18px;text-align:center;align-items:center;justify-content:center}#cm .bk .gt{font-size:12.5px;-webkit-line-clamp:5}#cm .bk .gb{font-size:10px;opacity:.82;margin-block-start:8px}#cm .bkp{position:absolute;z-index:4;inset-inline-end:7px;inset-block-end:7px;inline-size:28px;block-size:28px;border-radius:50%;color:#fff;display:inline-flex;align-items:center;justify-content:center;background:rgba(22,42,74,.86)}#cm .bkt{font:600 13px/1.3 'Outfit',sans-serif;color:var(--ink)}#cm .bka{font-size:11.5px;color:var(--is)}#cm .seo{margin-block-start:32px;padding:clamp(18px,2.8vw,28px);background:var(--sf);border:1px solid var(--br);border-radius:18px;box-shadow:var(--s1);content-visibility:auto;contain-intrinsic-size:auto none auto 260px}#cm .seo h2{font:800 clamp(1.15rem,1rem + .75vw,1.4rem)/1.25 'Outfit',sans-serif;margin-block-end:9px}#cm .seo>p{font-size:14px;color:var(--im);line-height:1.68;margin-block-end:15px}#cm .seog{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}#cm .seoc{background:var(--bg);border:1px solid var(--br);border-radius:13px;padding:14px 16px}#cm .seoc h3{font:700 14.5px/1.3 'Outfit',sans-serif;margin-block-end:5px}#cm .seoc p{font-size:13px;color:var(--is);line-height:1.55}#cm dialog.dlg{margin:auto;padding:0;border:1px solid rgba(154,120,40,.3);border-radius:18px;background:var(--sf);color:var(--ink);overflow:hidden;box-shadow:0 28px 80px rgba(10,16,28,.48)}#cm dialog.dlg:modal{overscroll-behavior:contain}#cm dialog.dlg::backdrop{background:rgba(16,24,38,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);overflow:hidden;overscroll-behavior:contain}#cm dialog.dpdf{inline-size:min(1120px,calc(100dvw - 24px));block-size:min(92dvh,960px);max-inline-size:100dvw;max-block-size:100dvh}#cm dialog.dpdf[open]{display:flex;flex-direction:column;animation:cmU .22s var(--ez)}#cm dialog.dpdf.exp,#cm dialog.dpdf:fullscreen{inline-size:100dvw;block-size:100dvh;border-radius:0;border:none}#cm .phd{display:flex;align-items:center;gap:10px;padding:11px 15px;background:var(--bg2);border-bottom:1px solid var(--br);flex-shrink:0}#cm .ptit{flex:1;min-inline-size:0;font:700 14px/1.3 'Outfit',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#cm .pact{display:flex;align-items:center;gap:7px;flex-shrink:0}#cm .pbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-block-size:var(--ts);min-inline-size:var(--ts);padding:7px 12px;border-radius:10px;font:600 12.5px/1 'Outfit',sans-serif;text-decoration:none;border:1.5px solid transparent;cursor:pointer;white-space:nowrap}#cm .pdl{background:var(--nv);color:#fff}#cm .pdl:hover{background:var(--nv2);color:#fff}#cm .pfs{background:var(--gt);color:var(--c3);border-color:rgba(154,120,40,.32)}#cm .px{background:rgba(35,26,16,.07);color:var(--ink)}#cm .pbd{position:relative;flex:1;background:#202124;min-block-size:0;overflow:hidden}#cm .pld{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:rgba(255,253,249,.82);font:600 13px/1 'Outfit',sans-serif;pointer-events:none;z-index:1}#cm .psp{inline-size:26px;block-size:26px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:var(--c2);animation:cmS .8s linear infinite}#cm .pbd iframe{position:relative;z-index:2;inline-size:100%;block-size:100%;border:0;display:block}#cm .psh{position:absolute;top:0;right:0;width:64px;height:56px;z-index:6;background:#202124;border-bottom-left-radius:10px;display:flex;align-items:center;justify-content:center;color:rgba(241,245,249,.5)}#cm dialog.dgt{inline-size:min(490px,calc(100dvw - 24px));max-block-size:calc(100dvh - 24px);overflow-y:auto}#cm dialog.dgt[open]{display:block;animation:cmU .22s var(--ez)}#cm .gtop{position:relative;background:linear-gradient(145deg,#12233f,#1f3b66 65%,#2b4a7a);color:#fff;padding:24px 24px 20px;text-align:center}#cm .gx{position:absolute;top:12px;right:12px;inline-size:34px;block-size:34px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}#cm .gx:hover{background:rgba(255,255,255,.22)}#cm .gic{inline-size:50px;block-size:50px;border-radius:14px;margin:0 auto 11px;background:linear-gradient(135deg,#d8b366,#9a7828);color:#12233f;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,.28)}#cm .gk2{display:inline-block;font:700 10.5px/1 'Outfit',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#f3dca6;background:rgba(198,161,91,.18);border:1px solid rgba(243,220,166,.35);padding:4px 11px;border-radius:999px;margin-block-end:8px}#cm .gtop h1{font:800 18px/1.25 'Outfit',sans-serif;color:#fff;text-wrap:balance}#cm .gch{font-size:12.5px;color:rgba(255,253,249,.78);margin-block-start:5px}#cm .gbd{padding:18px 22px 20px;display:flex;flex-direction:column;gap:13px}#cm .gp{font-size:13.5px;color:var(--im);line-height:1.58;text-align:center}#cm .glst{list-style:none;display:flex;flex-direction:column;gap:8px;background:var(--bg);border:1px solid var(--br);border-radius:13px;padding:12px 14px}#cm .glst li{display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.42}#cm .gchk{color:var(--vt);margin-block-start:2px;flex-shrink:0}#cm .gcta{display:flex;align-items:center;justify-content:center;gap:8px;inline-size:100%;min-block-size:48px;padding:12px 18px;border-radius:12px;background:linear-gradient(135deg,#9a7828,#c6a15b);color:#fff;text-decoration:none;font:800 14.5px/1.2 'Outfit',sans-serif;box-shadow:0 10px 22px rgba(154,120,40,.34);transition:transform .15s,filter .15s}#cm .gcta:hover{transform:translateY(-1px);filter:brightness(1.04);color:#fff}#cm .gsub{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--is)}#cm .gsk{background:none;border:none;color:var(--is);font:600 12.5px/1 'Outfit',sans-serif;cursor:pointer;text-decoration:underline;padding:4px}@keyframes cmU{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@keyframes cmF{from{opacity:0}to{opacity:1}}@keyframes cmS{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#cm *,#cm ::before,#cm ::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}@media(max-width:960px){#cm .sr{grid-template-columns:repeat(3,minmax(0,1fr))}#cm .st{padding:12px 8px;border-bottom:1px solid var(--br)}#cm .st:nth-child(3n)::after{display:none}#cm .st:nth-last-child(-n+3){border-bottom:none}}@media(max-width:640px){#cm .sh{padding-inline:12px}#cm .hero{padding:24px 14px 36px}#cm .sw{margin-block-start:-22px}#cm .sn{font-size:19px}#cm .sl{font-size:9.5px}#cm .flti{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}#cm .sb,#cm .fltb{min-inline-size:0;inline-size:100%}#cm .fltr{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-inline-end:16px}#cm .fltr::-webkit-scrollbar{display:none}#cm .sq{font-size:16px;min-block-size:44px}#cm .chd{padding:13px 12px 13px 14px;gap:10px;align-items:flex-start}#cm .cn{inline-size:35px;block-size:35px;font-size:14px}#cm .bdg{display:none}#cm .cbody{padding:12px 10px 16px}#cm .dlb{inline-size:100%;flex:0 0 100%}#cm .dlb .btn{flex:1 1 auto;min-block-size:42px}#cm .livg{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}#cm dialog.dpdf{inline-size:100dvw;block-size:100dvh;border-radius:0;border:none}#cm .pbtn .lbl{display:none}#cm .gbd{padding:16px 18px 18px}}</style>
+
+<div id="cm">
+  <header class="hero">
+    <div class="hero-in">
+      <div class="eyebrow"><span class="dot" aria-hidden="true"></span>CPGE MPSI · 1ère Année · Programme Officiel</div>
+      <h1>Cours, Résumés &amp; Exercices <em>Corrigés MPSI</em></h1>
+      <p>Programme complet de mathématiques pour la <strong>1ère année des Classes Préparatoires (MPSI — Maths Sup)</strong> : cours complets, séances d'analyse de cours, TD, Devoirs Surveillés (DS 1 à 8), Devoirs Libres (DL 1 à 9), replays vidéo et bibliothèque de référence.</p>
+    </div>
+  </header>
+
+  <div class="sh sw">
+    <div class="sr" aria-label="Statistiques du programme">
+      <div class="st"><div class="sn" id="cm-n1">—</div><div class="sl">Chapitres</div></div>
+      <div class="st"><div class="sn" id="cm-n2">—</div><div class="sl">Cours &amp; Analyses</div></div>
+      <div class="st"><div class="sn" id="cm-n3">—</div><div class="sl">Fiches Résumé</div></div>
+      <div class="st"><div class="sn" id="cm-n4">—</div><div class="sl">TD, DS &amp; DL</div></div>
+      <div class="st"><div class="sn" id="cm-n5">—</div><div class="sl">Replays Vidéo</div></div>
+      <div class="st"><div class="sn" id="cm-n6">—</div><div class="sl">Livres Conseillés</div></div>
+    </div>
+  </div>
+
+  <div class="flt">
+    <div class="sh flti">
+      <div class="fltb">
+        <div class="fltl">Filtrer par domaine mathématique</div>
+        <div class="fltr" id="cm-flt" role="group" aria-label="Filtrer par domaine"></div>
+      </div>
+      <div class="sb">
+        <svg class="sic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        <input id="cm-q" class="sq" type="search" autocomplete="off" placeholder="Rechercher un chapitre, mot-clé…" aria-label="Rechercher un chapitre"/>
+        <button type="button" id="cm-qc" class="sclr" aria-label="Effacer"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap sh">
+    <div id="cm-bd"></div>
+    <div class="note">
+      <span class="nic" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg></span>
+      <div class="ntx"><strong>Cliquez sur un chapitre</strong> pour déployer ses ressources. Tous les cours, séances d'analyse de cours, fiches, TD, DS, DL, corrigés et ouvrages sont <strong>consultables librement en ligne</strong>. Les <strong>replays vidéo HD</strong> et le <strong>téléchargement illimité des PDF</strong> sont disponibles sur votre Espace Membre (<a href="https://quiz.anasskhadir.com/connexion" target="_blank" rel="noopener">quiz.anasskhadir.com/connexion</a>).</div>
+    </div>
+    <div id="cm-liv"></div>
+    <section class="seo" aria-label="Informations MPSI">
+      <h2>Bâtir des bases d'excellence en Mathématiques : Réussir sa MPSI (Maths Sup)</h2>
+      <p>La première année <strong>MPSI (Mathématiques, Physique et Sciences de l'Ingénieur)</strong> pose les fondations rigoureuses indispensables pour exceller ensuite en <strong>MP / MP* ou PSI</strong> et réussir les plus grands concours d'ingénieurs au <strong>Maroc (CNC)</strong> et en <strong>France (X-ENS, Mines-Ponts, Centrale-Supélec, CCINP)</strong>.</p>
+      <div class="seog">
+        <article class="seoc"><h3>Algèbre Générale &amp; Linéaire</h3><p>Logique, ensembles, calculs algébriques, complexes, arithmétique dans ℤ, structures algébriques, polynômes, espaces vectoriels, applications linéaires, matrices et déterminants.</p></article>
+        <article class="seoc"><h3>Analyse Réelle &amp; Asymptotique</h3><p>Nombres réels, fonctions usuelles et convexes, primitives et équations différentielles, suites numériques, limites et continuité, dérivation, développements limités, intégration et séries numériques.</p></article>
+        <article class="seoc"><h3>Géométrie Euclidienne, DS &amp; DL</h3><p>Espaces préhilbertiens réels, produit scalaire, séances de soutien, 8 Devoirs Surveillés et 9 Devoirs Libres accompagnés de leurs corrigés détaillés et replays vidéo sur l'Espace Membre.</p></article>
+      </div>
+    </section>
+  </div>
+
+  <dialog class="dlg dpdf" id="cm-pdf" closedby="any" aria-labelledby="cm-pt">
+    <div class="phd">
+      <h1 class="ptit" id="cm-pt">Document</h1>
+      <div class="pact">
+        <a class="pbtn pdl" href="https://quiz.anasskhadir.com/connexion" target="_blank" rel="noopener"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="lbl">Télécharger (Membre)</span></a>
+        <button type="button" class="pbtn pfs" id="cm-fs" aria-pressed="false" aria-label="Plein écran"><span id="cm-fsi"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span><span class="lbl" id="cm-fsl">Plein écran</span></button>
+        <button type="button" class="pbtn px" id="cm-px" aria-label="Fermer" autofocus><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+    </div>
+    <div class="pbd">
+      <div class="pld" aria-hidden="true"><div class="psp"></div><span>Chargement de l'aperçu PDF…</span></div>
+      <iframe id="cm-fr" title="Aperçu du document" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>
+      <div class="psh" aria-hidden="true"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+    </div>
+  </dialog>
+
+  <dialog class="dlg dgt" id="cm-gt" closedby="any" aria-labelledby="cm-gtit">
+    <div class="gtop">
+      <button type="button" class="gx" id="cm-gx" aria-label="Fermer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <div class="gic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+      <span class="gk2">Replay vidéo HD · Espace Membre</span>
+      <h1 id="cm-gtit">Débloquez ce replay vidéo</h1>
+      <p class="gch" id="cm-gch"></p>
+    </div>
+    <div class="gbd">
+      <p class="gp">Les replays vidéo MPSI (cours filmés, exercices classiques et problèmes de DS commentés) sont réservés aux membres de la plateforme.</p>
+      <ul class="glst">
+        <li><svg class="gchk" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Accès illimité aux <strong>96 replays vidéo MPSI</strong></span></li>
+        <li><svg class="gchk" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>Téléchargement illimité</strong> de tous les cours, analyses, TD, DS &amp; DL en PDF</span></li>
+        <li><svg class="gchk" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Accès immédiat dès votre connexion sur votre Espace Membre</span></li>
+      </ul>
+      <a class="gcta" href="https://quiz.anasskhadir.com/connexion" target="_blank" rel="noopener" autofocus>S'inscrire / Se connecter sur quiz.anasskhadir.com →</a>
+      <div class="gsub"><span>Déjà inscrit ? Connectez-vous pour visionner.</span><button type="button" class="gsk" id="cm-gsk">Fermer</button></div>
+    </div>
+  </dialog>
+</div>
+
+<script>
+(function () {
+  /* ═══════════════════════════════════════════════════════════════
+     ZONE 1 — VOS RESSOURCES (1 LIGNE PAR DOCUMENT, FACILE À AJOUTER)
+     • Cours / Fiche : ["Titre", "Sous-titre", "ID_ou_URL_Drive"]
+     • TD / DS / DL  : ["Titre", "Sous-titre", "ID_Exo", "ID_Corr"]
+                       (ID_Corr peut aussi être [["Label","ID"], ...])
+     • Vidéo 🔒      : ["Titre", "Sous-titre", "ID_Vidéo"] (+ ,"ID_PDF" si support)
+     • Livre         : ["Titre", "Auteur", "ID_Drive"]
+     ═══════════════════════════════════════════════════════════════ */
+
+  const CH = [
+  { // Ch. 1
+    t: "Logique, ensembles, relations binaires et applications", c: "algebre",
+    d: "Éléments de logique, raisonnements (analyse-synthèse, récurrences), théorie des ensembles, applications (injection, surjection, bijection) et relations binaires (équivalence, ordre).",
+    crs: [
+      ["Séance 1 : Logique et raisonnements", "Analyse du cours · Support PDF", "1TA_aGBR-D_jhx7TOOoKRJXL3KjBZlruV"],
+      ["Raisonnement par analyse-synthèse (Tout-en-un)", "Méthodologie complète et applications · Support PDF", "1ZK9TEXzL3VCmNkBArQr8HjnHXGuLyEpy"],
+      ["Les types de récurrence", "Récurrence simple, double, forte et descendante · Support PDF", "1rjVYhnMWpx83psTbScLzpNRbgHFtshwY"],
+      ["Séance 1 : Les ensembles", "Opérations ensemblistes et parties d'un ensemble · Support PDF", "1q_4ijO077N0Ea_yeNQ9_xoiiwFVJMtJ1"],
+      ["Ensembles et applications — Partie 2", "Images directes, réciproques et propriétés · Support PDF", "1hc_StbfZ8iH99D9ELQ8r9f_hHD-txJG8"],
+      ["Ensembles et applications — Partie 3", "Injection, surjection, bijection et réciproque · Support PDF", "1-CkMa7UqobsmzfdyjUV1WVBZfBsrRYD4"],
+      ["Relations binaires", "Relations d'équivalence, classes, partitions et relations d'ordre · Support PDF", "15aookd3edNBcFtnKmz6nZ_PDvZbgwYDn"]
+    ],
+    td: [
+      ["TD 1 : Éléments de logique", "Quantificateurs, connecteurs et méthodes de raisonnement", "1bWPYs8GK6GWcbJAsa_EZtVn3Pzf9uE4V"],
+      ["TD 2 : Ensembles et applications", "Inclusion, images directes/réciproques et bijections", "1wvXH54my-o_pqqx0gmNieh6rkzUVUBHn"],
+      ["TD 3 : Relations binaires", "Relations d'équivalence et relations d'ordre", "1AKy8mh2_7Cte6TayEtrLY4eTxZ0xTUVc"]
+    ],
+    vid: [
+      ["Ch. 1 Logique, Ensembles & Applications — Séance n°1", "1h 58 · Cours complet MPSI", "BidYVdxj_g0"],
+      ["Ch. 1 Logique, Ensembles & Applications — Séance n°2 : Applications", "1h 54 · Cours complet MPSI", "SMk7jLMQQBI"],
+      ["Ch. 1 Logique, Ensembles & Applications — Séance n°3 : Récurrences & Ensembles", "1h 34 · Récurrences et opérations sur les ensembles", "SdhofJWzqT0"],
+      ["Ch. 1 Logique, Ensembles & Applications — Séance n°4 : Relations binaires", "1h 23 · Relations binaires et relations d'équivalence", "kwUMM6QhPC4"],
+      ["TD Ch. 1 — Exo 1 : Application de ℝ vers ℝ additive et multiplicative", "32 min · Exercice classique corrigé", "njWyuuq7LOU"],
+      ["TD Ch. 1 — Exo 2 : Exercice qui a l'air trivial", "12 min · Pièges classiques de logique et applications", "BwBu-4J9MtQ"],
+      ["TD Ch. 1 — Exos 4 & 5 (***) : Point fixe ensembliste", "22 min · Théorème de Knaster-Tarski (classique & difficile)", "AvEWskm2pGI"],
+      ["Devoir Surveillé 1 MPSI : Logique, ensembles, applications & calculs algébriques", "2h 13 · Correction complète d'un DS MPSI", "arpln8sGhUc"]
+    ]
+  },
+  { // Ch. 2
+    t: "Calculs algébriques — sommes et produits", c: "algebre",
+    d: "Manipulation des symboles ∑ et ∏, sommes télescopiques, sommes doubles, formule du binôme de Newton, factorisations et initiation aux systèmes linéaires.",
+    crs: [
+      ["Séance 1 : Calculs algébriques", "Analyse du cours · Sommes, indices et identités usuelles", "1Hj_XH_zKZFm6DdDFKJRouc54FgnUBurC"],
+      ["Calculs algébriques — Partie 1", "Sommes simples, télescopages et produits finis", "1vMgm8biWkAKgsmA_nMrUJ3jGpbcRdkd4"],
+      ["Calculs algébriques — Partie 2 (Fin)", "Sommes doubles, formule du binôme et méthodes", "1_qtr0IWpk257xXHADucXsQqZzUyzHwNN"],
+      ["Calculs algébriques — Synthèse finale", "Clôture du chapitre et techniques de calcul", "1vNaf2l6i0DlrAGKWdsLI1OYHrMArWx_W"],
+      ["Calculs algébriques et systèmes linéaires — Partie 1", "Pivot de Gauss et résolution algébrique de systèmes", "1KeS50cTz_cFE4G4iWQVpZcYNqFdWYIoa"],
+      ["Calculs algébriques et systèmes linéaires — Partie 2", "Applications et systèmes à paramètres", "1T7grZ5UhAf0J8B809roeevsvLgaTjOjl"]
+    ],
+    td: [
+      ["TD : Calculs algébriques", "Feuille complète d'exercices sur les sommes, produits et binôme", "1fcD1G-ju2KHjvfThp8qeC_PiV2zWnblo"]
+    ],
+    vid: [
+      ["Devoir Surveillé 1 MPSI — Logique, ensembles & calculs algébriques", "2h 13 · Résolution complète en vidéo", "arpln8sGhUc"],
+      ["Somme télescopique et manipulation de factorielles", "Techniques de télescopage et changement d'indice", "8gw73xxhzCQ"],
+      ["Manipulation de sommes et série harmonique", "Indices pairs/impairs et regroupements", "A59XitbyhQY"]
+    ]
+  },
+  { // Ch. 3
+    t: "Les nombres complexes", c: "algebre",
+    d: "Corps ℂ, module et argument, forme trigonométrique et exponentielle, formules d'Euler et de Moivre, racines n-ièmes de l'unité, équations algébriques et transformations géométriques du plan.",
+    crs: [
+      ["Analyse complexe tout-en-un", "Analyse du cours · Cours complet sur les nombres complexes", "1c83xRU1EKVTj4BHhy2qkkz0EHrxyQq5R"],
+      ["Séance 2 : Nombres complexes & trigonométrie", "Formules d'Euler, Moivre, racines carrées et équations", "1ZbQRDYIITi-wdaGg0lrWkC43t07YqKT8"],
+      ["Transformations géométriques du plan complexe", "Translations, homothéties, rotations et similitudes directes", "10Zhi-8_r74WGyaGsGElw14HurVi3u9GE"]
+    ],
+    td: [
+      ["TD : Les nombres complexes", "Feuille principale d'exercices sur ℂ et la trigonométrie", "1mQax-v1_ZedjHBgkebdq4bQ1F9z8I0hu"],
+      ["TD 4 : Exercices complémentaires sur les complexes", "Entraînement approfondi", "1YBJWWUr56vis7J0oazzs2g4KAkY0yP0o"],
+      ["DL 1 : Les nombres complexes", "Devoir libre avec correction détaillée", "1P4BO4qJGoCHHUOe373_lAoZCCg63d0vi", "1H7eTCzwAMru3WxGW22jrrRKkjwyPk7Ou"]
+    ],
+    vid: [
+      ["Nombres complexes — Partie 1 : Définitions et opérations", "Module, conjugué et inégalité triangulaire", "utABzdEXLuE"],
+      ["Nombres complexes — Partie 2 : Racines carrées & second degré", "Résolution algébrique dans ℂ", "KmPyB3Twjio"],
+      ["Nombres complexes — Partie 3 : Argument, trigonométrie & racines n-ièmes", "Exponentielle complexe et racines de l'unité", "k9eqlVv535o"],
+      ["Nombres complexes — Partie 4 : Géométrie plane", "Affixes, alignement, orthogonalité et similitudes", "ej9zpQYsQs8"]
+    ]
+  },
+  { // Ch. 4
+    t: "Les nombres réels", c: "analyse",
+    d: "Corps ordonné archimédien ℝ, valeur absolue, partie entière, majorants et minorants, propriété de la borne supérieure, caractérisation séquentielle et densité de ℚ et ℝ\\ℚ dans ℝ.",
+    crs: [
+      ["Cours complet : Les nombres réels", "Polycopié de cours détaillé", "1VzNiehIPsO-7r2C7_Vkt-CAEoZg8Jeb8"],
+      ["Analyse du cours : Nombres réels — Parties 1 & 2", "Relation d'ordre, valeur absolue, partie entière et borne supérieure", "13wXEzPSKgl8Cq1oaVIB7HuUu8cnwbUhl"],
+      ["Analyse du cours : Les nombres réels — Partie 3", "Densité, intervalles et caractérisations", "11I8jn0Lg9E9Av5WHR_RkMaNlcZZDq2sC"]
+    ],
+    td: [
+      ["TD : Nombres réels", "Exercices d'application et d'approfondissement sur sup/inf, partie entière et densité", "1IftvhFbFos4MgzlGL1Mu_puIcNzfOhhF"]
+    ],
+    vid: [
+      ["Séance n°1 : Nombres réels (Borne supérieure)", "1h 32 · Cours MPSI & Analyse 1", "7rJrgMSpHwI"],
+      ["Séance n°2 : Nombres réels (Borne inférieure & densité)", "1h 52 · Cours MPSI & Analyse 1", "lW8m45Pnh7M"],
+      ["Séance n°3 (finale) : Les nombres réels", "1h 35 · Clôture du cours MPSI", "J3lcVingXB0"],
+      ["Nombres réels : situation classique dans les exercices difficiles", "6 min · Astuce clé sur les bornes sup/inf", "iFP_ipEvFlA"]
+    ]
+  },
+  { // Ch. 5
+    t: "Fonctions usuelles et fonctions convexes", c: "analyse",
+    d: "Logarithme, exponentielle, puissances, fonctions circulaires réciproques (arcsin, arccos, arctan), fonctions hyperboliques (ch, sh, th), fonctions convexes, inégalité de Jensen et inégalités classiques.",
+    crs: [
+      ["Cours complet : Les fonctions usuelles", "Polycopié détaillé · Fonctions circulaires inverses et hyperboliques", "1abYvO3TtprifMMKVmDCQv__9O1Nr0p8j"],
+      ["Cours : Fonctions usuelles et fonctions convexes", "Définitions, propriétés analytiques et convexité", "1gW1xnZoY-mCyy7O3zc04giza4HgR9Vgl"],
+      ["Séance : Fonctions usuelles", "Analyse du cours · Méthodes de simplification et dérivées", "1uy2kvAk4fUKIlntDi3OwzzCk85Wh2zYD"],
+      ["Séance : Convexité et applications", "Analyse du cours · Inégalité des pentes, Jensen et concavité", "1swd-A4KIyM-PpFb2lnGNli8_vnizk9A4"],
+      ["Applications de la convexité", "Inégalités arithmético-géométrique, Hölder et Minkowski", "1IoovLrSiTVv8CENCYZ0Owmy-ojK5wm6I"]
+    ],
+    td: [
+      ["TD : Convexité et fonctions usuelles", "Feuille complète d'exercices avec correction détaillée", "1uDPmyY6jxioJTlN86Rngw9sdK4-0GzRV", "1sIK7adwkFHatYTuSU3Y4hFWTk2v8Fk0b"],
+      ["Séance d'exercices : Convexité", "Exercices corrigés et méthodes d'étude de convexité", "11sKKfrPgcLu9-BX7W1QNq2W-CB0wlHGe"]
+    ],
+    vid: [
+      ["Fonctions usuelles — Partie 1 : Logarithme et exponentielle", "Propriétés et croissances comparées", "l8ZaQUjM5h8"],
+      ["Fonctions usuelles — Partie 2 : Fonctions circulaires inverses", "arcsin, arccos et arctan", "lGfC0R_FGaM"],
+      ["Fonctions usuelles — Partie 3 : Fonctions hyperboliques", "ch, sh, th et leurs réciproques", "tsN8Wn8j-1U"]
+    ]
+  },
+  { // Ch. 6
+    t: "Calculs des primitives et équations différentielles linéaires", c: "analyse",
+    d: "Méthodes de primitivation (IPP, changement de variable, fractions rationnelles), équations différentielles linéaires d'ordre 1 (variation de la constante, raccordement) et d'ordre 2 à coefficients constants.",
+    crs: [
+      ["Chapitre 10 : Primitives et équations différentielles linéaires", "Cours complet détaillé", "1SBxfqdja2gN4Awl4Tf0Mh_U2mqdrSQkD"],
+      ["Analyse du cours : Méthodes de primitivation", "Techniques systématiques de calcul de primitives", "1W7PwNR9GVfBKG91pngRg13Y-Y2QOm1-6"],
+      ["Analyse du cours : Systèmes linéaires et calculs de primitives", "Compléments et méthodes pratiques", "15qbRV9rRAo7DgXDAbD8wMNccp1mHjVMb"],
+      ["Séance 1 : Équations différentielles linéaires", "Ordre 1, solution homogène et variation de la constante", "1XUkPrSun0DO4mK_aZ26aB39D9EOvpcZn"],
+      ["Séance 2 : Équations différentielles linéaires (Ordre 2)", "Équation caractéristique, second membre et problème de Cauchy", "1X5sEbF5OMzNP_QZTtnqA2uOmNoCFfQUZ"]
+    ],
+    td: [
+      ["TD : EDO et Calculs de primitives", "Feuille complète d'exercices avec correction détaillée", "1ltuZpOImrY9sPGXPRLnTI-TgziVg7tWb", "1ScIeF_VWSjfnpmjHnp506i2f_XIgFC2_"]
+    ],
+    vid: [
+      ["Équations différentielles — Partie 2 : Linéaire du 1er ordre", "Variation de la constante et Cauchy", "6SfAvnaFhFM"],
+      ["Équations différentielles — Partie 3 : Linéaire du 2nd ordre", "Coefficients constants et second membre", "vUon9Q7-SZA"],
+      ["Équations différentielles — Partie 4 : Applications & raccordements", "Étude complète et exemples", "hcZPh8NbTmw"]
+    ]
+  },
+  { // Ch. 7
+    t: "Suites numériques", c: "analyse",
+    d: "Convergence, suites monotones et adjacentes, suites extraites, théorème de Bolzano-Weierstrass, suites arithmético-géométriques, suites récurrentes et croisées, relations de comparaison et équivalents.",
+    crs: [
+      ["Cours complet : Suites numériques", "Polycopié complet", "1TRgEQMVf6jTAX2mF2_pDqcYyWUWFahHp"],
+      ["Compléments sur les suites numériques", "Résultats avancés et théorèmes de convergence", "1rrG608UVmk_fOrk-sV-UePrT1WtRbQNX"],
+      ["Séance 1 : Les suites numériques", "Analyse du cours · Définitions et convergence", "13nGcwGJVwdDkmmH_0aDN4Bmg3dXr18mL"],
+      ["Séance 2 : Les suites numériques (Partie A)", "Analyse du cours · Théorèmes de limite et opérations", "1i6N3lBPguzOU8D8GRmUjUPIPU_D32bVK"],
+      ["Séance 2 : Les suites numériques (Partie B)", "Analyse du cours · Compléments et applications", "16trYpSe5bgxr_gihAh2leVgI0aVlllIl"],
+      ["Séance 3 : Les suites (Partie A)", "Analyse du cours · Suites monotones et adjacentes", "1HYqhSGn41mCg2hoFb3Eu1gkn4WGcTpd0"],
+      ["Séance 3 : Les suites (Partie B)", "Analyse du cours · Suites extraites et Bolzano-Weierstrass", "1851gYnOrFvJ87zevjAsjrfv08_kGDzXh"],
+      ["Séance 4 : Suites numériques", "Analyse du cours · Synthèse et applications", "1xX4ASR_zznQH8NOOv4bFd7VAGCmI5fEf"],
+      ["Les suites arithmético-géométriques", "Méthodes explicites et récurrences linéaires", "10iQDzSI9o2xcn7hmwx8KMROnBGbdEVx5"],
+      ["Suites récurrentes u_{n+1} = f(u_n)", "Intervalles stables, points fixes et étude de convergence", "18xgstuKiT0xacni49DrlPd-Hkvx6y7sB"],
+      ["Suites récurrentes et suites croisées", "Couples de suites récurrentes et méthodes d'encadrement", "1f_31uDF6hGm_9YElxJKpD4Vh0X3nT1YN"],
+      ["Relations de comparaison et suites comparées", "Domination O, négligeabilité o et équivalence ~", "1sps2jAdj4Zl_vYWa58vxEHkLbBjZ1kTo"],
+      ["Équivalences de suites", "Règles de calcul et pièges classiques", "1_-CB0whbYndvUADOnchSHbsSOhGo9TF7"]
+    ],
+    fch: [
+      ["Fiche synthétique : Suites numériques", "Notes récapitulatives de cours", "1uUmHb0N4G60_uC7vizs2cIEOZVDylm_C"]
+    ],
+    td: [
+      ["TD : Suites numériques", "Feuille complète d'exercices sur les suites", "1F9w4FnYgcN4cdIxjDHqcXFZTjjc12O-t"],
+      ["Exercices : Suites numériques et équivalences", "Calculs d'équivalents et développements asymptotiques", "1cgjSTwWVWoQDxPd0pRx_Ch9GL7Q3IaP4"],
+      ["DL 6 : Formule de Stirling", "Problème classique sur les suites et équivalent de n! avec corrigé", "1XH_zawfnV3PPZxQ4LEFVuh39I-onbxuN", "1_bI0yPRVkLm3hhP_DqKYulxJM5-gIc4F"]
+    ],
+    vid: [
+      ["Devoir Surveillé MPSI : Suites, limites et continuité", "1h 54 · Correction complète (fonction continue nulle part dérivable)", "jnwSZToRJAw"],
+      ["Suites — Partie 4 : Théorèmes de convergence", "Limite monotone, suites adjacentes et Bolzano-Weierstrass", "0W5KVpj769E"],
+      ["Suites — Partie 5 : Suites récurrentes u_{n+1} = f(u_n)", "Intervalles stables, monotonie et points fixes", "hqPxTPEqDXw"]
+    ]
+  },
+  { // Ch. 8
+    t: "Limites et continuité", c: "analyse",
+    d: "Limites d'une fonction d'une variable réelle, prolongement par continuité, théorème des valeurs intermédiaires (TVI), théorème des bornes atteintes, théorème de la bijection et continuité uniforme (Heine).",
+    crs: [
+      ["Cours complet : Fonctions à variable réelle — Limites et continuité", "Polycopié de cours complet", "1v9WZY8coLEmF_akQ6oYJfIStCb8JtACB"],
+      ["Complément de cours : Continuité", "Continuité uniforme, fonctions lipschitziennes et théorème de Heine", "1CIUAbG-B1YmMENcJ3JktuP61R-nT37xE"],
+      ["Analyse du cours : Continuité — Partie 1", "Limites, caractérisation séquentielle et continuité ponctuelle", "1xo0e_MXvQDWj_k90s0NuvTkElG-h1NQQ"],
+      ["Analyse du cours : Continuité — Partie 2", "TVI, image d'un intervalle et théorème des bornes", "1w35yqbPxYDEA0Et2rvklNXBiJvACP0bo"],
+      ["Analyse du cours : Continuité — Partie 3 (Fin de cours)", "Théorème de la bijection et continuité uniforme", "1Z1rDx-0XMsD7OA21K4twALz0-Ym64dWg"]
+    ],
+    fch: [
+      ["Schéma visuel : Théorème des Valeurs Intermédiaires (TVI)", "Illustration et méthode d'application du TVI", "1jIgGHTwslyvQOwuPvBxVDD9H2vqRYfEo"]
+    ],
+    td: [
+      ["TD : Limites et continuité", "Feuille d'exercices d'application et d'approfondissement", "1ZY3_d1cdUgU-8pL5kQL4R3pp5k61DsPp"]
+    ],
+    vid: [
+      ["TD Limites & Continuité : f continue injective est monotone", "11 min · Exercice bien choisi MPSI", "zGi8YjzOPyk"],
+      ["Fonction continue sur ℝ injective sur ℝ\\ℚ est injective sur tout ℝ (TVI)", "6 min · Application élégante du TVI", "0bVYtk8j9nI"],
+      ["Continuité et injectivité sur ℝ\\ℚ (TVI & dénombrabilité)", "6 min · Deuxième approche rigoureuse", "8lhbktgsZsg"],
+      ["Devoir Surveillé MPSI : Suites, limites et continuité", "1h 54 · Fonction continue nulle part dérivable", "jnwSZToRJAw"]
+    ]
+  },
+  { // Ch. 9
+    t: "Dérivation d'une fonction à variable réelle", c: "analyse",
+    d: "Dérivabilité, opérations sur les dérivées, dérivées successives et formule de Leibniz, extrema locaux, théorème de Rolle, théorème et inégalité des accroissements finis, théorème de la limite de la dérivée.",
+    crs: [
+      ["Chapitre 8 : Dérivation des fonctions d'une variable réelle", "Cours complet détaillé", "1BAr3qBmlrCBBFhjeFJdy4UASULYMGKOW"],
+      ["Analyse du cours : Dérivabilité — Séance 1", "Nombre dérivé, interprétation géométrique et règles de calcul", "1BkM2NZpHehyeeI_tyE4cZ1S06SuDfAS0"],
+      ["Analyse du cours : Opérations sur les dérivées & dérivées successives", "Classe C^k et formule de Leibniz", "1ME6LLPj2In0FJ1KMtsxuaho4naaCrGUZ"],
+      ["Analyse du cours : Dérivabilité — Séance finale", "Rolle, accroissements finis et théorème de la limite de la dérivée", "1uAzGKcR5NHNNJIRB7TM9a5ZJJSbl5mnO"]
+    ],
+    td: [
+      ["TD : Dérivabilité", "Feuille d'exercices complète avec suite de corrections", "1Dt7FIfatMYW7yQ7w4yFri2EsYX8_4VWC", "1-U9B9Ca3K4kONggI3ZgJRkrZLOOtQDu1"]
+    ],
+    vid: [
+      ["Exercice sur la dérivabilité : Application du TAF (cas C¹ & solution générale)", "8 min · Méthode fine sur les accroissements finis", "39NQjjN3bpo"],
+      ["Dérivées — Partie 3 : Extremum local & théorème de Rolle", "Condition nécessaire et applications", "t1uRmjrMnp8"],
+      ["Dérivées — Partie 4 : Théorème des accroissements finis", "Égalité, inégalité des AF et monotonie", "VdsiZNpZs2A"]
+    ]
+  },
+  { // Ch. 10
+    t: "Développement limité et calcul asymptotique", c: "analyse",
+    d: "Relations de comparaison (O, o, ~), formules de Taylor-Young et Taylor-Lagrange, DL usuels, opérations sur les DL (somme, produit, quotient, composition, intégration), calculs de limites et études locales.",
+    crs: [
+      ["Cours complet : Développement limité et calculs asymptotiques", "Polycopié complet", "1b-dgYPwfHgggh2iHrpRx6QYDQeI6BPh5"],
+      ["Séance 1 : Développement limité — Partie 1", "Analyse du cours · Définition, unicité et Taylor-Young", "1Av_EDK_G9yO2T5or9G1s6cFOaB3qftdD"],
+      ["Séance 2 : Développement limité", "Analyse du cours · DL usuels et opérations algébriques", "1kvhaCv_y5jU6aD87BztJT-WezLA8lYJH"],
+      ["Séance 3 : Développement limité", "Analyse du cours · Composition, division suivant les puissances croissantes et primitivation", "1xVBFaDvKDUDbtep9nWNSOyNRfH5tACPD"],
+      ["Séance 4 : Développement limité & asymptotique", "Analyse du cours · Applications aux limites, tangentes et branches infinies", "1Yk2RtZxlzeOV5_KyWVOmaZhZNhsHbzoN"]
+    ],
+    td: [
+      ["TD : Développement limité et calcul asymptotique", "Feuille principale d'exercices MPSI", "1sv7jqjGGBrX6toxnUb9LomshCuPpwbof"],
+      ["Fiche complémentaire : Pour mieux s'entraîner (DL)", "Exercices ciblés de rapidité et d'approfondissement", "1yDQkvrh60ATHvgTnNy3IaA04nmsKbPwn"]
+    ],
+    vid: [
+      ["Développements limités — Partie 1 : Formules de Taylor", "Taylor-Young, Taylor-Lagrange et reste intégral", "vlFWMeBUTXo"],
+      ["Développements limités — Partie 3 : Opérations sur les DL", "Produit, quotient, composition et primitivation", "_AS7bwOsxd4"],
+      ["Développements limités — Partie 4 : Applications", "Limites, positions relatives et asymptotes", "bS8MxViqUUE"]
+    ]
+  },
+  { // Ch. 11
+    t: "Intégration des fonctions continues par morceaux sur un segment", c: "analyse",
+    d: "Fonctions en escalier et continues par morceaux, construction et propriétés de l'intégrale sur [a,b], sommes de Riemann, théorème fondamental de l'analyse, IPP, changement de variable et Taylor avec reste intégral.",
+    crs: [
+      ["Cours complet : Intégration des fonctions c.p.m sur un segment", "Polycopié de cours", "1QgxiQyQg8amh_HgbG-2PmQ_wtB3DBLo1"],
+      ["Séance 1 : Intégration des fonctions c.p.m", "Analyse du cours · Fonctions en escalier et intégrale de Riemann", "15uCY4hPggutJRGyrifCIl0RZkddelkSX"],
+      ["Séance 2 : Intégration des fonctions c.p.m", "Analyse du cours · Propriétés, inégalités et sommes de Riemann", "1XQjXfEyTzuY3XWDpytWDEQz-wI0rZeV7"],
+      ["Séance 3 : Intégration des fonctions c.p.m (Fin)", "Analyse du cours · Taylor avec reste intégral et méthodes", "1dooAJSSPLes6NbbJCGDIbt-mx1cxVyOb"]
+    ],
+    td: [
+      ["TD : Intégration des fonctions continues par morceaux sur un segment", "Feuille d'exercices sur l'intégration et les sommes de Riemann", "1nzC_-sHuDhrW1pzd-Ssy89hQra7ssNKV"]
+    ],
+    vid: [
+      ["Intégrales — Partie 1 : L'intégrale de Riemann", "Construction et sommes de Riemann", "qXDhD4y_GtQ"],
+      ["Intégrales — Partie 4 : IPP et changement de variable", "Méthodes classiques de calcul", "Nltru5TPFCI"],
+      ["Comprendre les sommes de Riemann", "Lien sommes finies ↔ intégrales", "R6ge0QBu3Nk"]
+    ]
+  },
+  { // Ch. 12
+    t: "Intégration sur un intervalle (Intégrales généralisées)", c: "analyse",
+    d: "Intégrales impropres sur un intervalle quelconque, critères de convergence (comparaison, équivalents, Riemann), convergence absolue, intégrabilité et méthodes d'étude.",
+    crs: [
+      ["Cours complet : Intégration des fonctions c.p.m sur un intervalle", "Polycopié complet", "18ZF41U-QmBd3EmwXd6Un-kE4DAqYipeA"],
+      ["Séance 1 : Intégrales généralisées", "Analyse du cours · Définitions et premiers exemples", "1J5boMGgaDyg3T_3mMOzkQwR9yloXNXkW"],
+      ["Séance 2 : Intégrales généralisées", "Analyse du cours · Critères de convergence et fonctions positives", "1vmFyqhI5_qWc2NU3JH7dph6CJlrU7Yxd"],
+      ["Suite du cours : Intégrales généralisées", "Analyse du cours · Convergence absolue, IPP et changements de variable", "1H1iyc2UZLmIBMTc_tyc60NQFrmtqcFz-"]
+    ],
+    td: [
+      ["TD : Intégration des fonctions continues par morceaux sur un intervalle", "Feuille d'exercices sur les intégrales généralisées", "1J6Gocw_SS_h4PE9muGXrs9aG-5zzWWYV"]
+    ],
+    vid: [
+      ["Introduction aux intégrales impropres (généralisées)", "Définitions et réflexes de convergence", "YmJj9uIkC78"],
+      ["Divergence grossière pour une intégrale impropre (Contre-exemple)", "Pièges classiques sur les intégrales généralisées", "vHFNCMPVgDk"]
+    ]
+  },
+  { // Ch. 13
+    t: "Séries numériques", c: "analyse",
+    d: "Sommes partielles, convergence, séries géométriques et de Riemann, critères de comparaison, règle de d'Alembert, comparaison série-intégrale, convergence absolue et séries alternées.",
+    crs: [
+      ["Cours complet + Correction TD : Séries numériques", "Polycopié de cours avec corrections intégrées", "13V9pn_c03GKnX4e6UBwthOrFPY-XPtFF"],
+      ["Séance 1 : Séries numériques", "Analyse du cours · Convergence et séries de référence", "1lzWJvw2G9VS8SeE9sez92EJYmPpZXxX-"],
+      ["Séance 2 : Séries numériques", "Analyse du cours · Séries à termes positifs et comparaisons", "1njWTqCuZRQ3b1R9vUl7jIOQEWRkfgqYi"],
+      ["Séance 3 : Séries numériques", "Analyse du cours · Convergence absolue, séries alternées et sommes", "17LF69h7Oqtj10jzJd3cIbqzuAbkLSYlf"]
+    ],
+    fch: [
+      ["Fiche de cours : Séries numériques", "Synthèse des critères de convergence et formules usuelles", "1Cp5WZizCau6xjL86coocA-Yhba00y_Lq"]
+    ],
+    td: [
+      ["TD : Séries numériques", "Feuille d'exercices avec correction détaillée", "1lfJvy0YmmxdHoVgJU3O3ObiG9WVFfBYB", "1TtBHIuKYW8TEAlelvvQo8P-shD2oTPoa"]
+    ],
+    vid: [
+      ["La comparaison série-intégrale (Explication & méthodes)", "Étude de nature et équivalent des sommes partielles", "DMkA1kSQ1-8"],
+      ["Règle de d'Alembert (Démonstration & applications)", "Critère du quotient pour séries numériques", "mOnNu7Cf5PU"]
+    ]
+  },
+  { // Ch. 14
+    t: "Arithmétique dans ℤ", c: "algebre",
+    d: "Divisibilité, division euclidienne, congruences modulo n et groupe ℤ/nℤ, nombres premiers et théorème fondamental de l'arithmétique, PGCD, théorèmes de Bézout et de Gauss, équations diophantiennes et petit théorème de Fermat.",
+    crs: [
+      ["Cours d'Arithmétique Détaillé", "Polycopié complet", "1mMN1L5Bnvrk_DkmjnM2jTz0gtRW3jZ53"],
+      ["Chapitre 11 : Arithmétique des entiers", "Cours complet MPSI", "1qyaH7s1kBEekjSQgqKnzq9gkG3eTofj2"]
+    ],
+    fch: [
+      ["Résumé complet : Arithmétique dans ℤ", "Fiche de synthèse de tous les théorèmes clés", "1P2ELc6j_Qj0t3Dmf5hbbcRDI3Ebn2yjK"]
+    ],
+    td: [
+      ["TD : Arithmétique des entiers", "Feuille complète d'exercices avec correction détaillée", "17qoVF-bCRmpsTVpB12D7ViFC16BBrHci", "1YT2-ArpZuXOJcY5RVBa0JD8up34E0gvV"]
+    ],
+    vid: [
+      ["Arithmétique dans ℤ — Partie I (Vidéo)", "Introduction, divisibilité et propriétés fondamentales · Replay vidéo", "1FkU7AT8K79Fl301twR7phMJA4dpfRUAD", "1mMN1L5Bnvrk_DkmjnM2jTz0gtRW3jZ53"],
+      ["Arithmétique dans ℤ — Partie II : La division euclidienne (Vidéo)", "Théorème de la division euclidienne et applications · Replay vidéo", "1qclXwKB0VfKP3ZkIeNFSRs9HpwQOcXou", "1mMN1L5Bnvrk_DkmjnM2jTz0gtRW3jZ53"],
+      ["Arithmétique dans ℤ — Partie III : Congruence modulo n et groupe ℤ/nℤ (Vidéo)", "Calcul modulaire et structure de ℤ/nℤ · Replay vidéo", "1I0sVzJnUzbYyNfbNFdmk0tvLVlfb_u0j", "1mMN1L5Bnvrk_DkmjnM2jTz0gtRW3jZ53"],
+      ["Arithmétique dans ℤ — Partie IV : Nombres premiers & Théorème fondamental (Vidéo)", "Décomposition en facteurs premiers et applications · Replay vidéo", "1r4ZwY-9-vC9GP-ORlVe4VK7lGbNzJ6r6", "1mMN1L5Bnvrk_DkmjnM2jTz0gtRW3jZ53"],
+      ["Arithmétique dans ℤ — Partie V : PGCD, théorèmes de Bézout et de Gauss (Vidéo)", "Algorithme d'Euclide, identité de Bézout et lemme de Gauss · Replay vidéo", "14-Q5LNGKcCBksdSs_vkaGXJi2SDEfDY0", "1mMN1L5Bnvrk_DkmjnM2jTz0gtRW3jZ53"],
+      ["Arithmétique dans ℤ — Partie VI : Équations diophantiennes & Petit théorème de Fermat (Vidéo)", "Résolution d'équations ax + by = c et théorème de Fermat · Replay vidéo", "1vXIu4_09f3FNTVz7YsSYOlUwA6e-_92U", "1mMN1L5Bnvrk_DkmjnM2jTz0gtRW3jZ53"]
+    ]
+  },
+  { // Ch. 15
+    t: "Structures algébriques — groupes, anneaux, corps", c: "algebre",
+    d: "Lois de composition interne, groupes, sous-groupes, morphismes de groupes, anneaux, anneaux intègres, inversibles, idéaux de ℤ et corps.",
+    crs: [
+      ["Cours complet : Structures algébriques", "Groupes, sous-groupes, morphismes, anneaux et corps", "1FNkrLqu0UKhGQMRdGGagzYHL2Xca_wF7"]
+    ],
+    td: [
+      ["TD : Structures algébriques", "Feuille complète d'exercices avec correction détaillée", "1IHoyfgrqmlz1WPrKLzYEVq_LQPg5aUev", "1LxHXJPHhiqPw5Xx3bEHU4kFYBHxfUEI7"],
+      ["DL 5 : Structures algébriques & Arithmétique", "Devoir libre avec correction de la partie Structures & Arithmétique", "1ryeWt3TsvBk9R3ZNE_xXxqKB76WIA6Aa", "1O1m8w8O6KtQqbElgw7i77SULHetLO4Tb"]
+    ],
+    vid: [
+      ["Groupes — Partie 1 : Définition et exemples fondamentaux", "Lois internes et structure de groupe", "p8gSeXA-Pls"],
+      ["Groupes — Partie 2 : Sous-groupes", "Caractérisation et sous-groupes de (ℤ,+)", "TKfhcZ7l9Qo"],
+      ["Groupes — Partie 3 : Morphismes de groupes", "Noyau, image et isomorphismes", "Y7bvfX10DPs"]
+    ]
+  },
+  { // Ch. 16
+    t: "Polynômes et fractions rationnelles", c: "algebre",
+    d: "Algèbre 𝕂[X], division euclidienne, arithmétique des polynômes, racines et multiplicité, formule de Taylor, factorisation dans ℂ[X] et ℝ[X], fractions rationnelles et décomposition en éléments simples (DES).",
+    crs: [
+      ["Cours complet : Les polynômes", "Polycopié complet", "1wLI9KLJUP1BffpwDjHYnaJi7DTnvClrW"],
+      ["Séance 1 : Les polynômes", "Analyse du cours · Degré, opérations et division euclidienne", "1IYn1EhEALm_kE9YG9vGT33eEtT0FiUQL"],
+      ["Séance 2 : Les polynômes", "Analyse du cours · Racines, multiplicité et dérivée", "1SSTH44SqVVuBaMg0PrudhmcNOLCkqsaf"],
+      ["Séance 3 : Les polynômes", "Analyse du cours · Arithmétique dans 𝕂[X] et factorisation", "10DNqo2KHTtLvnXh9MUkZ0eQ1rJv6SPyS"],
+      ["Cours : Fractions rationnelles", "Polycopié complet sur 𝕂(X) et la décomposition en éléments simples", "1gAsFPqL32M3XCfZIoZvrhhM0oPKLbpZb"],
+      ["Analyse du cours : Fractions rationnelles (DES)", "Méthodes pratiques de décomposition sur ℂ et ℝ", "1w_ae1jUfjI_BNAioruqOGmZ8A5L150b_"]
+    ],
+    td: [
+      ["TD : Polynômes et fractions rationnelles", "Feuille d'exercices avec corrections ciblées", "1rOHmODEiNvQZt1tdO6rabsD83rIV7R14", [["Suite de l'exercice 8", "160vt4ntrjaSFLf7D1OA9neX-xskbWFJ1"], ["Correction TD — Exos 10 & 11", "17INnLT8r5ZJZl2T4oDuqYVnRsr0UVRu9"]]],
+      ["Problème (DL 5) : Suite du problème — Polynômes", "Problème d'approfondissement sur les polynômes", "1j25dpy8TajRKuxRify1X6dn35seRJRj8"]
+    ],
+    vid: [
+      ["Polynômes tels que P(X+1) = P(X) par 3 méthodes", "15 min · L'art de plusieurs méthodes — Ép. 1", "wrS32nCwmR4"],
+      ["Polynômes tels que P + (1−X)P' = 0 par 4 méthodes", "26 min · L'art de plusieurs méthodes — Ép. 2", "2Cug0ds1jJw"],
+      ["Liberté des polynômes X^k(1−X)^(n−k) par 3 méthodes", "20 min · L'art de plusieurs méthodes — Ép. 3", "QlE5DLxkcHs"],
+      ["Fractions rationnelles & Décomposition en éléments simples", "DES dans ℂ(X) et ℝ(X)", "wf-eEQPBX0Y"]
+    ]
+  },
+  { // Ch. 17
+    t: "Espaces vectoriels et sous-espaces affines", c: "algebre",
+    d: "Structure d'espace vectoriel, sous-espaces vectoriels, sommes directes, familles libres/génératrices, bases, dimension finie, formule de Grassmann et sous-espaces affines d'un espace vectoriel.",
+    crs: [
+      ["Cours complet : Espaces vectoriels", "Polycopié complet", "1Rc6hjNbfWCbNLxzt2X_P7__CbbrpR1Re"],
+      ["Analyse du cours (Prof. KHADIR) : EV — Partie 1", "Définitions, sous-espaces vectoriels et combinaisons linéaires", "1WRC2-zTyqqhzNMM4eUpm2SFj_E0XA6DI"],
+      ["Analyse du cours (Prof. KHADIR) : EV — Séance 2", "Sommes, sommes directes et supplémentarité", "186Y9e14KBB07EmQAhqAwpgODX0CdsXGB"],
+      ["Analyse du cours (Prof. KHADIR) : EV — Partie 3", "Familles libres, génératrices et bases", "1sy8w_18NylaZpuT3T1Q9251YqqTT1mCX"],
+      ["Analyse du cours (Prof. KHADIR) : EV — Séance 4", "Méthodes et applications", "1RH32r_zekss2mI4wAuJXdi17fxLTb-BH"],
+      ["Dimension finie — Séance 1", "Analyse du cours (Prof. KHADIR) · Théorème de la base incomplète", "1UBKtEDLJZlBbNhQ0bQa3_-4Fa_vLlMmv"],
+      ["Dimension finie — Séance 2", "Analyse du cours (Prof. KHADIR) · Dimension, Grassmann et rang", "1BXZlXRNAvWu-wM6Aq0OzsyHPZX7JbPfH"],
+      ["Dimension finie — Séance 3", "Analyse du cours (Prof. KHADIR) · Clôture et classiques", "1A0AMra4yH3J_I0laWL4r03OuBCcUyY6G"],
+      ["Cours complet : Sous-espaces affines d'un espace vectoriel", "Direction, parallélisme, barycentres et intersections", "1-OeNdZhBiGhMDrAZA1YKm1zuzW8r1lm5"]
+    ],
+    fch: [
+      ["Résumé d'étudiants : Espaces vectoriels (Page 1)", "Fiche visuelle manuscrite de révision", "1lEIkcMb9e3qnkPcJ0-P_3VtQCd7_VDOS"],
+      ["Résumé d'étudiants : Espaces vectoriels (Page 2)", "Fiche visuelle manuscrite de révision", "1Cn2du6JkBkI4d98AoTW0yBOFxco36P1z"]
+    ],
+    td: [
+      ["TD : Espaces vectoriels", "Feuille complète d'exercices avec correction détaillée", "1jzEt6HJpsUTnQVdOk5LZ4PNpzElpDdH-", "1pjD1Me-mCNkgeV92eq9mUjSCGCxMyqOb"],
+      ["TD : Sous-espaces affines d'un espace vectoriel", "Exercices d'application avec correction de l'exercice 2", "1YjEVio8EndPE7jYa1TlHLMoAnJUtSY7X", "1oJiMAqp-SwTpEsQpgIAehZ68Xc9T4kjE"]
+    ],
+    vid: [
+      ["Cours Espaces vectoriels MPSI — Séance n°0", "1h 39 · Introduction approfondie et intuition géométrique", "KJNoHBeQRKQ"],
+      ["Famille libre : Le problème de compréhension le plus classique", "24 min · Maîtriser définitivement la liberté en algèbre linéaire", "BJHuVanW-_4"],
+      ["Liberté des fonctions x ↦ sin(kx) par 4 méthodes", "50 min · L'art de plusieurs méthodes — Ép. 4", "ry-250CLw_Y"]
+    ]
+  },
+  { // Ch. 18
+    t: "Applications linéaires", c: "algebre",
+    d: "Morphismes d'espaces vectoriels, noyau, image, théorème du rang, isomorphismes, projecteurs, symétries, formes linéaires, hyperplans et endomorphismes.",
+    crs: [
+      ["Cours complet : Applications linéaires", "Polycopié de cours détaillé", "1AkhGZkBtdImwnIP0Krtd_haRc-Ic-Arm"],
+      ["Analyse du cours : Applications linéaires — Séance 1", "Définition, noyau et image", "1-hYQhH1RJTYSuxX-NY0F8mOcSSw3hmDN"],
+      ["Analyse du cours : Applications linéaires — Séance 2", "Injectivité, surjectivité et isomorphismes", "1fDla3AF-CKIJpXNK0MJjtNrU6b2Kzon6"],
+      ["Analyse du cours : Applications linéaires — Séance 3", "Théorème du rang et dimension finie", "1IAti9d2C4D3wq-rqDQT3SnTHmo_zuoH2"],
+      ["Analyse du cours : Applications linéaires — Séance 4", "Projecteurs, symétries et décompositions", "1FopClWxdiwSK-xPf5OKGRb1uioVFLzR0"],
+      ["Analyse du cours : Applications linéaires — Séance 5", "Formes linéaires, hyperplans et applications", "1RdS8P8pIoGqTsKa2paoajxdhBvxw4Ert"]
+    ],
+    fch: [
+      ["Résumé d'étudiants : Applications linéaires (Page 1)", "Fiche visuelle manuscrite de révision", "1Ovg0gwWAbbWmx87yZmZI85VdI-CGcF6w"],
+      ["Résumé d'étudiants : Applications linéaires (Page 2)", "Fiche visuelle manuscrite de révision", "10hMj_Mb8KsSR6DC6pJhfa6VFQ73DdHtZ"]
+    ],
+    td: [
+      ["TD : Applications linéaires", "Feuille complète d'exercices avec correction détaillée", "1AW9hiBOfuT9U5P_SCHccA9DN91nIX0Lr", "1tyLIclbv2NXzYHTjSQ0MXxWojmxnfe-r"]
+    ],
+    vid: [
+      ["Applications linéaires en dimension finie & Théorème du rang", "Preuve et applications du théorème du rang", "UW_GIbUl9n4"],
+      ["Matrice d'une application linéaire", "Représentation matricielle et composition", "QpwkRmrMWgc"],
+      ["Formules de changement de bases (P⁻¹AP)", "Matrice de passage et matrices semblables", "JZ55-HmYLCI"]
+    ]
+  },
+  { // Ch. 19
+    t: "Calcul matriciel et systèmes d'équations linéaires", c: "algebre",
+    d: "Algèbre des matrices ℳ_{n,p}(𝕂), produit matriciel, puissances Aⁿ, matrices inversibles GL_n(𝕂), pivot de Gauss, systèmes linéaires, représentation matricielle, changement de base, rang et trace.",
+    crs: [
+      ["Cours complet : Calculs matriciels et systèmes linéaires (Partie 1)", "Polycopié complet", "1ntUbUTTlZz3FzF4lLUuEviz24ZplZP44"],
+      ["Analyse du cours : Les matrices — Séance 1", "Opérations matricielles et matrices élémentaires", "1Ty9tcauwlSZbSXYe_HGMTS6DyYBVweAx"],
+      ["Analyse du cours : Calculs matriciels — Séance 2 (Fin)", "Inversibilité, pivot de Gauss et systèmes linéaires", "198nypZWuqB8AYR8JN47wo6q96dpRqWJ7"],
+      ["Cours complet + Correction TD : Matrices — Partie 2", "Matrices d'applications linéaires, changement de base et rang", "1x1GMAeG17TBVIQxmxJVRlQ-oZZyc6Lxd"],
+      ["Matrices Partie 2 — Séance 1", "Analyse du cours · Matrice d'une application linéaire", "1uf-GMoataof0NVXzwb9USTAydiTHgfgR"],
+      ["Matrices Partie 2 — Séance 2", "Analyse du cours · Changement de bases et matrices équivalentes", "1Cm84zruk0s6D1Q6Lg0jpOwrKtRghXk0s"],
+      ["Matrices Partie 2 — Séance 3", "Analyse du cours · Rang d'une matrice, trace et matrices semblables", "1BpdJRxa-a8IXClqau4IhwrLPp9G_rtUW"]
+    ],
+    td: [
+      ["TD 1 : Calculs matriciels et systèmes linéaires", "Feuille complète d'exercices avec correction détaillée", "1RmGugYFQww3MQdOxWHcNBNVZyb1-m0a1", "1BxjI1aXq8S9PVI19uqxmK80eILyI9IAq"],
+      ["TD 2 : Matrices — Partie 2", "Matrices d'applications linéaires, changement de base et rang", "1mCQ_wI1yvknCerWjMxo-AUZT2nB6vIgH", "1x1GMAeG17TBVIQxmxJVRlQ-oZZyc6Lxd"]
+    ],
+    vid: [
+      ["Cours Calcul matriciel MPSI — Séance 1", "1h 53 · Fondements du calcul matriciel", "7tT9CYywh1A"],
+      ["Cours Calcul matriciel MPSI — Séance 2", "1h 24 · Produit matriciel et propriétés", "C934rooFrH4"],
+      ["Cours Calcul matriciel MPSI — Séance 3", "1h 45 · Inversibilité et matrices particulières", "314040Pyf-4"],
+      ["Cours Calcul matriciel MPSI — Séance 4", "2h 06 · Opérations élémentaires et clôture du cours", "PXW-whL1eBU"],
+      ["TD Calcul matriciel — Exercice 1 : Écriture d'une matrice par un tableau", "24 min · Série d'exercices bien choisis", "Sp4sGLjFKz4"],
+      ["TD Calcul matriciel — Exercice 2 : Matrice commutant avec une diagonale", "18 min · Commutant d'une matrice diagonale", "J7xe9-uTA9Y"],
+      ["TD Calcul matriciel — Exercice 3 : Centre de ℳ_n(𝕂)", "35 min · Matrices qui commutent avec toutes les autres", "wberhwdFWhc"],
+      ["TD Calcul matriciel — Exercice 4 : Polynôme d'une matrice", "1h 00 · Calculs de puissances et polynômes de matrices", "Zrd5LJBr_DQ"],
+      ["TD Calcul matriciel — Exercice 5 : Exponentielle d'une matrice nilpotente", "34 min · Propriétés de l'exponentielle nilpotente", "h9toQqA8u1o"],
+      ["TD Calcul matriciel — Exercice 6 : Somme d'un sous-groupe fini de GL_n(𝕂)", "32 min · Exercice classique de concours", "5nvsbjydNAE"],
+      ["Problème I : Calcul matriciel MPSI (Résolution intégrale)", "3h 07 · Grand problème complet de calcul matriciel", "-2LJGMON7Cw"]
+    ]
+  },
+  { // Ch. 20
+    t: "Groupe symétrique et déterminants", c: "algebre",
+    d: "Permutations, cycles disjoints, transpositions, signature, formes n-linéaires alternées, déterminant d'une matrice et d'un endomorphisme, comatrice, règle de Cramer et déterminants classiques (Vandermonde, Cauchy, Gram, Circulante, Hurwitz).",
+    crs: [
+      ["Cours complet : Groupe symétrique et déterminant", "Polycopié complet", "1Et176Bqk0j1sYF9V4TsQtdJsScNTU1_N"],
+      ["Analyse du cours : Groupes symétriques", "Permutations, cycles et signature", "1HBeLatBaNXq_MXrXlJQFTIuA95yxhoqI"],
+      ["Analyse du cours : Déterminant — Partie 1", "Formes n-linéaires alternées et propriétés", "1cuZq3-qCxh4-3HgvrFnR30DE7RlidFfm"],
+      ["Analyse du cours : Séance Déterminant — Partie 2", "Développement par cofacteurs et calculs par blocs", "1CceADMCKb6-L6y6w_bna3mHjhUNrLRIl"],
+      ["Analyse du cours : Déterminant — Partie 3 (Fin du cours)", "Comatrice, inverse et systèmes de Cramer", "16zztwlDiWCe2pLnnAAWo9NtBo6Fcw95Y"]
+    ],
+    td: [
+      ["TD : Groupe symétrique et déterminant", "Feuille d'exercices d'application et d'approfondissement", "12r7SkGgIZdUMuySSisqBdr7YDmjIn01V"],
+      ["Problèmes classiques du calcul de déterminant", "Vandermonde, Cauchy, Gram, Circulante, Hurwitz et tridiagonales", "1L9nQWaNh3NYYZi5cEleGKtLP7ceVjVhc"]
+    ],
+    vid: [
+      ["Calcul simple du déterminant — Vidéo 1", "Méthodes de calcul direct · Replay vidéo", "162TANgYfI2B3W-SEaeRhi5ssKQKUQ0F-", "1Et176Bqk0j1sYF9V4TsQtdJsScNTU1_N"],
+      ["Calcul simple du déterminant — Vidéo 2", "Opérations sur lignes et colonnes · Replay vidéo", "1ogGVn4cxBELbNlacWak5o4Y6itbziari", "1Et176Bqk0j1sYF9V4TsQtdJsScNTU1_N"],
+      ["Déterminants classiques : Déterminant de Hurwitz", "Calcul détaillé · Replay vidéo", "1y89vSMABT4fZk3kbPcRvYhcSxVrMC2Fe", "1L9nQWaNh3NYYZi5cEleGKtLP7ceVjVhc"],
+      ["Déterminants classiques : Matrice de Vandermonde", "Calcul du déterminant de Vandermonde · Replay vidéo", "1qe5S9cNpltKr3ZndmFOH-TtzEGHcdqO5", "1L9nQWaNh3NYYZi5cEleGKtLP7ceVjVhc"],
+      ["Déterminants classiques : Matrices de Cauchy", "Calcul du déterminant de Cauchy · Replay vidéo", "12hHbGJhtCM8z91PwwZY0lKa3mq_Ur1_X", "1L9nQWaNh3NYYZi5cEleGKtLP7ceVjVhc"],
+      ["Déterminants classiques : Matrices de Gram", "Calcul du déterminant de Gram · Replay vidéo", "1ol5Jw_35mq7or52lGd681LqU43-VHFee", "1L9nQWaNh3NYYZi5cEleGKtLP7ceVjVhc"],
+      ["Déterminants classiques : Matrice circulante", "Calcul du déterminant d'une matrice circulante · Replay vidéo", "1iiibm5yOi60PGaMyLus8526fNnpJuE9w", "1L9nQWaNh3NYYZi5cEleGKtLP7ceVjVhc"],
+      ["Règle de Cramer — Support PDF & Vidéo", "Systèmes de Cramer et formule explicite · Support PDF & Replay vidéo", "1tOgLqSAk829S-oRS-S8uzjaOlp6hoMf4", "1yB3DYhk_Di10DQbMzyFrFgb1OG6QrHAY"],
+      ["Problème II : Matrices & Déterminants MPSI (Extrait CNC 2006)", "1h 27 · Problème complet corrigé pas à pas", "yh4QTGrGQ3M"]
+    ]
+  },
+  { // Ch. 21
+    t: "Espaces préhilbertiens réels et produit scalaire", c: "geometrie",
+    d: "Produit scalaire, inégalité de Cauchy-Schwarz et norme euclidienne, orthogonalité, procédé de Gram-Schmidt, projection orthogonale, distance à un sous-espace et isométries vectorielles.",
+    crs: [
+      ["Cours complet : Espaces préhilbertiens réels", "Polycopié complet", "1bju_l_IJgDfQTp2yW88eAJJOVW99AM8v"],
+      ["Analyse du cours : Espaces préhilbertiens — Partie 1", "Produit scalaire, Cauchy-Schwarz et norme euclidienne", "1cQzZ3KTWryVKvORXuND77Y6dOob1Zfrb"],
+      ["Analyse du cours : Espaces préhilbertiens — Partie 2", "Orthogonalité, Pythagore et Gram-Schmidt", "1rvWskJ6A6dA8b9fPor33wzkMJxTRd0v7"],
+      ["Analyse du cours : Espace préhilbertien réel — Partie 3", "Projection orthogonale, distance et applications", "1WHC0Y6isTaeVNTRK-vWLTYWbNBZPxFLr"]
+    ],
+    td: [
+      ["TD : Espaces préhilbertiens réels", "Feuille d'exercices avec correction de l'exercice 4", "1jvdVUFrXseOQnG9m5sL6TAw-ID-s3kEw", "1xNSVCf11-5bh4ZW294dENHB9nB-Cgay2"]
+    ],
+    vid: [
+      ["Inégalité de Cauchy-Schwarz (Démonstration & cas d'égalité)", "Preuve complète et réflexes", "0AVLW1bTpLw"],
+      ["Procédé d'orthonormalisation de Gram-Schmidt", "Construction pas à pas d'une base orthonormée", "TeIZSCzyDjA"],
+      ["Caractérisation des projections orthogonales", "Projection orthogonale et distance à un SEV", "OL2e2pYInCE"]
+    ]
+  },
+  { // Ch. 22
+    t: "Dénombrement, probabilités et variables aléatoires finies", c: "probabilites",
+    d: "Cardinaux finis, arrangements, combinaisons, formule du crible, espaces probabilisés finis, conditionnement, formule des probabilités totales, Bayes, indépendance, lois usuelles (Bernoulli, uniforme, binomiale), espérance, variance et inégalités de Markov / Bienaymé-Tchebychev.",
+    vid: [
+      ["Ensembles finis & Dénombrement (Bijections et cardinalité)", "Principes de dénombrement MPSI", "NElSI5_NIsk"],
+      ["Dénombrement : deux méthodes pour un résultat magistral", "Double comptage et combinatoire CPGE", "WBvWf7PhFFw"],
+      ["Probabilités conditionnelles, probabilités totales & Bayes", "Rédaction rigoureuse en CPGE", "r8hmg2lDVfE"],
+      ["Loi binomiale : Espérance & Variance (Démonstration)", "Somme de variables de Bernoulli indépendantes", "0UKzAP99R18"],
+      ["Inégalité de Markov & Bienaymé-Tchebychev", "Démonstration et applications", "9TChwqPIfGo"]
+    ]
+  },
+  { // Ch. 23
+    t: "Devoirs Surveillés (DS), Devoirs Libres (DL), Soutien & Programme", c: "devoirs",
+    d: "L'intégralité des 8 Devoirs Surveillés (DS 1 à DS 8) avec corrigés et barèmes, les 9 Devoirs Libres (DL 1 à DL 9) corrigés, les séances de Cours de Soutien et le Programme Officiel MPSI Maroc.",
+    crs: [
+      ["Programme Officiel MPSI — Mathématiques Maroc", "Document officiel du programme MPSI", "1tiJ_VYxnZ_UVUUAuRU_FQdqTrJ5XohMT"],
+      ["Cours de Soutien — Séances 1 & 2", "Support complet de soutien et renforcement", "1w15cdYsv_unn_ngvlea72NU0__VwmlUl"],
+      ["Cours de Soutien — Séance 3", "Support complet de soutien", "1O-kfCryrW2PPsGrLV0o-vL-jIOTOijZx"],
+      ["Cours de Soutien — Séance 9", "Support de synthèse et préparation", "1dIi6NHltWfo7aq9J4b9IEZ8hG3Ai0TD5"]
+    ],
+    fch: [
+      ["Feuille de modèle (Rédaction DS)", "Modèle de présentation et méthodologie de copie (DS 4)", "1quwPkPjO4md8ULPn7fB5lPWiSj4TIB7m"]
+    ],
+    td: [
+      ["DS 1 — Corrigé officiel", "Devoir Surveillé N°1", "16bBKMjwz_kIQn15bP9BC5Jt5MRLMJmZH"],
+      ["DS 2 — Énoncé & Correction", "Devoir Surveillé N°2 avec corrigé complet", "1og1gx_d4iMskC6UBSovGfLtWJKESdhyt", "1PWYmsVKqJx8hMYJmx4cKxikfaGpb3jxE"],
+      ["DS 3 — Énoncé & Correction", "Devoir Surveillé N°3 avec corrigé complet", "1QwQGWjAwxDwrsBlfS6b306OgnRmV_6RT", "12G4V51zC90CsR_J-xbYjmGjM4XvNfEg9"],
+      ["DS 4 — Énoncé & Correction", "Devoir Surveillé N°4 avec corrigé complet", "1LwxWji8PCpblZ-yHawMmzo7F260ulCVG", "1a3y21b59KQPW-rVMX0Cc0_FnuF7GKpx8"],
+      ["DS 5 — Énoncé, Barème & Correction", "Devoir Surveillé N°5 avec barème détaillé et corrigé", "1Olp0qItKHAGq4I_718GljlHVdcaChRoy", [["DS 5 avec le barème", "1ee5RdHLfHqzKK4gyJZgIvSNLukZJzg4J"], ["Correction du DS 5", "1jirk8-PX0hdB_T8tpO1O7gcMiugyEsdi"]]],
+      ["DS 6 — Énoncé & Correction", "Devoir Surveillé N°6 avec corrigé complet", "12hm5U27p1tkZaa5GdZ_bre7wAElMV7sH", "1s_kOYEM4YhI_DdQ0PPWcIP2BsIi6Fs_x"],
+      ["DS 7 — Énoncé & Correction", "Devoir Surveillé N°7 avec corrigé complet", "1h6KGU-LPkDa83AwQR0K7MWr6PHVFHEKw", "1qA_Aru66AGyQZFLPdW7dPfWP_zBV6qeM"],
+      ["DS 8 — Énoncé & Correction", "Devoir Surveillé N°8 avec corrigé complet", "1GmZwZkA79OIRw4BDCfLskB--InhWMSFs", "1S8_njCewpPokqS94MLuPn01qcP8n6e7n"],
+      ["DL 1 : Les nombres complexes", "Devoir Libre N°1 avec corrigé détaillé", "1P4BO4qJGoCHHUOe373_lAoZCCg63d0vi", "1H7eTCzwAMru3WxGW22jrrRKkjwyPk7Ou"],
+      ["DL 2 : Exercices 11 & 13", "Devoir Libre N°2 (2 documents PDF)", "1cekMwN1q7vMpi2Z3VCgCs8IffbfV2zEL", [["Exercice 13", "1etOD9F7QLsqeQHAdgEMWVF-DT8Dsdqz-"]]],
+      ["DL 3 — Énoncé & Correction", "Devoir Libre N°3 avec corrigé complet", "1WwF2IkjH3RFbUC-ePqVnVzRvF19ZJzjp", "1ilsWkNZa2CouSvexoCyJhGkeeuegr4d6"],
+      ["DL 4 — Énoncé & Correction", "Devoir Libre N°4 avec corrigé complet", "1AXUfB_KmdvDg1nojnPSujsTntMsxb76N", "1XpLISwvCFvzrTWG9rnZvi0NASM9vafQr"],
+      ["DL 5 : Structures, Arithmétique & Polynômes", "Devoir Libre N°5 avec correction et suite Polynômes", "1ryeWt3TsvBk9R3ZNE_xXxqKB76WIA6Aa", [["Correction Structure & Arithmétique", "1O1m8w8O6KtQqbElgw7i77SULHetLO4Tb"], ["Suite du problème : Polynômes", "1j25dpy8TajRKuxRify1X6dn35seRJRj8"]]],
+      ["DL 6 : Formule de Stirling", "Devoir Libre N°6 avec corrigé complet", "1XH_zawfnV3PPZxQ4LEFVuh39I-onbxuN", "1_bI0yPRVkLm3hhP_DqKYulxJM5-gIc4F"],
+      ["DL 7 — Énoncé & Correction", "Devoir Libre N°7 avec corrigé complet", "1hlw942vM4RaK8hQS16U_snAA9IlwwINt", "1IbGPjPQ-RmbU0SBJFv5osJBsJrN1WAwH"],
+      ["DL 8 — Énoncé & Correction", "Devoir Libre N°8 avec corrigé complet", "15-QwLQXqDGaTNVNzUCeO5zap7tLpQB4O", "1zLFEv9XytmFIPJ8JGtuQltPa4auZovi9"],
+      ["DL 9 — Énoncé", "Devoir Libre N°9", "180oAYMHV0shhRQzuu_v4ttC8_2GV_6vm"],
+      ["Soutien — Séance 4 & Correction", "Séance de soutien avec corrigé détaillé", "1ZHAo9_B3bZyEpiKXbi-dfVNJgzdbIOHP", "1wmhykmm-ICkNP4I_oEf6sVAtsH1CTvhb"],
+      ["Soutien — Séance 5 & Correction", "Séance de soutien avec corrigé détaillé", "11LCpqTOLeH33AlJGob5JPVFnrnXBf_3H", "1IlJlOICbhuWxGkYGYWu3NJxJFHJ1Sfnn"]
+    ],
+    vid: [
+      ["Devoir Surveillé 1 MPSI — Logique, ensembles, applications & calculs algébriques", "2h 13 · Correction complète commentée", "arpln8sGhUc"],
+      ["Devoir Surveillé MPSI — Suites, limites et continuité", "1h 54 · Fonction continue nulle part dérivable", "jnwSZToRJAw"],
+      ["Problème I : Calcul matriciel MPSI", "3h 07 · Problème complet de type DS/Concours", "-2LJGMON7Cw"],
+      ["Problème II : Matrices & Déterminants MPSI (Extrait CNC 2006)", "1h 27 · Problème complet corrigé", "yh4QTGrGQ3M"]
+    ]
+  }
+];
+
+const LIVRES = [
+  ["Mathématiques Tout-en-un MPSI (Dernière Édition)", "Collection J'intègre · Dunod", "1RntClVajil8WFryxNoX9nMgH6Ho_-Ij7"],
+  ["Mathématiques MPSI / MP2I — Programme 2021", "Nicolas Nguyen", "12q4rA2vQjHG1yn0c3NAV1Yddl5UHglAo"],
+  ["Maths Tout-en-un MPSI", "Vuibert", "1ugCGhrMb4HIkQg1TvYCDNyoE_mg-7cir"],
+  ["Mathématiques 1ère année MPSI — H-Prépa", "Hachette Supérieur", "17tu3eqYxmzOPNHZu1iHDtBlQ8uro2KhM"],
+  ["Exercices d'algèbre et de probabilités MPSI", "David Delaunay", "1HTBtDItYpQ7EyPzk9YXvY2kEngYG5XVO"],
+  ["Exercices d'analyse MPSI", "David Delaunay", "1ajJtHNovw3how7Kb8N9wQ-o0P-RDRtjL"]
+];
+
+  /* ═══ ZONE 2 — MOTEUR ULTRA-RAPIDE (NE PAS MODIFIER) ═══ */
+  const CAT={algebre:"Algèbre",analyse:"Analyse",probabilites:"Probabilités",geometrie:"Géométrie",devoirs:"DS, DL & Soutien"};
+  const ic=(p,s=14,f=0)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="${f?"currentColor":"none"}" stroke="${f?"none":"currentColor"}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const I={
+    lk:ic('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',12),
+    ey:ic('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',13),
+    bk:ic('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'),
+    ly:ic('<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>'),
+    pn:ic('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+    fm:ic('<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>'),
+    pl:ic('<polygon points="6 4 20 12 6 20 6 4"/>',13,1),
+    plL:ic('<polygon points="6 4 20 12 6 20 6 4"/>',17,1),
+    ck:ic('<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>'),
+    ch:'<svg class="ic bchv" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>',
+    gr:ic('<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',13),
+    ls:ic('<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',13),
+    mx:ic('<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>'),
+    mn:ic('<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>')
+  };
+  const root=document.getElementById("cm"); if(!root) return;
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s==null?"":s).replace(/[&"'<>]/g,m=>({"&":"&amp;",'"':"&quot;","'":"&#39;","<":"&lt;",">":"&gt;"}[m]));
+  const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const drvId=v=>{const s=String(v||"").trim();if(!s)return"";const m=s.match(/\/d\/([^/?#]+)|[?&]id=([^&]+)/);return m?(m[1]||m[2]):(/^[a-zA-Z0-9_-]{18,}$/.test(s)?s:"")};
+  const previewUrl=v=>{const id=drvId(v);return id?"https://drive.google.com/file/d/"+id+"/preview":String(v||"").trim()};
+  const drvThumb=v=>{const id=drvId(v);return id?"https://lh3.googleusercontent.com/d/"+id+"=w600":""};
+  const vidThumb=v=>{
+    const s=String(v||"").trim(); if(!s) return "";
+    const ym=s.match(/(?:youtu\.be\/|v\/|embed\/|watch\?v=|&v=)([^#&?]{11})/);
+    if(ym) return "https://img.youtube.com/vi/"+ym[1]+"/hqdefault.jpg";
+    if(/^[a-zA-Z0-9_-]{11}$/.test(s)) return "https://img.youtube.com/vi/"+s+"/hqdefault.jpg";
+    return drvThumb(s);
+  };
+
+  const DATA=CH.map((ch,i)=>{
+    const crs=(ch.crs||[]).map(r=>({t:r[0],s:r[1]||"",u:r[2]||""}));
+    const fch=(ch.fch||[]).map(r=>({t:r[0],s:r[1]||"",u:r[2]||""}));
+    const td=(ch.td||[]).map(r=>({
+      t:r[0],s:r[1]||"",exo:r[2]||"",
+      corrs:Array.isArray(r[3])?r[3].map(x=>({l:x[0],u:x[1]||""})):(r[3]?[{l:"Correction",u:r[3]}]:[])
+    }));
+    const vid=(ch.vid||[]).map(r=>({t:r[0],s:r[1]||"",v:r[2]||"",u:r[3]||""}));
+    const hay=norm([ch.t,ch.d,CAT[ch.c]||"",...crs.map(x=>x.t+" "+x.s),...fch.map(x=>x.t),...td.map(x=>x.t),...vid.map(x=>x.t)].join(" "));
+    return{k:"k"+i,n:i+1,t:ch.t,c:ch.c,d:ch.d,crs,fch,td,vid,hay};
+  });
+
+  const st={cat:"",q:""},openCh={},chTab={},cmpV={},dMap={};
+  const rDoc=(id,u,t)=>{dMap[id]={u,t};return id};
+  const rVid=(id,t,ch)=>{dMap[id]={t,ch};return id};
+
+  $("cm-n1").textContent=DATA.length;
+  $("cm-n2").textContent=DATA.reduce((a,c)=>a+c.crs.length,0);
+  $("cm-n3").textContent=DATA.reduce((a,c)=>a+c.fch.length,0);
+  $("cm-n4").textContent=DATA.reduce((a,c)=>a+c.td.length,0);
+  $("cm-n5").textContent=DATA.reduce((a,c)=>a+c.vid.length,0);
+  $("cm-n6").textContent=LIVRES.length;
+
+  const cnt={}; DATA.forEach(c=>cnt[c.c]=(cnt[c.c]||0)+1);
+  const rFilt=()=>{
+    const ord=["algebre","analyse","geometrie","probabilites","devoirs"].filter(k=>cnt[k]);
+    $("cm-flt").innerHTML=`<button type="button" class="fb${!st.cat?" on":""}" data-cat="">Tous les chapitres<span class="fbc">${DATA.length}</span></button>`+
+      ord.map(k=>`<button type="button" class="fb${st.cat===k?" on":""}" data-cat="${k}">${CAT[k]}<span class="fbc">${cnt[k]}</span></button>`).join("");
+  };
+
+  const rBody=ch=>{
+    const tab=chTab[ch.k]||"all",cmp=!!cmpV[ch.k],secs=[];
+    if(ch.fch.length)secs.push(["fch","Fiches",ch.fch.length,I.ly]);
+    if(ch.vid.length)secs.push(["vid","Replays Vidéo",ch.vid.length,I.fm]);
+    if(ch.crs.length)secs.push(["crs","Cours & Analyses",ch.crs.length,I.bk]);
+    if(ch.td.length)secs.push(["td","TD, DS & DL",ch.td.length,I.pn]);
+    const tot=ch.fch.length+ch.crs.length+ch.td.length+ch.vid.length;
+    let h=secs.length>1?`<div class="tabs" role="tablist"><button type="button" class="tab jt${tab==="all"?" on":""}" data-ch="${ch.k}" data-tb="all">Tout voir<span class="tabn">${tot}</span></button>${secs.map(s=>`<button type="button" class="tab jt${tab===s[0]?" on":""}" data-ch="${ch.k}" data-tb="${s[0]}">${s[3]}${s[1]}<span class="tabn">${s[2]}</span></button>`).join("")}</div>`:"";
+    h+='<div class="stk">';
+
+    if(ch.fch.length){
+      h+=`<section class="sec fsh"${tab!=="all"&&tab!=="fch"?" hidden":""}><div class="sect"><span class="secic i-f">${I.ly}</span><b>Fiches de synthèse</b><span class="secn">${ch.fch.length}</span><s></s></div><div class="dg">${ch.fch.map((f,fi)=>{
+        const id=rDoc(ch.k+"f"+fi,f.u,f.t+" — "+ch.t),th=drvThumb(f.u);
+        return`<button type="button" class="dc jv" data-id="${id}"><span class="dth"><span class="gen" style="background:linear-gradient(150deg,#68436e,#371f3c)"><span class="gk">Fiche</span><span class="go"></span><span class="gt">${esc(f.t)}</span></span>${th?`<img class="dimg" src="${esc(th)}" alt="" loading="lazy" decoding="async" onerror="this.remove()"/>`:""}<span class="dbi" aria-hidden="true">${I.ey}</span></span><span class="di"><span class="dt">${esc(f.t)}</span>${f.s?`<span class="dd">${esc(f.s)}</span>`:""}<span class="dcta">${I.ey} Consulter en ligne</span></span></button>`;
+      }).join("")}</div></section>`;
+    }
+
+    if(ch.vid.length){
+      const sw=ch.vid.length>3?`<div class="vsw"><button type="button" class="vswb jw${!cmp?" on":""}" data-ch="${ch.k}" data-m="0">${I.gr}Grille</button><button type="button" class="vswb jw${cmp?" on":""}" data-ch="${ch.k}" data-m="1">${I.ls}Liste</button></div>`:"";
+      h+=`<section class="sec"${tab!=="all"&&tab!=="vid"?" hidden":""}><div class="sect"><span class="secic i-v">${I.fm}</span><b>Replays Vidéo &amp; Séances</b><span class="secn">${ch.vid.length}</span><s></s>${sw}</div><div class="sg${cmp?" cmp":""}">${ch.vid.map((v,vi)=>{
+        const id=rVid(ch.k+"v"+vi,v.t,ch.t),num=(vi+1<10?"0":"")+(vi+1),th=vidThumb(v.v);
+        const sb=v.u?`<button type="button" class="btn b-pdf jv" data-id="${rDoc(ch.k+"vs"+vi,v.u,v.t+" (Support PDF) — "+ch.t)}">${I.ey}<span>Support PDF</span></button>`:"";
+        return`<article class="sc"><button type="button" class="sth jl" data-id="${id}" aria-label="Accéder au replay : ${esc(v.t)}">${th?`<img class="sthi" src="${esc(th)}" alt="${esc(v.t)}" loading="lazy" decoding="async" onerror="this.remove()"/>`:""}<div class="sov"><div class="stop"><span class="sidx">#${num}</span><span class="slp">${I.lk} Membre</span></div></div><div class="sply" aria-hidden="true">${I.plL}</div></button><div class="si"><h4 class="st2" title="${esc(v.t)}">${esc(v.t)}</h4>${v.s?`<p class="sd" title="${esc(v.s)}">${esc(v.s)}</p>`:""}<div class="sa">${sb}<button type="button" class="btn b-vd jl" data-id="${id}">${I.pl}<span>Regarder</span>${I.lk}</button></div></div></article>`;
+      }).join("")}</div></section>`;
+    }
+
+    if(ch.crs.length){
+      h+=`<section class="sec"${tab!=="all"&&tab!=="crs"?" hidden":""}><div class="sect"><span class="secic i-c">${I.bk}</span><b>Cours &amp; Séances d'analyse</b><span class="secn">${ch.crs.length}</span><s></s></div><div class="dl" data-n="${ch.crs.length}">${ch.crs.map((c,ci)=>{
+        const id=rDoc(ch.k+"c"+ci,c.u,c.t+" — "+ch.t);
+        return`<div class="dlw"><div class="dln"><span class="dlic g" aria-hidden="true">${I.bk}</span><span class="dltx"><span class="dlt">${esc(c.t)}</span>${c.s?`<span class="dld">${esc(c.s)}</span>`:""}</span><span class="dlb"><button type="button" class="btn b-pdf jv" data-id="${id}">${I.ey}<span>Consulter</span></button></span></div></div>`;
+      }).join("")}</div></section>`;
+    }
+
+    if(ch.td.length){
+      h+=`<section class="sec"${tab!=="all"&&tab!=="td"?" hidden":""}><div class="sect"><span class="secic i-t">${I.pn}</span><b>TD, Devoirs Surveillés &amp; Devoirs Libres</b><span class="secn">${ch.td.length}</span><s></s></div><div class="dl" data-n="${ch.td.length}">${ch.td.map((t,idx)=>{
+        let a=t.exo?`<button type="button" class="btn b-ex jv" data-id="${rDoc(ch.k+"te"+idx,t.exo,t.t+" — Énoncé — "+ch.t)}">${I.pn}<span>Énoncé</span></button>`:"",dr="";
+        if(t.corrs.length===1){
+          const cr=t.corrs[0];
+          a+=`<button type="button" class="btn b-cr jv" data-id="${rDoc(ch.k+"tc"+idx,cr.u,t.t+" — "+cr.l+" — "+ch.t)}">${I.ck}<span>Correction</span></button>`;
+        }else if(t.corrs.length>1){
+          const did=`drw-${ch.k}-${idx}`;
+          a+=`<button type="button" class="btn b-cr b-m jd" data-tg="${did}" aria-expanded="false" aria-controls="${did}">${I.ck}<span>Corrigés</span><span class="bcnt">${t.corrs.length}</span>${I.ch}</button>`;
+          dr=`<div class="drw" id="${did}" inert><div class="drwc"><div class="drwi">${t.corrs.map((cr,ci)=>`<button type="button" class="dri jv" data-id="${rDoc(ch.k+"tc"+idx+"_"+ci,cr.u,t.t+" — "+cr.l+" — "+ch.t)}"><span>${esc(cr.l)}</span><span class="dit">${I.ey} Consulter</span></button>`).join("")}</div></div></div>`;
+        }
+        return`<div class="dlw"><div class="dln"><span class="dlic" aria-hidden="true">${I.pn}</span><span class="dltx"><span class="dlt">${esc(t.t)}</span>${t.s?`<span class="dld">${esc(t.s)}</span>`:""}</span><span class="dlb">${a}</span></div>${dr}</div>`;
+      }).join("")}</div></section>`;
+    }
+    return h+"</div>";
+  };
+
+  const rList=()=>{
+    const q=norm(st.q.trim()),list=DATA.filter(c=>(!st.cat||c.c===st.cat)&&(!q||c.hay.includes(q))),bd=$("cm-bd");
+    if(!list.length){bd.innerHTML='<div class="empty">Aucun chapitre ne correspond à votre recherche.</div>';return}
+    let h="",lc="";
+    list.forEach((ch,i)=>{
+      if(!st.cat&&ch.c!==lc){lc=ch.c;h+=`<div class="sep"><span class="sepl"><span class="sepd"></span>${CAT[ch.c]||ch.c}</span><span class="sepln"></span></div>`}
+      const op=!!openCh[ch.k];
+      const cp=[
+        ch.crs.length?`<span class="chip ok">${ch.crs.length} cours &amp; analyses</span>`:"",
+        ch.fch.length?`<span class="chip">${ch.fch.length} fiche${ch.fch.length>1?"s":""}</span>`:"",
+        ch.td.length?`<span class="chip">${ch.td.length} TD / Devoirs</span>`:"",
+        ch.vid.length?`<span class="chip vid">${I.lk}${ch.vid.length} vidéo${ch.vid.length>1?"s":""}</span>`:""
+      ].filter(Boolean).join("");
+      h+=`<article class="card c-${ch.c}${op?" open":""}${i>=5?" cv":""}" data-ch="${ch.k}"><button type="button" class="chd jc" data-ch="${ch.k}" aria-expanded="${op}"><span class="cn">${ch.n<10?"0"+ch.n:ch.n}</span><span class="ctit"><span class="ct">${esc(ch.t)}</span><span class="cd">${esc(ch.d)}</span><span class="chips">${cp}</span></span><span class="bdg b-${ch.c}">${CAT[ch.c]||ch.c}</span><span class="chev" aria-hidden="true">${I.ch}</span></button><div class="cbody">${op?rBody(ch):""}</div></article>`;
+    });
+    bd.innerHTML=h;
+  };
+
+  const COL=[["#1e3254","#12213b"],["#624926","#3d2d16"],["#334d36","#213323"],["#5e2d32","#3e1c20"],["#473754","#2c2236"],["#264c4f","#183235"]];
+  const rLiv=()=>{
+    $("cm-liv").innerHTML=`<section class="liv" aria-label="Bibliothèque CPGE"><div class="livh"><span class="livt">Bibliothèque CPGE MPSI</span><h2>Ouvrages de référence conseillés</h2><p>Cliquez sur un ouvrage pour le consulter directement en ligne.</p></div><div class="livg">${LIVRES.map((l,i)=>{
+      const c=COL[i%COL.length],id=rDoc("b"+i,l[2],l[0]),th=drvThumb(l[2]);
+      return`<button type="button" class="bk jv" data-id="${id}"><span class="bkc"><span class="gen" style="background:linear-gradient(150deg,${c[0]},${c[1]})"><span class="go"></span><span class="gt">${esc(l[0])}</span><span class="gb">${esc(l[1])}</span></span>${th?`<img class="dimg" src="${esc(th)}" alt="${esc(l[0])}" loading="lazy" decoding="async" onerror="this.remove()"/>`:""}<span class="bkp" aria-hidden="true">${I.ey}</span></span><span class="bkt">${esc(l[0])}</span><span class="bka">${esc(l[1])}</span></button>`;
+    }).join("")}</div></section>`;
+  };
+
+  const pdfD=$("cm-pdf"),pdfF=$("cm-fr"),pdfT=$("cm-pt"),pdfFs=$("cm-fs"),gtD=$("cm-gt");
+  const openPdf=(u,t)=>{pdfT.textContent=t||"Document";pdfF.src=previewUrl(u);if(!pdfD.open)pdfD.showModal()};
+  const openGate=it=>{$("cm-gtit").textContent=it.t||"Replay vidéo réservé aux membres";$("cm-gch").textContent=it.ch||"Programme MPSI · 1ère Année";if(!gtD.open)gtD.showModal()};
+  pdfD.addEventListener("close",()=>{pdfF.src="about:blank";pdfD.classList.remove("exp");pdfFs.setAttribute("aria-pressed","false");$("cm-fsi").innerHTML=I.mx;$("cm-fsl").textContent="Plein écran"});
+  if(!("closedBy" in HTMLDialogElement.prototype)){
+    const out=(e,d)=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
+    [pdfD,gtD].forEach(d=>{let dn=0;d.addEventListener("pointerdown",e=>{dn=out(e,d)});d.addEventListener("pointerup",e=>{if(dn&&out(e,d))d.close()})});
+  }
+  $("cm-px").onclick=()=>pdfD.close(); $("cm-gx").onclick=()=>gtD.close(); $("cm-gsk").onclick=()=>gtD.close();
+  pdfFs.onclick=()=>{const e=!pdfD.classList.contains("exp");pdfD.classList.toggle("exp",e);pdfFs.setAttribute("aria-pressed",String(e));$("cm-fsi").innerHTML=e?I.mn:I.mx;$("cm-fsl").textContent=e?"Réduire":"Plein écran"};
+
+  root.addEventListener("click",e=>{
+    const t=e.target;
+    const fb=t.closest(".fb"); if(fb){st.cat=fb.dataset.cat||"";rFilt();rList();return}
+    const jc=t.closest(".jc"); if(jc){const k=jc.dataset.ch;openCh[k]=!openCh[k];const card=jc.closest(".card"),bd=card.querySelector(".cbody");card.classList.toggle("open",openCh[k]);jc.setAttribute("aria-expanded",String(openCh[k]));if(openCh[k]&&!bd.innerHTML)bd.innerHTML=rBody(DATA.find(x=>x.k===k));return}
+    const jt=t.closest(".jt"); if(jt){const k=jt.dataset.ch;chTab[k]=jt.dataset.tb;jt.closest(".cbody").innerHTML=rBody(DATA.find(x=>x.k===k));return}
+    const jw=t.closest(".jw"); if(jw){const k=jw.dataset.ch;cmpV[k]=jw.dataset.m==="1";jw.closest(".cbody").innerHTML=rBody(DATA.find(x=>x.k===k));return}
+    const jd=t.closest(".jd"); if(jd){const d=$(jd.dataset.tg);if(!d)return;const o=!d.classList.contains("open");d.classList.toggle("open",o);d.inert=!o;jd.setAttribute("aria-expanded",String(o));return}
+    const jv=t.closest(".jv"); if(jv){const d=dMap[jv.dataset.id];if(d)openPdf(d.u,d.t);return}
+    const jl=t.closest(".jl"); if(jl){const it=dMap[jl.dataset.id];if(it)openGate(it)}
+  });
+
+  const qi=$("cm-q"),qc=$("cm-qc"); let qt=0;
+  qi.addEventListener("input",()=>{qc.classList.toggle("show",qi.value.length>0);clearTimeout(qt);qt=setTimeout(()=>{st.q=qi.value;rList()},80)});
+  qc.onclick=()=>{qi.value="";st.q="";qc.classList.remove("show");rList();qi.focus()};
+
+  const sv=()=>root.style.setProperty("--cm-vw",document.documentElement.clientWidth+"px"); sv();
+  let rf=0; window.addEventListener("resize",()=>{cancelAnimationFrame(rf);rf=requestAnimationFrame(sv)},{passive:true});
+
+  rFilt(); rList(); rLiv();
+})();
+</script>
