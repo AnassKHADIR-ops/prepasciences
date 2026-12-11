@@ -1,25 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import {
-  X,
-  ShieldCheck,
-  Loader2,
-  AlertCircle,
-  FileText,
-  Lock,
-  ZoomIn,
-  ZoomOut,
-  Maximize2,
-  Minimize2,
-  RotateCcw,
-  Sun,
-  Moon,
-  ChevronUp,
-  ChevronDown,
-  ChevronsUpDown,
-  Layers,
-} from "lucide-react";
+import { X, ShieldCheck, Loader2, AlertCircle, Lock, ChevronLeft, ChevronRight } from "lucide-react";
 import { getEmbedUrl } from "@/lib/driveUtils";
 
 export interface PdfDocOption {
@@ -36,19 +18,31 @@ interface PdfViewerModalProps {
   initialIndex?: number;
 }
 
-type Tone = "light" | "night";
-
-const ZOOM_STEPS = [0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2] as const;
-
 /**
- * Visionneuse documentaire PrépaSciences.
+ * Visionneuse documentaire PrepaSciences.
  *
- * - Modale native `<dialog>` (top-layer, Esc, focus piégé, light-dismiss).
- * - Zoom calibré, densité « confort / compacte », thème jour / nuit.
- * - Plein écran natif, navigation clavier (← / →, + / −, 0, F, N, Échap).
- * - Aucun téléchargement ni lien Drive : contenu servi par l'aperçu intégré
- *   en lecture seule.
+ * Principes :
+ * - Modale native `<dialog>` (top-layer, Esc, focus piege, light-dismiss).
+ * - Aucune barre d'outils : un seul bandeau (logo + titre + fermeture).
+ *   Le document occupe tout l'espace restant.
+ * - Zoom applique par le LECTEUR lui-meme (parametre `zoom` de l'apercu
+ *   Google Drive), jamais par une transformation CSS : le bouton Google reste
+ *   donc toujours dans le coin masque, quel que soit le niveau de zoom.
+ * - Le fichier n'est jamais telechargeable ni ouvrable : apercu integre
+ *   `rm=minimal`, aucune URL Drive exposee, aucun lien sortant.
  */
+
+/** Zoom de confort par defaut : 200 % — jamais reductible sous 100 %. */
+const DEFAULT_ZOOM = 2;
+
+/** Zoom lu par l'apercu Google Drive (`zoom=w<valeur>`), borne a 100 % min. */
+function withDriveZoom(embedUrl: string, zoom: number): string {
+  if (!embedUrl || !embedUrl.includes("drive.google.com/file/")) return embedUrl;
+  const safe = Math.max(1, Math.min(3, zoom));
+  const base = embedUrl.split("&zoom=")[0];
+  return `${base}&zoom=w${Math.round(safe * 100)}`;
+}
+
 export function PdfViewerModal({
   isOpen,
   onClose,
@@ -58,13 +52,8 @@ export function PdfViewerModal({
   initialIndex = 0,
 }: PdfViewerModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const shellRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
-  const [zoom, setZoom] = useState<number>(1);
-  const [tone, setTone] = useState<Tone>("light");
-  const [compact, setCompact] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const normalizedDocs: PdfDocOption[] = useMemo(
     () =>
@@ -84,14 +73,15 @@ export function PdfViewerModal({
     index: clampedInitial,
   });
 
-  const activeIndex =
-    selection.key === docSessionKey ? selection.index : clampedInitial;
-  const safeIndex =
-    activeIndex >= 0 && activeIndex < normalizedDocs.length ? activeIndex : 0;
+  const activeIndex = selection.key === docSessionKey ? selection.index : clampedInitial;
+  const safeIndex = activeIndex >= 0 && activeIndex < normalizedDocs.length ? activeIndex : 0;
   const activeDoc = normalizedDocs[safeIndex] ?? (url ? { label: title, url } : null);
   const activeUrl = activeDoc?.url || url || "";
 
-  // Ouverture / fermeture via l'API native <dialog>.showModal() (top-layer, Esc, inert auto)
+  const embedUrl = activeUrl ? withDriveZoom(getEmbedUrl(activeUrl), DEFAULT_ZOOM) : "";
+  const isLoading = Boolean(embedUrl && loadedUrl !== embedUrl);
+
+  // Ouverture / fermeture via l'API native <dialog>.showModal()
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -101,7 +91,7 @@ export function PdfViewerModal({
         try {
           dialog.showModal();
         } catch {
-          // Déjà ouvert en modal
+          // Deja ouvert en modal
         }
       }
     } else if (dialog.open) {
@@ -109,17 +99,17 @@ export function PdfViewerModal({
     }
   }, [isOpen, activeUrl]);
 
-  // Écoute de l'événement natif `close` + fallback Safari pour `closedby="any"`
+  // Ecoute de l'evenement natif `close` + fallback Safari pour `closedby="any"`
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
     const handleClose = () => {
+      setLoadedUrl(null);
       onClose();
     };
     dialog.addEventListener("close", handleClose);
 
-    // Fallback light-dismiss uniquement si `closedBy` n'est pas nativement supporté (Safari)
     let cleanupFallback: (() => void) | undefined;
     if (
       typeof HTMLDialogElement !== "undefined" &&
@@ -158,9 +148,6 @@ export function PdfViewerModal({
     };
   }, [onClose]);
 
-  const embedUrl = activeUrl ? getEmbedUrl(activeUrl) : "";
-  const isLoading = Boolean(embedUrl && loadedUrl !== embedUrl);
-
   const goTo = useCallback(
     (index: number) => {
       if (normalizedDocs.length === 0) return;
@@ -171,68 +158,23 @@ export function PdfViewerModal({
     [docSessionKey, normalizedDocs.length]
   );
 
-  const zoomBy = useCallback((direction: 1 | -1) => {
-    setZoom((current) => {
-      const idx = ZOOM_STEPS.indexOf(current as (typeof ZOOM_STEPS)[number]);
-      const from = idx === -1 ? ZOOM_STEPS.indexOf(1) : idx;
-      return ZOOM_STEPS[Math.min(Math.max(from + direction, 0), ZOOM_STEPS.length - 1)];
-    });
-  }, []);
-
-  const toggleFullscreen = useCallback(async () => {
-    const el = shellRef.current;
-    if (!el) return;
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      } else {
-        await el.requestFullscreen();
-      }
-    } catch {
-      // Navigateur sans API plein écran : la modale reste agrandie
-    }
-  }, []);
-
-  // Suivi de l'état plein écran
+  // Navigation clavier entre documents (aucun controle de zoom expose)
   useEffect(() => {
-    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, []);
-
-  // Raccourcis clavier
-  useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || normalizedDocs.length < 2) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && /^(INPUT|TEXTAREA)$/.test(target.tagName)) return;
-      const key = event.key.toLowerCase();
-      if (key === "+" || key === "=") {
-        event.preventDefault();
-        zoomBy(1);
-      } else if (key === "-") {
-        event.preventDefault();
-        zoomBy(-1);
-      } else if (key === "0") {
-        event.preventDefault();
-        setZoom(1);
-      } else if (key === "f") {
-        event.preventDefault();
-        void toggleFullscreen();
-      } else if (key === "n") {
-        event.preventDefault();
-        setTone((t) => (t === "light" ? "night" : "light"));
-      } else if (event.key === "ArrowRight" && normalizedDocs.length > 1) {
+      if (event.key === "ArrowRight") {
         event.preventDefault();
         goTo(safeIndex + 1);
-      } else if (event.key === "ArrowLeft" && normalizedDocs.length > 1) {
+      } else if (event.key === "ArrowLeft") {
         event.preventDefault();
         goTo(safeIndex - 1);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen, zoomBy, toggleFullscreen, goTo, safeIndex, normalizedDocs.length]);
+  }, [isOpen, goTo, safeIndex, normalizedDocs.length]);
 
   const displayTitle =
     normalizedDocs.length > 1 && activeDoc?.label
@@ -241,23 +183,20 @@ export function PdfViewerModal({
   const isCorrige =
     displayTitle.toLowerCase().includes("corrigé") ||
     displayTitle.toLowerCase().includes("correction");
-  const toneIsNight = tone === "night";
 
   return (
     <dialog
       ref={dialogRef}
       {...({ closedby: "any" } as Record<string, string>)}
       aria-labelledby={titleId}
-      className={`ps-pdf-dialog ps-pdf-dialog--${tone}${compact ? " ps-pdf-dialog--compact" : ""}`}
+      className="ps-pdf-dialog ps-pdf-dialog--light"
     >
       {isOpen && activeUrl ? (
-        <div ref={shellRef} className="ps-pdf-shell">
-          {/* ── Barre supérieure : identité du document ──────────────── */}
+        <div className="ps-pdf-shell">
+          {/* Bandeau : logo + titre + fermeture */}
           <header className="ps-pdf-header">
             <div className="ps-pdf-identity">
-              <div className="ps-pdf-logo">
-                <img src="/logo-icon.png" alt="PrepaSciences" />
-              </div>
+              <img className="ps-pdf-logo" src="/logo-icon.png" alt="PrepaSciences" />
               <div className="ps-pdf-heading">
                 <div className="ps-pdf-meta">
                   <span className={`ps-pdf-badge${isCorrige ? " ps-pdf-badge--corrige" : ""}`}>
@@ -286,15 +225,6 @@ export function PdfViewerModal({
               </span>
               <button
                 type="button"
-                onClick={() => void toggleFullscreen()}
-                className="ps-pdf-tool"
-                aria-label={isFullscreen ? "Quitter le plein écran" : "Passer en plein écran"}
-                title={isFullscreen ? "Quitter le plein écran (F)" : "Plein écran (F)"}
-              >
-                {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-              </button>
-              <button
-                type="button"
                 onClick={() => dialogRef.current?.close()}
                 className="ps-pdf-close"
                 aria-label="Fermer la visionneuse"
@@ -305,110 +235,8 @@ export function PdfViewerModal({
             </div>
           </header>
 
-          {/* ── Barre d'outils : zoom, confort, navigation ───────────── */}
-          <div className="ps-pdf-toolbar" role="toolbar" aria-label="Outils de lecture">
-            <div className="ps-pdf-toolgroup">
-              <button
-                type="button"
-                onClick={() => zoomBy(-1)}
-                disabled={zoom === ZOOM_STEPS[0]}
-                className="ps-pdf-tool"
-                aria-label="Réduire le zoom"
-                title="Zoom arrière (−)"
-              >
-                <ZoomOut className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setZoom(1)}
-                className="ps-pdf-tool ps-pdf-zoom"
-                aria-label="Réinitialiser le zoom à 100 %"
-                title="Taille réelle (0)"
-              >
-                {Math.round(zoom * 100)}%
-              </button>
-              <button
-                type="button"
-                onClick={() => zoomBy(1)}
-                disabled={zoom === ZOOM_STEPS[ZOOM_STEPS.length - 1]}
-                className="ps-pdf-tool"
-                aria-label="Augmenter le zoom"
-                title="Zoom avant (+)"
-              >
-                <ZoomIn className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setZoom(1)}
-                className="ps-pdf-tool"
-                aria-label="Réinitialiser l'affichage"
-                title="Réinitialiser la vue"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <span className="ps-pdf-divider" aria-hidden="true" />
-
-            <div className="ps-pdf-toolgroup">
-              <button
-                type="button"
-                onClick={() => setTone((t) => (t === "light" ? "night" : "light"))}
-                className="ps-pdf-tool ps-pdf-tool--label"
-                aria-pressed={toneIsNight}
-                aria-label="Basculer le confort visuel jour / nuit"
-                title="Confort visuel : jour / nuit (N)"
-              >
-                {toneIsNight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-                <span className="ps-pdf-hide-md">{toneIsNight ? "Nuit" : "Jour"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setCompact((c) => !c)}
-                className="ps-pdf-tool ps-pdf-tool--label"
-                aria-pressed={compact}
-                aria-label="Basculer la densité des barres"
-                title="Donner plus de place au document"
-              >
-                {compact ? (
-                  <ChevronsUpDown className="w-3.5 h-3.5" />
-                ) : (
-                  <Layers className="w-3.5 h-3.5" />
-                )}
-                <span className="ps-pdf-hide-md">{compact ? "Compacte" : "Confort"}</span>
-              </button>
-            </div>
-
-            {normalizedDocs.length > 1 && (
-              <>
-                <span className="ps-pdf-divider" aria-hidden="true" />
-                <div className="ps-pdf-toolgroup">
-                  <button
-                    type="button"
-                    onClick={() => goTo(safeIndex - 1)}
-                    disabled={safeIndex <= 0}
-                    className="ps-pdf-tool"
-                    aria-label="Document précédent"
-                    title="Document précédent (←)"
-                  >
-                    <ChevronUp className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => goTo(safeIndex + 1)}
-                    disabled={safeIndex >= normalizedDocs.length - 1}
-                    className="ps-pdf-tool"
-                    aria-label="Document suivant"
-                    title="Document suivant (→)"
-                  >
-                    <ChevronDown className="w-4 h-4" />
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-          {/* ── Onglets multi-documents ──────────────────────────────── */}
-          {normalizedDocs.length > 1 && !compact && (
+          {/* Onglets multi-documents */}
+          {normalizedDocs.length > 1 && (
             <div
               className="ps-pdf-tabs ps-h-scroll"
               role="tablist"
@@ -425,7 +253,6 @@ export function PdfViewerModal({
                     onClick={() => goTo(idx)}
                     className={`ps-pdf-tab${isSelected ? " ps-pdf-tab--active" : ""}`}
                   >
-                    <FileText className="w-3 h-3 shrink-0" />
                     <span className="ps-pdf-tab__label">{doc.label || `Document ${idx + 1}`}</span>
                   </button>
                 );
@@ -433,17 +260,14 @@ export function PdfViewerModal({
             </div>
           )}
 
-          {/* ── Zone documentaire ────────────────────────────────────── */}
+          {/* Zone documentaire */}
           <div className="ps-pdf-stage">
             {isLoading && (
               <div className="ps-pdf-loading">
                 <div className="ps-pdf-loading__ring">
                   <Loader2 className="w-6 h-6 animate-spin" />
                 </div>
-                <span className="ps-pdf-loading__text">Chargement sécurisé du document…</span>
-                <span className="ps-pdf-loading__hint">
-                  <Lock className="w-3 h-3" /> Consultation en ligne · aucun téléchargement
-                </span>
+                <span className="ps-pdf-loading__text">Chargement du document…</span>
               </div>
             )}
 
@@ -452,28 +276,27 @@ export function PdfViewerModal({
                 <AlertCircle className="w-6 h-6" />
                 <p>Ce document n&apos;est pas disponible pour le moment.</p>
                 <p className="ps-pdf-error__hint">
-                  Signale-le à ton professeur depuis le tuteur PrépaSciences.
+                  Signale-le à ton professeur depuis le tuteur PrepaSciences.
                 </p>
               </div>
             ) : (
               <>
                 <iframe
-                  key={`${embedUrl}|${zoom}`}
+                  key={embedUrl}
                   src={embedUrl}
                   className="ps-pdf-frame"
-                  style={{ transform: `scale(${zoom})` }}
                   title={displayTitle}
                   allow="autoplay"
                   onLoad={() => setLoadedUrl(embedUrl)}
                 />
 
                 {/*
-                  Le lecteur Google Drive dessine ses commandes dans l'iframe
-                  (bouton « ouvrir dans un nouvel onglet »). La page étant
-                  cross-origin, on ne peut pas les supprimer du dom.
-                  Méthode : couvrir UNIQUEMENT le coin haut-droit où ce bouton
-                  apparaît — le reste de l'iframe garde ses interactions, donc
-                  le document défile normalement.
+                  Le lecteur Google Drive dessine son bouton "ouvrir dans un
+                  nouvel onglet" dans l'iframe (cross-origin) : impossible de le
+                  retirer du dom. On couvre uniquement le coin haut-droit
+                  (methode quizz.anasskhadir.com). Le zoom etant applique par le
+                  lecteur lui-meme, ce bouton reste toujours dans cette zone,
+                  quel que soit le niveau de zoom.
                 */}
                 <div
                   className="ps-pdf-drivecover"
@@ -485,6 +308,30 @@ export function PdfViewerModal({
               </>
             )}
           </div>
+
+          {/* Navigation multi-documents */}
+          {normalizedDocs.length > 1 && (
+            <div className="ps-pdf-nav">
+              <button
+                type="button"
+                onClick={() => goTo(safeIndex - 1)}
+                disabled={safeIndex <= 0}
+                aria-label="Document précédent"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Précédent
+              </button>
+              <button
+                type="button"
+                onClick={() => goTo(safeIndex + 1)}
+                disabled={safeIndex >= normalizedDocs.length - 1}
+                aria-label="Document suivant"
+              >
+                Suivant
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
       ) : null}
     </dialog>

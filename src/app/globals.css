@@ -1109,42 +1109,20 @@ dialog.ps-pdf-dialog::backdrop {
   }
 }
 
-/* ═══════════════════════════════════════════════════════════
-   PRÉPASCIENCES — VISIONNEUSE DOCUMENTAIRE PREMIUM
-   ═══════════════════════════════════════════════════════════ */
+/* Visionneuse documentaire PrepaSciences */
 
-/* Palette : jour (par défaut) / nuit */
 dialog.ps-pdf-dialog {
   --psv-bg: #f7f8fc;
   --psv-panel: #ffffff;
-  --psv-panel-2: #f1f3fa;
   --psv-border: rgba(15, 23, 42, 0.1);
   --psv-ink: #0f172a;
   --psv-ink-soft: #55607a;
   --psv-ink-mute: #8b94a8;
   --psv-accent: #5b21b6;
   --psv-accent-soft: rgba(91, 33, 182, 0.09);
-  --psv-gold: #b98a3d;
   --psv-stage: #e8eaf2;
-  --psv-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 22px -12px rgba(15, 23, 42, 0.22);
-  --psv-radius: 14px;
   border-color: var(--psv-border);
   background: var(--psv-bg);
-}
-
-dialog.ps-pdf-dialog--night {
-  --psv-bg: #0a0f1c;
-  --psv-panel: #111828;
-  --psv-panel-2: #172035;
-  --psv-border: rgba(148, 163, 184, 0.16);
-  --psv-ink: #eef2fb;
-  --psv-ink-soft: #aab4c9;
-  --psv-ink-mute: #74809a;
-  --psv-accent: #a78bfa;
-  --psv-accent-soft: rgba(167, 139, 250, 0.14);
-  --psv-gold: #d8b273;
-  --psv-stage: #05080f;
-  --psv-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 26px -14px rgba(0, 0, 0, 0.85);
 }
 
 .ps-pdf-shell {
@@ -1156,16 +1134,10 @@ dialog.ps-pdf-dialog--night {
   overflow: hidden;
   background: var(--psv-bg);
   color: var(--psv-ink);
-  font-feature-settings: "cv02", "cv03", "cv04";
 }
 
-.ps-pdf-shell:fullscreen {
-  block-size: 100dvh;
-  inline-size: 100vw;
-  border-radius: 0;
-}
+/* Bandeau : logo + titre + fermeture */
 
-/* ── Barre supérieure ─────────────────────────────────────── */
 .ps-pdf-header {
   display: flex;
   align-items: center;
@@ -1190,18 +1162,11 @@ dialog.ps-pdf-dialog--night {
   inline-size: 34px;
   block-size: 34px;
   flex: none;
-  display: grid;
-  place-items: center;
+  object-fit: contain;
   padding: 4px;
   border-radius: 11px;
   background: #fff;
   box-shadow: 0 0 0 1px rgba(91, 33, 182, 0.18), 0 4px 10px -6px rgba(91, 33, 182, 0.5);
-}
-
-.ps-pdf-logo img {
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: contain;
 }
 
 .ps-pdf-heading {
@@ -1278,12 +1243,6 @@ dialog.ps-pdf-dialog--night {
   white-space: nowrap;
 }
 
-dialog.ps-pdf-dialog--night .ps-pdf-secure {
-  color: #6ee7b7;
-  background: rgba(16, 185, 129, 0.12);
-  border-color: rgba(16, 185, 129, 0.3);
-}
-
 .ps-pdf-close {
   inline-size: 32px;
   block-size: 32px;
@@ -1291,7 +1250,7 @@ dialog.ps-pdf-dialog--night .ps-pdf-secure {
   place-items: center;
   border-radius: 999px;
   border: 1px solid var(--psv-border);
-  background: var(--psv-panel-2);
+  background: #f1f3fa;
   color: var(--psv-ink-soft);
   cursor: pointer;
   transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
@@ -1304,87 +1263,13 @@ dialog.ps-pdf-dialog--night .ps-pdf-secure {
   transform: rotate(90deg);
 }
 
-/* ── Barre d'outils ───────────────────────────────────────── */
-.ps-pdf-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  background: var(--psv-panel-2);
-  border-block-end: 1px solid var(--psv-border);
-  flex: none;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.ps-pdf-toolbar::-webkit-scrollbar {
-  display: none;
-}
-
-.ps-pdf-toolgroup {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-}
-
-.ps-pdf-tool {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  block-size: 32px;
-  min-inline-size: 32px;
-  padding: 0 8px;
-  border-radius: 9px;
-  border: 1px solid var(--psv-border);
-  background: var(--psv-panel);
-  color: var(--psv-ink-soft);
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease,
-    box-shadow 0.16s ease;
-}
-
-.ps-pdf-tool:hover:not(:disabled) {
-  background: var(--psv-accent-soft);
-  color: var(--psv-accent);
-  border-color: rgba(91, 33, 182, 0.32);
-}
-
-.ps-pdf-tool[aria-pressed="true"] {
-  background: var(--psv-accent);
-  border-color: var(--psv-accent);
-  color: #fff;
-}
-
-.ps-pdf-tool:disabled {
-  opacity: 0.38;
-  cursor: not-allowed;
-}
-
-.ps-pdf-tool:focus-visible,
-.ps-pdf-close:focus-visible,
-.ps-pdf-tab:focus-visible {
+.ps-pdf-close:focus-visible {
   outline: 2px solid var(--psv-accent);
   outline-offset: 2px;
 }
 
-.ps-pdf-zoom {
-  min-inline-size: 52px;
-  font-variant-numeric: tabular-nums;
-}
+/* Onglets documents */
 
-.ps-pdf-divider {
-  inline-size: 1px;
-  block-size: 18px;
-  background: var(--psv-border);
-  flex: none;
-  margin-inline: 2px;
-}
-
-/* ── Onglets documents ────────────────────────────────────── */
 .ps-pdf-tabs {
   display: flex;
   align-items: center;
@@ -1403,12 +1288,12 @@ dialog.ps-pdf-dialog--night .ps-pdf-secure {
   padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid var(--psv-border);
-  background: var(--psv-panel-2);
+  background: #f1f3fa;
   color: var(--psv-ink-soft);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.16s ease;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
 }
 
 .ps-pdf-tab:hover {
@@ -1420,7 +1305,6 @@ dialog.ps-pdf-dialog--night .ps-pdf-secure {
   background: var(--psv-accent);
   border-color: var(--psv-accent);
   color: #fff;
-  box-shadow: 0 4px 12px -6px rgba(91, 33, 182, 0.7);
 }
 
 .ps-pdf-tab__label {
@@ -1430,16 +1314,15 @@ dialog.ps-pdf-dialog--night .ps-pdf-secure {
   white-space: nowrap;
 }
 
-/* ── Scène documentaire ───────────────────────────────────── */
+/* Scene documentaire */
+
 .ps-pdf-stage {
   position: relative;
   flex: 1 1 auto;
   min-block-size: 0;
-  overflow: auto;
+  overflow: hidden;
   display: flex;
-  background:
-    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(91, 33, 182, 0.06), transparent 70%),
-    var(--psv-stage);
+  background: var(--psv-stage);
 }
 
 .ps-pdf-frame {
@@ -1449,19 +1332,20 @@ dialog.ps-pdf-dialog--night .ps-pdf-secure {
   min-block-size: 320px;
   border: 0;
   background: var(--psv-stage);
-  transform-origin: top center;
-  transition: transform 0.18s ease;
 }
 
 /*
  * Masque du bouton « ouvrir dans un nouvel onglet » de Google Drive.
  *
  * Le lecteur dessine ce bouton dans son iframe (cross-origin) : impossible de
- * le retirer du dom. Méthode reprise du projet quizz.anasskhadir.com — on ne
- * couvre QUE le coin haut-droit où il apparaît (64 × 58 px). Le reste de
- * l'iframe conserve ses interactions : le PDF défile et se feuillette
- * normalement, sans aucun chevauchement sur le document.
+ * le retirer du dom. Methode reprise de quizz.anasskhadir.com : on ne couvre
+ * QUE le coin haut-droit ou il apparait (64 x 58 px). Le reste de l'iframe
+ * conserve ses interactions : le PDF defile et se feuillette normalement.
+ *
+ * Le zoom est applique par le lecteur lui-meme (&zoom=w200), donc ce bouton ne
+ * se deplace jamais hors de cette zone, quel que soit le niveau de zoom.
  */
+
 .ps-pdf-drivecover {
   position: absolute;
   inset-block-start: 0;
@@ -1491,7 +1375,6 @@ dialog.ps-pdf-dialog--night .ps-pdf-secure {
   justify-content: center;
   gap: 12px;
   background: color-mix(in oklab, var(--psv-stage) 88%, transparent);
-  backdrop-filter: blur(2px);
   pointer-events: none;
 }
 
@@ -1503,21 +1386,13 @@ dialog.ps-pdf-dialog--night .ps-pdf-secure {
   border-radius: 999px;
   background: var(--psv-panel);
   color: var(--psv-accent);
-  box-shadow: var(--psv-shadow);
+  box-shadow: 0 8px 22px -12px rgba(15, 23, 42, 0.4);
 }
 
 .ps-pdf-loading__text {
   font-size: 12px;
   font-weight: 600;
   color: var(--psv-ink-soft);
-}
-
-.ps-pdf-loading__hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10.5px;
-  color: var(--psv-ink-mute);
 }
 
 .ps-pdf-error {
@@ -1541,12 +1416,51 @@ dialog.ps-pdf-dialog--night .ps-pdf-secure {
   color: var(--psv-ink-mute);
 }
 
-/* ── Responsive ───────────────────────────────────────────── */
-@media (max-width: 767px) {
-  .ps-pdf-hide-md {
-    display: none;
-  }
+/* Navigation multi-documents */
+
+.ps-pdf-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--psv-panel);
+  border-block-start: 1px solid var(--psv-border);
+  flex: none;
 }
+
+.ps-pdf-nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--psv-border);
+  background: #f1f3fa;
+  color: var(--psv-ink-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.ps-pdf-nav button:hover:not(:disabled) {
+  background: var(--psv-accent-soft);
+  color: var(--psv-accent);
+  border-color: rgba(91, 33, 182, 0.32);
+}
+
+.ps-pdf-nav button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.ps-pdf-nav button:focus-visible {
+  outline: 2px solid var(--psv-accent);
+  outline-offset: 2px;
+}
+
+/* Responsive */
 
 @media (max-width: 639px) {
   .ps-pdf-hide-sm {
@@ -1557,24 +1471,18 @@ dialog.ps-pdf-dialog--night .ps-pdf-secure {
     padding: 8px 10px;
   }
 
-  .ps-pdf-toolbar {
-    padding: 6px 10px;
-  }
-
   .ps-pdf-title {
     font-size: 12.5px;
   }
 }
 
-/* Respecte la préférence système pour un rendu plus sobre */
 @media (prefers-reduced-motion: reduce) {
-  .ps-pdf-frame,
   .ps-pdf-close,
-  .ps-pdf-tool,
   .ps-pdf-tab {
     transition: none;
   }
 }
+
 
 /* ═══════════════════════════════════════════════════════════
    PRÉPASCIENCES — COURSE EXPLORER MINIMALIST PREMIUM (STYLE #cours-mp-w)
