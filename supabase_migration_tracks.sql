@@ -49,8 +49,24 @@ ON CONFLICT (id) DO UPDATE SET
   pole = EXCLUDED.pole,
   position = EXCLUDED.position;
 
--- MP et MP* ne forment qu'UNE filière : toute ligne étoilée est rattachée à MP.
-DELETE FROM public.tracks WHERE id = 'MP*';
+-- MP et MP* ne forment qu'UNE filière.
+-- Une tentative précédente a pu laisser des lignes rattachées à 'MP*' (ou la
+-- fonction _ps_tracks_from_badge référencer cette valeur) : on nettoie AVANT
+-- la suppression, sinon la clé étrangère bloque la migration.
+DROP FUNCTION IF EXISTS public._ps_tracks_from_badge(TEXT);
+
+DO $ps_prepare$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'chapters' AND column_name = 'track_id'
+  ) THEN
+    EXECUTE 'UPDATE public.chapters SET track_id = ''MP'' WHERE track_id = ''MP*''';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.tracks WHERE id = 'MP*') THEN
+    DELETE FROM public.tracks WHERE id = 'MP*';
+  END IF;
+END $ps_prepare$;
 
 -- ── 2. Ajout de la colonne track_id ──────────────────────────────────────
 ALTER TABLE public.chapters            ADD COLUMN IF NOT EXISTS track_id TEXT REFERENCES public.tracks(id);
@@ -70,7 +86,8 @@ DECLARE
   tokens TEXT[];
   t TEXT;
 BEGIN
-  b := translate(b, 'ÉÈÊËÀÂÄÎÏÔÖÙÛÜÇ', 'EEEEAAAII OOUUC');
+  -- 15 accents -> 15 lettres ASCII (mise en majuscules ensuite)
+  b := translate(b, 'ÉÈÊËÀÂÄÎÏÔÖÙÛÜÇ', 'EEEEAAAIIOOUUCX');
   tokens := regexp_split_to_array(b, '[^A-Z0-9*]+');
   FOREACH t IN ARRAY tokens LOOP
     IF t = 'MPSI' OR t = 'MP' OR t = 'MP*' OR t = 'MP2' THEN res := array_append(res, 'MP'); END IF;
@@ -139,6 +156,81 @@ INSERT INTO public.chapters (id, module_id, num, titre, description, badge, trac
 SELECT '__ps_meta__:' || t.slug, '__meta__', 0, 'meta', '{}', 'meta', t.id, NOW()
 FROM public.tracks t
 ON CONFLICT DO NOTHING;
+
+-- 3.4 Filet de sécurité : aucun enfant ne doit rester sans filière, sinon
+--     l'étape 4 échouerait (23502 null value in column "track_id").
+--     a) Héritage DIRECT du chapitre parent quand il connaît déjà sa filière.
+INSERT INTO public.sessions (id, chapter_id, titre, sous, support_url, video_url, track_id, created_at)
+SELECT s.id, s.chapter_id, s.titre, s.sous, s.support_url, s.video_url, c.track_id, s.created_at
+FROM public.sessions s
+JOIN public.chapters c ON c.id = s.chapter_id
+WHERE s.track_id IS NULL AND c.track_id IS NOT NULL
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.exercises (id, chapter_id, titre, sous, enonce_url, video_url, track_id, created_at)
+SELECT e.id, e.chapter_id, e.titre, e.sous, e.enonce_url, e.video_url, c.track_id, e.created_at
+FROM public.exercises e
+JOIN public.chapters c ON c.id = e.chapter_id
+WHERE e.track_id IS NULL AND c.track_id IS NOT NULL
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.exercise_corrections (id, exercise_id, titre, url, type, track_id, created_at)
+SELECT co.id, co.exercise_id, co.titre, co.url, co.type, e.track_id, co.created_at
+FROM public.exercise_corrections co
+JOIN public.exercises e ON e.id = co.exercise_id
+WHERE co.track_id IS NULL AND e.track_id IS NOT NULL
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.fiches (id, chapter_id, titre, sous, url, track_id, created_at)
+SELECT f.id, f.chapter_id, f.titre, f.sous, f.url, c.track_id, f.created_at
+FROM public.fiches f
+JOIN public.chapters c ON c.id = f.chapter_id
+WHERE f.track_id IS NULL AND c.track_id IS NOT NULL
+ON CONFLICT DO NOTHING;
+
+--     b) Dernier recours : les orphelins (parent introuvable, badge vide) sont
+--        rattachés à la filière du profil de leur professeur, sinon à MP.
+UPDATE public.chapters c
+SET track_id = COALESCE(
+  (SELECT p.filiere FROM public.profiles p
+    WHERE p.filiere IN ('MP','PSI','TSI','PC','PT') LIMIT 1),
+  'MP')
+WHERE c.track_id IS NULL;
+
+UPDATE public.sessions s
+SET track_id = (SELECT c.track_id FROM public.chapters c WHERE c.id = s.chapter_id LIMIT 1)
+WHERE s.track_id IS NULL;
+
+UPDATE public.exercises e
+SET track_id = (SELECT c.track_id FROM public.chapters c WHERE c.id = e.chapter_id LIMIT 1)
+WHERE e.track_id IS NULL;
+
+UPDATE public.exercise_corrections co
+SET track_id = (SELECT e.track_id FROM public.exercises e WHERE e.id = co.exercise_id LIMIT 1)
+WHERE co.track_id IS NULL;
+
+UPDATE public.fiches f
+SET track_id = (SELECT c.track_id FROM public.chapters c WHERE c.id = f.chapter_id LIMIT 1)
+WHERE f.track_id IS NULL;
+
+--     c) Diagnostic AVANT la contrainte : affiche les lignes récalcitrantes
+--        au lieu de laisser PostgreSQL échouer sans contexte.
+DO $ps_diagnostic$
+DECLARE
+  n_chapters INT; n_sessions INT; n_exercises INT; n_corrections INT; n_fiches INT;
+BEGIN
+  SELECT count(*) INTO n_chapters    FROM public.chapters             WHERE track_id IS NULL;
+  SELECT count(*) INTO n_sessions    FROM public.sessions             WHERE track_id IS NULL;
+  SELECT count(*) INTO n_exercises   FROM public.exercises            WHERE track_id IS NULL;
+  SELECT count(*) INTO n_corrections FROM public.exercise_corrections WHERE track_id IS NULL;
+  SELECT count(*) INTO n_fiches      FROM public.fiches               WHERE track_id IS NULL;
+
+  IF n_chapters + n_sessions + n_exercises + n_corrections + n_fiches > 0 THEN
+    RAISE EXCEPTION
+      'Rattachement impossible — restants sans filière : chapters=%, sessions=%, exercises=%, corrigés=%, fiches=%. Vérifiez les parents : chapitre d''une séance, TD d''un corrigé, fiche d''un chapitre.',
+      n_chapters, n_sessions, n_exercises, n_corrections, n_fiches;
+  END IF;
+END $ps_diagnostic$;
 
 -- ── 4. Clés primaires composites : identifiants uniques PAR filière ───────
 ALTER TABLE public.chapters             ALTER COLUMN track_id SET NOT NULL;

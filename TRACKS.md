@@ -63,14 +63,34 @@ dur ailleurs.
 
 ```bash
 # 1. Sauvegarder la base Supabase (dump ou snapshot)
-# 2. Appliquer la migration dans l'éditeur SQL Supabase
-#    supabase_migration_tracks.sql  (BEGIN/COMMIT, crée des tables _backup_*)
+# 2. Copier TOUT le contenu de supabase_migration_tracks.sql dans
+#    Supabase → SQL Editor, puis Run (une seule transaction BEGIN/COMMIT)
 # 3. Vérifier avec les requêtes de contrôle fournies en fin de fichier
 ```
 
 La migration crée la table `tracks`, ajoute `track_id`, répartit les lignes
 existantes (fonction `_ps_tracks_from_badge` basée sur le badge éditorial),
 ajoute les clés composites et les index, puis crée `teacher_tracks`.
+
+### Si la migration a déjà échoué
+
+`ERROR: 23502: column "track_id" of relation "chapters" contains null values`
+signifie qu'une exécution précédente s'est arrêtée **avant** que toutes les
+lignes soient rattachées (tout est annulé partiellement, rien n'est perdu grâce
+au `BEGIN`). Le script est désormais **idempotent** et reprenable :
+
+1. Les blocs `DO` portent des délimiteurs nommés (`$ps_prepare$`,
+   `$ps_diagnostic$`) : ils s'exécutent même si l'éditeur SQL découpe le texte.
+2. La fonction `_ps_tracks_from_badge` est supprimée **avant** d'écrire, pour
+   qu'une version antérieure référençant `'MP*'` ne bloque jamais la migration.
+3. Une étape **3.4** rattache les restes : héritage du chapitre parent, puis
+   filière du profil du professeur, puis `MP`.
+4. Un diagnostic explicite s'affiche **avant** les contraintes : s'il reste des
+   lignes sans filière, l'erreur nomme la table et le compte au lieu d'un
+   message PostgreSQL nu.
+
+Il suffit donc de relancer le script entier. Les lignes déjà rattachées à `MP*`
+sont automatiquement ramenées vers `MP`.
 
 ## Tests
 
