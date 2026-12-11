@@ -14,7 +14,6 @@ import {
   ExternalLink,
   ChevronDown,
   Info,
-  Download,
   Flame,
   Award,
   Lock,
@@ -576,14 +575,6 @@ export function VideothequeWidget({
                     >
                       Consulter
                     </button>
-                    <a
-                      href={syll.pdfUrl}
-                      download
-                      className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-                      title="Télécharger le PDF"
-                    >
-                      <Download className="w-4 h-4" />
-                    </a>
                   </div>
                 </div>
               ))}
