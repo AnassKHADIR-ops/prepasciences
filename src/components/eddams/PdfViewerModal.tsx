@@ -468,13 +468,16 @@ export function PdfViewerModal({
                 />
 
                 {/*
-                  Le lecteur Google Drive dessine lui-même ses propres boutons
-                  (ouvrir dans un nouvel onglet, barre d'outils). On ne peut pas
-                  les retirer depuis notre dom ; ce calque transparent les
-                  recouvre afin qu'ils deviennent incliquables. Le défilement
-                  de la page reste possible (pointer-events partiel).
+                  Le lecteur Google Drive dessine ses propres commandes dans
+                  l'iframe (bouton « ouvrir dans un nouvel onglet », barre
+                  d'outils). La page étant cross-origin, on ne peut pas les
+                  supprimer du dom. On couvre donc UNIQUEMENT leur zone d'un
+                  bloc opaque qui les rend invisibles et incliquables, sans
+                  jamais intercepter le défilement du document.
                 */}
-                <div className="ps-pdf-shield" aria-hidden="true" />
+                <div className="ps-pdf-drivecover" aria-hidden="true">
+                  <span>PrépaSciences · lecture intégrée</span>
+                </div>
               </>
             )}
           </div>

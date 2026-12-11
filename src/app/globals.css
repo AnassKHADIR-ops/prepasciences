@@ -1454,22 +1454,43 @@ dialog.ps-pdf-dialog--night .ps-pdf-secure {
 }
 
 /*
- * Calque de neutralisation du lecteur Google Drive.
- * Le lecteur dessine ses propres boutons dans l'iframe (ouvrir dans un
- * nouvel onglet, barre d'outils). Comme le document est cross-origin, on ne
- * peut pas les cibler : ce calque transparent les recouvre pour les rendre
- * incliquables. `pointer-events: auto` bloque les clics ; le calque ne
- * capte pas le clavier, donc `+` / `−` / `F` / `N` / `Échap` continuent de
- * fonctionner.
+ * Masque du bandeau du lecteur Google Drive.
+ *
+ * Le lecteur dessine ses commandes dans son iframe (cross-origin) : impossible
+ * de les retirer du dom. On peint donc un bandeau opaque par-dessus leur zone
+ * — le lecteur n'affiche pas de commande ailleurs. Ce masque ne couvre QUE la
+ * bande haute : le document reste entièrement défilable en dessous.
+ *
+ * Dimensions : bandeau Drive ≈ 56 px, bouton d'ouverture en haut à droite
+ * (≈ 32 px, marge de 14 px). On couvre large pour absorber les variantes
+ * de mise en page, sans jamais dépasser les 64 px de haut.
  */
-.ps-pdf-shield {
+.ps-pdf-drivecover {
   position: absolute;
-  inset: 0;
-  z-index: 4;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 56px;
+  z-index: 3;
   pointer-events: auto;
-  background: transparent;
-  cursor: default;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline: 16px;
+  background: var(--psv-stage);
+  border-block-end: 1px solid var(--psv-border);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--psv-ink-mute);
   user-select: none;
+}
+
+.ps-pdf-drivecover span {
+  opacity: 0.75;
+}
+
+dialog.ps-pdf-dialog--compact .ps-pdf-drivecover {
+  block-size: 40px;
 }
 
 .ps-pdf-loading {
