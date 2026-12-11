@@ -467,36 +467,6 @@ export function PdfViewerModal({
               />
             )}
           </div>
-
-          {/* ── Pied de page : protection + raccourcis ───────────────── */}
-          <footer className="ps-pdf-footer">
-            <div className="ps-pdf-footer__left">
-              <img src="/logo-icon.png" alt="" aria-hidden="true" />
-              <span className="ps-pdf-footer__brand">prepasciences.com</span>
-              <span className="ps-pdf-footer__dot" aria-hidden="true">
-                •
-              </span>
-              <Lock className="w-3 h-3" />
-              <span className="ps-pdf-footer__note">
-                Ressource protégée — consultation en ligne uniquement.
-              </span>
-            </div>
-            <div className="ps-pdf-footer__right">
-              <span
-                className="ps-pdf-kbd"
-                title="Raccourcis : + / − zoom, 0 taille réelle, F plein écran, N nuit"
-              >
-                <kbd>+</kbd>
-                <kbd>−</kbd>
-                <kbd>F</kbd>
-                <kbd>N</kbd>
-              </span>
-              <span className="ps-pdf-footer__shield">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Sécurisé</span>
-              </span>
-            </div>
-          </footer>
         </div>
       ) : null}
     </dialog>

@@ -1513,109 +1513,6 @@ dialog.ps-pdf-dialog--night .ps-pdf-secure {
   color: var(--psv-ink-mute);
 }
 
-/* ── Pied de page ─────────────────────────────────────────── */
-.ps-pdf-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 7px 14px;
-  background: var(--psv-panel);
-  border-block-start: 1px solid var(--psv-border);
-  font-size: 10.5px;
-  color: var(--psv-ink-mute);
-  flex: none;
-}
-
-.ps-pdf-footer__left,
-.ps-pdf-footer__right {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-inline-size: 0;
-}
-
-.ps-pdf-footer__left img {
-  inline-size: 14px;
-  block-size: 14px;
-  border-radius: 4px;
-  background: #fff;
-  padding: 1px;
-  object-fit: contain;
-  flex: none;
-}
-
-.ps-pdf-footer__brand {
-  font-weight: 700;
-  color: var(--psv-accent);
-  flex: none;
-}
-
-.ps-pdf-footer__dot {
-  color: var(--psv-border);
-}
-
-.ps-pdf-footer__note {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ps-pdf-footer__shield {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 700;
-  color: #059669;
-  flex: none;
-}
-
-dialog.ps-pdf-dialog--night .ps-pdf-footer__shield {
-  color: #34d399;
-}
-
-.ps-pdf-kbd {
-  display: none;
-  align-items: center;
-  gap: 3px;
-}
-
-.ps-pdf-kbd kbd {
-  display: inline-grid;
-  place-items: center;
-  min-inline-size: 17px;
-  block-size: 17px;
-  padding: 0 4px;
-  font-family: inherit;
-  font-size: 9.5px;
-  font-weight: 700;
-  border-radius: 4px;
-  color: var(--psv-ink-soft);
-  background: var(--psv-panel-2);
-  border: 1px solid var(--psv-border);
-  box-shadow: 0 1px 0 var(--psv-border);
-}
-
-@media (min-width: 900px) {
-  .ps-pdf-kbd {
-    display: inline-flex;
-  }
-}
-
-/* ── Densité compacte : maximise la surface du document ───── */
-dialog.ps-pdf-dialog--compact .ps-pdf-header {
-  padding-block: 6px;
-}
-
-dialog.ps-pdf-dialog--compact .ps-pdf-logo {
-  inline-size: 26px;
-  block-size: 26px;
-}
-
-dialog.ps-pdf-dialog--compact .ps-pdf-footer {
-  padding-block: 4px;
-}
-
 /* ── Responsive ───────────────────────────────────────────── */
 @media (max-width: 767px) {
   .ps-pdf-hide-md {
@@ -1638,10 +1535,6 @@ dialog.ps-pdf-dialog--compact .ps-pdf-footer {
 
   .ps-pdf-title {
     font-size: 12.5px;
-  }
-
-  .ps-pdf-footer__note {
-    display: none;
   }
 }
 
