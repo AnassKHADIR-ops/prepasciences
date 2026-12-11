@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useCourses } from "@/context/CoursesContext";
+import { DEFAULT_TRACK } from "@/lib/tracks";
 import {
   X,
   Send,
@@ -45,7 +47,7 @@ import {
   ThreadPole,
 } from "@/lib/aiChatHistory";
 import { exportSupportToPdf } from "@/lib/exportSupportPdf";
-import { SUPPORT_OPEN_EVENT, SupportOpenPayload } from "@/lib/supportEvents";
+import { SUPPORT_OPEN_EVENT, SupportOpenPayload, getDocFocusToken } from "@/lib/supportEvents";
 import {
   AiChapterContext,
   AiChatResponse,
@@ -167,6 +169,8 @@ function mergeLocalAndCloudThreads(
 
 export function AiTutorWidget() {
   const pathname = usePathname();
+  const { trackId: contextTrackId } = useCourses();
+  const studentTrack = contextTrackId || DEFAULT_TRACK;
   const router = useRouter();
   const { currentUser } = useAuth();
   const userEmail = currentUser?.email?.trim().toLowerCase() || "";
@@ -1133,6 +1137,8 @@ export function AiTutorWidget() {
           image: imgToSend?.attachment,
           currentPath: pathname,
           chapterContext: activeChapterContext || undefined,
+          // Seuls les documents de SA filière peuvent être recommandés
+          trackId: studentTrack,
           stream: true,
         });
 
@@ -1339,10 +1345,20 @@ export function AiTutorWidget() {
     }
   };
 
-  const handleNavigateInternal = (href: string) => {
+  /**
+   * Ouvre l'écran recommandé ET, si la ressource désigne un document précis
+   * (TD, corrigé, fiche, séance), le PDF s'ouvre directement dans la page
+   * concernée via la visionneuse intégrée (lecture seule).
+   */
+  const handleResourceClick = (res: AiResourceRecommendation) => {
     void closeDialog();
-    const separator = href.includes("?") ? "&" : "?";
-    router.push(`${href}${separator}focus=${Date.now()}`);
+    const separator = res.href.includes("?") ? "&" : "?";
+    const docParams = res.openDoc
+      ? `&doc=${res.openDoc.kinds[0]}${res.openDoc.targetId ? `&docId=${encodeURIComponent(res.openDoc.targetId)}` : ""}`
+      : "";
+    // Jeton de focus : rejoue la mise en évidence + l'ouverture du document
+    const docToken = getDocFocusToken();
+    router.push(`${res.href}${separator}focus=${docToken}${docParams}`);
   };
 
   const mathsThreadsCount = useMemo(
@@ -1658,7 +1674,7 @@ export function AiTutorWidget() {
                 <div className="w-full pt-4 border-t border-indigo-200/60 dark:border-slate-800 grid grid-cols-2 gap-2.5 text-left">
                   <button
                     type="button"
-                    onClick={() => handleNavigateInternal("/eddams?rubrique=cours")}
+                    onClick={() => handleResourceClick({ href: "/eddams?rubrique=cours" } as AiResourceRecommendation)}
                     className="p-3 rounded-xl bg-white/80 dark:bg-[#0E1525]/85 backdrop-blur-sm border border-indigo-200/60 dark:border-slate-800 hover:border-[#5B21B6] transition-colors cursor-pointer"
                   >
                     <Atom className="w-4 h-4 text-[#5B21B6] dark:text-purple-400 mb-1" />
@@ -2579,7 +2595,7 @@ export function AiTutorWidget() {
                                   <button
                                     key={res.id}
                                     type="button"
-                                    onClick={() => handleNavigateInternal(res.href)}
+                                    onClick={() => handleResourceClick(res)}
                                     className={cardClass}
                                   >
                                     {inner}

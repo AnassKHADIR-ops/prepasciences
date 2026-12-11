@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, useDeferredValue, useSyncExternalStore } from "react";
+import React, { useState, useMemo, useEffect, useRef, useDeferredValue, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { getStaticModules } from "@/data/tracks";
 import { DEFAULT_TRACK, activeTracks, type TrackId } from "@/lib/tracks";
@@ -75,6 +75,9 @@ interface CoursesWidgetProps {
   initialNiveau?: "sup" | "spe" | null;
   initialChapterId?: string | null;
   initialTdId?: string | null;
+  /** Document ouvert automatiquement (recommandation de l'agent IA). */
+  initialDocKind?: "enonce" | "corrige" | "fiche" | "session" | null;
+  initialDocId?: string | null;
   focusToken?: string;
   onSelectNiveau?: (niveau: "sup" | "spe" | null) => void;
 }
@@ -2256,6 +2259,8 @@ export function CoursesWidget({
   initialNiveau,
   initialChapterId = null,
   initialTdId = null,
+  initialDocKind = null,
+  initialDocId = null,
   focusToken = "",
   onSelectNiveau,
 }: CoursesWidgetProps) {
@@ -2656,7 +2661,7 @@ export function CoursesWidget({
     });
   };
 
-  const concoursDB = useMemo(() => getConcoursDB(), []);
+  const concoursDB = useMemo(() => getConcoursDB(activeTrackId), [activeTrackId]);
 
   const activeCoursesData = useMemo(() => {
     const base = courses && courses.length > 0 ? courses : getStaticModules(activeTrackId);
@@ -2853,6 +2858,74 @@ export function CoursesWidget({
       window.clearTimeout(clearTimer);
     };
   }, [initialChapterId, initialTdId, focusToken, selectedNiveau]);
+
+  /* Recommandation de l'agent IA : rouvre le chapitre puis lance la
+     visionneuse sur le document demandé (TD, corrigé, fiche, séance).
+     Le document s'affiche dans la page, en lecture seule. */
+  const lastDocTokenRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialChapterId || !initialDocKind) return;
+    const token = `${focusToken || ""}:${initialChapterId}:${initialDocKind}:${initialDocId || ""}`;
+    if (lastDocTokenRef.current === token) return;
+
+    const timer = window.setTimeout(() => {
+      const isLocked = !hasAccess && !isTeacherView;
+      if (isLocked) {
+        onRequireAccess?.("Document recommandé", "cours");
+        return;
+      }
+
+      const modules = courses && courses.length > 0 ? courses : getStaticModules(activeTrackId);
+      let chapter: ChapitreItem | undefined;
+      let moduleTitre = "";
+      for (const m of modules) {
+        const found = (m.chapitres || []).find((c) => c.id === initialChapterId);
+        if (found) {
+          chapter = found;
+          moduleTitre = m.titre;
+          break;
+        }
+      }
+      if (!chapter) return;
+      lastDocTokenRef.current = token;
+
+      const chapTitre = `${chapter.titre}${moduleTitre ? ` — ${moduleTitre}` : ""}`;
+
+      if (initialDocKind === "fiche") {
+        const fiche =
+          (chapter.fiches || []).find((f) => f.id === initialDocId) || chapter.fiches?.[0];
+        if (fiche?.url) onOpenPdf(fiche.url, `${fiche.titre} — ${chapTitre}`);
+        return;
+      }
+
+      if (initialDocKind === "session") {
+        const session =
+          (chapter.cours || []).find((s) => s.supports?.length || s.support) ||
+          (chapter.cours || [])[0];
+        const pdfUrl = session?.support || session?.supports?.[0]?.url;
+        if (pdfUrl) onOpenPdf(pdfUrl, `Cours — ${chapTitre}`);
+        return;
+      }
+
+      // TD (énoncé) ou corrigé : on cible le TD demandé, sinon le premier disponible
+      const tds = chapter.tds || [];
+      const td = (initialDocId && tds.find((t) => t.id === initialDocId)) || tds[0];
+      if (!td) return;
+
+      if (initialDocKind === "enonce") {
+        if (td.enonce) onOpenPdf(td.enonce, `${td.titre} — ${chapTitre}`);
+        return;
+      }
+
+      const corrigeUrl =
+        td.corriges?.find((c) => c.url && c.type !== "video")?.url ||
+        (td.correction && td.correction !== "video" ? td.correction : undefined);
+      if (corrigeUrl) onOpenPdf(corrigeUrl, `Corrigé — ${td.titre} — ${chapTitre}`);
+    }, 900);
+
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialChapterId, initialDocKind, initialDocId, focusToken]);
 
   // Compteurs 6 KPI réactifs aux filtres actifs (module, filière, recherche)
   const heroStats = useMemo(() => {

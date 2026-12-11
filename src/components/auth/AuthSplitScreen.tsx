@@ -26,6 +26,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { CrestIcon } from "@/components/ui/AcademicIcons";
+import { DEFAULT_TRACK } from "@/lib/tracks";
 
 interface AuthSplitScreenProps {
   initialMode?: "login" | "register" | "forgot";
@@ -158,7 +159,7 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
           password: password,
           offer: offer,
           center: "CPGE Maroc",
-          filiere: "MP*",
+          filiere: DEFAULT_TRACK,
         });
 
         if (res.success && res.user) {

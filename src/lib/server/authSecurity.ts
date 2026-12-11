@@ -9,6 +9,7 @@ import {
   ProfileNotesMeta,
   ServerSecurityStatus,
 } from "@/types/auth";
+import { DEFAULT_TRACK, type TrackId } from "@/lib/tracks";
 
 export type { ServerSecurityStatus };
 
@@ -37,7 +38,7 @@ interface AdminAccountSpec {
   aliases: string[];
   fullName: string;
   phone: string;
-  filiere: "MP*";
+  filiere: TrackId;
   center: string;
   offer: StudentOffer;
   password: string;
@@ -73,7 +74,7 @@ function getAdminAccounts(): AdminAccountSpec[] {
       aliases: ["anass.khadir@usmba.ac.ma", "khadir", "khadir@prepasciences.ma", "+212659041407"],
       fullName: "Pr. Anass KHADIR",
       phone: "+212659041407",
-      filiere: "MP*",
+      filiere: DEFAULT_TRACK,
       center: "Centre CPGE ERRAZI — El Jadida",
       offer: "integral",
       password: khadirPass,
@@ -84,7 +85,7 @@ function getAdminAccounts(): AdminAccountSpec[] {
       aliases: ["eddams", "eddams@prepasciences.ma", "+212721729799"],
       fullName: "Pr. Hassan EDDAMS",
       phone: "+212721729799",
-      filiere: "MP*",
+      filiere: DEFAULT_TRACK,
       center: "CPGE Lycée Moulay Abdellah- Safi",
       offer: "pc",
       password: eddamsPass,
@@ -95,7 +96,7 @@ function getAdminAccounts(): AdminAccountSpec[] {
       aliases: ["khadir@prepasciences.ma"],
       fullName: "Pr. Anass KHADIR",
       phone: "+212659041407",
-      filiere: "MP*",
+      filiere: DEFAULT_TRACK,
       center: "Centre CPGE ERRAZI — El Jadida",
       offer: "maths",
       password: khadirPass,
@@ -214,7 +215,7 @@ export function mapRowToSafeProfile(
     fullName: row.full_name || row.email.split("@")[0],
     phone: row.phone || "+212600000000",
     role: admin ? "admin" : ((row.role as UserRole) || "student"),
-    filiere: (row.filiere as UserProfile["filiere"]) || "MP*",
+    filiere: (row.filiere as UserProfile["filiere"]) || DEFAULT_TRACK,
     center: row.center || "CPGE Maroc",
     offer: (row.offer as StudentOffer) || "pc",
     status: admin ? "active" : ((row.status as StudentStatus) || "pending"),
@@ -232,7 +233,7 @@ interface SignedSessionPayload {
   fullName: string;
   phone: string;
   role: UserRole;
-  filiere: "MP" | "MP*" | "TSI" | "Autre";
+  filiere: TrackId;
   center: string;
   offer: StudentOffer;
   status: StudentStatus;

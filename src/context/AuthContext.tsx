@@ -32,6 +32,7 @@ import {
   adminSetStudentPassword,
   quickApproveOrAddStudent,
 } from "@/lib/authStore";
+import { DEFAULT_TRACK, type TrackId } from "@/lib/tracks";
 
 interface AuthContextType {
   currentUser: UserProfile | null;
@@ -51,7 +52,7 @@ interface AuthContextType {
     email: string;
     password?: string;
     phone?: string;
-    filiere?: "MP" | "MP*" | "TSI" | "Autre";
+    filiere?: TrackId;
     center?: string;
     offer?: StudentOffer;
     notes?: string;
@@ -64,7 +65,7 @@ interface AuthContextType {
     password: string;
     phone?: string;
     offer?: StudentOffer;
-    filiere?: "MP" | "MP*" | "TSI" | "Autre";
+    filiere?: TrackId;
     center?: string;
     resourceRequested?: string;
   }) => Promise<{ success: boolean; user?: UserProfile; error?: string }>;
@@ -194,7 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     password: string;
     phone?: string;
     offer?: StudentOffer;
-    filiere?: "MP" | "MP*" | "TSI" | "Autre";
+    filiere?: TrackId;
     center?: string;
     resourceRequested?: string;
   }) => {
@@ -210,7 +211,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email: string;
     password?: string;
     phone?: string;
-    filiere?: "MP" | "MP*" | "TSI" | "Autre";
+    filiere?: TrackId;
     center?: string;
     offer?: StudentOffer;
     notes?: string;
@@ -222,7 +223,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: data.email,
       phone: data.phone || "",
       password: data.password,
-      filiere: data.filiere || "MP*",
+      filiere: data.filiere || DEFAULT_TRACK,
       center: data.center || "CPGE Maroc",
       offer: data.offer || "pc",
       notes: data.notes,

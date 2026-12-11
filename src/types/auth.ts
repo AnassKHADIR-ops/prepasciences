@@ -1,3 +1,5 @@
+import type { TrackId } from "@/lib/tracks";
+
 export type UserRole = "student" | "teacher" | "admin";
 
 export type StudentStatus = "pending" | "active" | "suspended";
@@ -21,7 +23,8 @@ export interface UserProfile {
   password?: string;
   phone: string;
   role: UserRole;
-  filiere: "MP" | "MP*" | "TSI" | "Autre";
+  /** Filière CPGE = espace de contenu indépendant (voir src/lib/tracks.ts). */
+  filiere: TrackId;
   center: string; // Lycée / Centre CPGE
   offer: StudentOffer; // Offre souscrite
   status: StudentStatus;

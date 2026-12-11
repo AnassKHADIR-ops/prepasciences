@@ -1,7 +1,7 @@
 -- ============================================================================
 -- PRÉPASCIENCES · MIGRATION : ISOLATION PAR FILIÈRE (tracks)
 -- ----------------------------------------------------------------------------
--- Objectif : chaque filière (MP, MP*, PSI, TSI, PC, PT) possède son propre
+-- Objectif : chaque filière (MP = MP/MPSI, PSI, TSI, PC, PT) possède son propre
 -- espace de contenu. Une ressource (chapitre, séance, TD, corrigé, fiche)
 -- appartient à UNE ET UNE SEULE filière.
 --
@@ -38,17 +38,19 @@ CREATE TABLE IF NOT EXISTS public.tracks (
 );
 
 INSERT INTO public.tracks (id, slug, label, pole, position) VALUES
-  ('MP',  'mp',      'MP / MPSI', 'maths', 1),
-  ('MP*', 'mp-star', 'MP*',       'maths', 2),
-  ('PSI', 'psi',     'PSI',       'pc',    3),
-  ('TSI', 'tsi',     'TSI',       'pc',    4),
-  ('PC',  'pc',      'PC / PCSI', 'pc',    5),
-  ('PT',  'pt',      'PT / PTSI', 'pc',    6)
+  ('MP',  'mp',  'MP / MP* (MPSI)', 'maths', 1),
+  ('PSI', 'psi', 'PSI',             'pc',    3),
+  ('TSI', 'tsi', 'TSI',             'pc',    4),
+  ('PC',  'pc',  'PC / PCSI',       'pc',    5),
+  ('PT',  'pt',  'PT / PTSI',       'pc',    6)
 ON CONFLICT (id) DO UPDATE SET
   slug = EXCLUDED.slug,
   label = EXCLUDED.label,
   pole = EXCLUDED.pole,
   position = EXCLUDED.position;
+
+-- MP et MP* ne forment qu'UNE filière : toute ligne étoilée est rattachée à MP.
+DELETE FROM public.tracks WHERE id = 'MP*';
 
 -- ── 2. Ajout de la colonne track_id ──────────────────────────────────────
 ALTER TABLE public.chapters            ADD COLUMN IF NOT EXISTS track_id TEXT REFERENCES public.tracks(id);
@@ -71,8 +73,7 @@ BEGIN
   b := translate(b, 'ÉÈÊËÀÂÄÎÏÔÖÙÛÜÇ', 'EEEEAAAII OOUUC');
   tokens := regexp_split_to_array(b, '[^A-Z0-9*]+');
   FOREACH t IN ARRAY tokens LOOP
-    IF t = 'MPSI' OR t = 'MP' THEN res := array_append(res, 'MP'); END IF;
-    IF t = 'MP*' THEN res := array_append(res, 'MP*'); END IF;
+    IF t = 'MPSI' OR t = 'MP' OR t = 'MP*' OR t = 'MP2' THEN res := array_append(res, 'MP'); END IF;
     IF t = 'PCSI' OR t = 'PC' THEN res := array_append(res, 'PC'); END IF;
     IF t = 'PTSI' OR t = 'PT' THEN res := array_append(res, 'PT'); END IF;
     IF t = 'PSI' THEN res := array_append(res, 'PSI'); END IF;
@@ -81,12 +82,12 @@ BEGIN
 
   -- Chapitres « Cœur » : tronc commun des filières Spé
   IF position('COEUR' IN b) > 0 THEN
-    res := res || ARRAY['MP','MP*','PSI','PC','TSI'];
+    res := res || ARRAY['MP','PSI','PC','TSI'];
   END IF;
 
   -- Badge éditorial sans filière : duplication vers toutes les filières
   IF coalesce(array_length(res, 1), 0) = 0 THEN
-    res := ARRAY['MP','MP*','PSI','PC','TSI','PT'];
+    res := ARRAY['MP','PSI','PC','TSI','PT'];
   END IF;
 
   RETURN ARRAY(SELECT DISTINCT x FROM unnest(res) AS x ORDER BY 1);
@@ -135,7 +136,7 @@ ON CONFLICT DO NOTHING;
 
 -- 3.3 Méta de synchronisation : une ligne par filière
 INSERT INTO public.chapters (id, module_id, num, titre, description, badge, track_id, created_at)
-SELECT '__ps_meta__', '__meta__', 0, 'meta', '{}', 'meta', t.id, NOW()
+SELECT '__ps_meta__:' || t.slug, '__meta__', 0, 'meta', '{}', 'meta', t.id, NOW()
 FROM public.tracks t
 ON CONFLICT DO NOTHING;
 
@@ -202,10 +203,11 @@ ON CONFLICT DO NOTHING;
 
 -- ── 7. Étudiants : filière obligatoire parmi les filières actives ───────
 ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_filiere_check;
-UPDATE public.profiles SET filiere = 'MP' WHERE filiere IS NULL OR filiere NOT IN ('MP','MP*','PSI','TSI','PC','PT');
+UPDATE public.profiles SET filiere = 'MP' WHERE filiere IS NULL OR filiere NOT IN ('MP','PSI','TSI','PC','PT');
 ALTER TABLE public.profiles
   ADD CONSTRAINT profiles_filiere_check
-  CHECK (filiere IS NULL OR filiere IN ('MP','MP*','PSI','TSI','PC','PT'));
+  -- MP et MP* = même filière : l'ancienne valeur étoilée est rattachée à MP
+  CHECK (filiere IS NULL OR filiere IN ('MP','PSI','TSI','PC','PT'));
 
 -- ── 8. Realtime : la colonne track_id est transmise aux clients ────────
 -- (aucune action requise : les lignes sont filtrées côté client par track_id)

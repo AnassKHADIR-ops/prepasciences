@@ -4,6 +4,10 @@ import { MATH_COURSES_DATA } from "@/data/mathCoursesData";
 import { EXERCICES_SEPARES_DATA } from "@/data/exercicesSeparesData";
 import { SOUS_THEMES_CATALOG } from "@/lib/concoursCorrespondances";
 import { AiResourceRecommendation, AiSubject } from "@/types/ai";
+import type { TrackId } from "@/lib/tracks";
+
+/** Filières réellement abonnées au catalogue Physique-Chimie (pôle PC). */
+const PC_CATALOG_TRACKS = new Set<TrackId>(["MP", "PSI", "TSI", "PC", "PT"]);
 
 interface IndexedEntry {
   item: AiResourceRecommendation;
@@ -446,7 +450,8 @@ function hasExplicitScientificSignal(queryNorm: string): boolean {
 export function matchPlatformResources(
   query: string,
   subject: AiSubject = "auto",
-  maxResults = 4
+  maxResults = 4,
+  trackId?: TrackId
 ): {
   inferredSubject: "pc" | "maths" | "both";
   resources: AiResourceRecommendation[];
@@ -558,7 +563,15 @@ export function matchPlatformResources(
     }
   }
 
+  // Isolation par filière : le catalogue global (chapitres PC) n'est proposé
+  // que si l'étudiant appartient bien à l'une des filières concernées. Sans
+  // filière connue, on ne recommande aucun document interne.
+  const trackAllowsPcCatalog = Boolean(trackId) && PC_CATALOG_TRACKS.has(trackId as TrackId);
+
   for (const { entry } of scored) {
+    if (!trackAllowsPcCatalog && (entry.item.kind === "cours" || entry.item.kind === "td")) {
+      continue;
+    }
     if (picked.length >= maxResults) break;
     const key = normalizeText(entry.item.title);
     if (seenTitles.has(key)) continue;

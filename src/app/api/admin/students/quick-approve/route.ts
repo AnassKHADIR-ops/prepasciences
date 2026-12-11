@@ -11,6 +11,7 @@ import {
   SupabaseProfileRow,
 } from "@/lib/server/authSecurity";
 import { StudentOffer } from "@/types/auth";
+import { DEFAULT_TRACK } from "@/lib/tracks";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -137,7 +138,7 @@ export async function POST(req: Request) {
           phone: newPhone,
           role: "student",
           status: "active",
-          filiere: "MP*",
+          filiere: DEFAULT_TRACK,
           center: "CPGE Maroc",
           offer: newOffer,
           approved_at: nowIso,

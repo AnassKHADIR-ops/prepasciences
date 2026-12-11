@@ -7,8 +7,30 @@ import {
   CorrigePartieItem,
   parseEpreuveFilieres,
 } from "@/components/eddams/pcConcoursData";
+import { DEFAULT_TRACK, type TrackId, trackSlug } from "@/lib/tracks";
 
-const CONCOURS_STORAGE_KEY = "prepasciences_concours_db_v6";
+const CONCOURS_STORAGE_PREFIX = "prepasciences_concours_db_v7";
+
+/**
+ * Annales ISOLÉES PAR FILIÈRE : chaque filière possède sa propre banque.
+ * Ajouter, modifier ou supprimer une annale dans une filière ne touche jamais
+ * les autres filières.
+ */
+function concoursKey(trackId: TrackId): string {
+  return `${CONCOURS_STORAGE_PREFIX}:${trackSlug(trackId)}`;
+}
+
+/** Ne garde que les épreuves de la filière (une annale « Toutes » reste universelle). */
+function filterForTrack(blocks: ConcoursBlock[], trackId: TrackId): ConcoursBlock[] {
+  return blocks
+    .map((block) => ({
+      ...block,
+      sujets: (block.sujets || []).filter(
+        (s) => !s.filieres || s.filieres.length === 0 || s.filieres.includes(trackId)
+      ),
+    }))
+    .filter((block) => (block.sujets || []).length > 0);
+}
 const LEGACY_STORAGE_KEYS = [
   "prepasciences_concours_db_v1",
   "prepasciences_concours_db_v2",
@@ -78,9 +100,9 @@ function getDefaultNormalizedDB(): ConcoursBlock[] {
 /**
  * Récupère les données des concours (base purgée v4 par défaut, ou surcharge locale si éditée par un professeur)
  */
-export function getConcoursDB(): ConcoursBlock[] {
+export function getConcoursDB(trackId: TrackId = DEFAULT_TRACK): ConcoursBlock[] {
   if (typeof window === "undefined") {
-    return getDefaultNormalizedDB();
+    return filterForTrack(getDefaultNormalizedDB(), trackId);
   }
   try {
     // Nettoyage des anciennes versions locales (v1/v2/v3 PC-only) pour éviter tout cache périmé
@@ -90,29 +112,31 @@ export function getConcoursDB(): ConcoursBlock[] {
       }
     }
 
-    const raw = localStorage.getItem(CONCOURS_STORAGE_KEY);
+    const key = concoursKey(trackId);
+    const raw = localStorage.getItem(key);
+    // Chaque filière démarre sur SA copie du catalogue officiel (aucun partage)
     if (!raw) {
-      return getDefaultNormalizedDB();
+      return filterForTrack(getDefaultNormalizedDB(), trackId);
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      localStorage.removeItem(CONCOURS_STORAGE_KEY);
-      return getDefaultNormalizedDB();
+      localStorage.removeItem(key);
+      return filterForTrack(getDefaultNormalizedDB(), trackId);
     }
-    return normalizeConcoursData(parsed);
+    return filterForTrack(normalizeConcoursData(parsed), trackId);
   } catch (err) {
     console.error("Error reading concours DB from localStorage:", err);
-    return getDefaultNormalizedDB();
+    return filterForTrack(getDefaultNormalizedDB(), trackId);
   }
 }
 
 /**
  * Sauvegarde les modifications professeur dans le stockage local
  */
-export function saveConcoursDB(data: ConcoursBlock[]): void {
+export function saveConcoursDB(trackId: TrackId, data: ConcoursBlock[]): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(CONCOURS_STORAGE_KEY, JSON.stringify(data));
+    localStorage.setItem(concoursKey(trackId), JSON.stringify(data));
   } catch (err) {
     console.error("Error saving concours DB to localStorage:", err);
   }
@@ -121,24 +145,27 @@ export function saveConcoursDB(data: ConcoursBlock[]): void {
 /**
  * Réinitialise la banque de concours aux données d'origine purgées
  */
-export function resetConcoursDB(): ConcoursBlock[] {
+export function resetConcoursDB(trackId: TrackId = DEFAULT_TRACK): ConcoursBlock[] {
   if (typeof window !== "undefined") {
-    localStorage.removeItem(CONCOURS_STORAGE_KEY);
+    localStorage.removeItem(concoursKey(trackId));
   }
-  return getDefaultNormalizedDB();
+  return filterForTrack(getDefaultNormalizedDB(), trackId);
 }
 
 /**
  * Ajoute une nouvelle banque de concours
  */
-export function addConcoursBlock(blockData: {
+export function addConcoursBlock(
+  trackId: TrackId,
+  blockData: {
   id?: string;
   titre: string;
   meta?: string;
-  icon?: string;
-}): boolean {
+    icon?: string;
+  }
+): boolean {
   try {
-    const data = structuredClone(getConcoursDB());
+    const data = structuredClone(getConcoursDB(trackId));
     const slugId = (blockData.id || blockData.titre)
       .toLowerCase()
       .normalize("NFD")
@@ -161,7 +188,7 @@ export function addConcoursBlock(blockData: {
     };
 
     data.push(newBlock);
-    saveConcoursDB(data);
+    saveConcoursDB(trackId, data);
     return true;
   } catch (err) {
     console.error("Error adding concours block:", err);
@@ -173,6 +200,7 @@ export function addConcoursBlock(blockData: {
  * Modifie les métadonnées d'une banque de concours
  */
 export function editConcoursBlock(
+  trackId: TrackId,
   blockId: string,
   updates: {
     titre?: string;
@@ -181,7 +209,7 @@ export function editConcoursBlock(
   }
 ): boolean {
   try {
-    const data = structuredClone(getConcoursDB());
+    const data = structuredClone(getConcoursDB(trackId));
     const block = data.find((b) => b.id === blockId);
     if (!block) return false;
 
@@ -195,7 +223,7 @@ export function editConcoursBlock(
       block.icon = updates.icon.trim();
     }
 
-    saveConcoursDB(data);
+    saveConcoursDB(trackId, data);
     return true;
   } catch (err) {
     console.error("Error editing concours block:", err);
@@ -206,13 +234,13 @@ export function editConcoursBlock(
 /**
  * Supprime une banque de concours
  */
-export function deleteConcoursBlock(blockId: string): boolean {
+export function deleteConcoursBlock(trackId: TrackId, blockId: string): boolean {
   try {
-    const data = structuredClone(getConcoursDB());
+    const data = structuredClone(getConcoursDB(trackId));
     const filtered = data.filter((b) => b.id !== blockId);
     if (filtered.length === data.length) return false;
 
-    saveConcoursDB(filtered);
+    saveConcoursDB(trackId, filtered);
     return true;
   } catch (err) {
     console.error("Error deleting concours block:", err);
@@ -224,6 +252,7 @@ export function deleteConcoursBlock(blockId: string): boolean {
  * Ajoute une nouvelle épreuve à un concours
  */
 export function addEpreuveToConcours(
+  trackId: TrackId,
   blockId: string,
   epreuve: {
     annee: number | string;
@@ -238,7 +267,7 @@ export function addEpreuveToConcours(
   }
 ): boolean {
   try {
-    const data = structuredClone(getConcoursDB());
+    const data = structuredClone(getConcoursDB(trackId));
     const block = data.find((b) => b.id === blockId);
     if (!block) return false;
 
@@ -289,7 +318,7 @@ export function addEpreuveToConcours(
     };
 
     block.sujets.unshift(newEpreuve);
-    saveConcoursDB(data);
+    saveConcoursDB(trackId, data);
     return true;
   } catch (err) {
     console.error("Error adding epreuve to concours:", err);
@@ -301,6 +330,7 @@ export function addEpreuveToConcours(
  * Modifie une épreuve existante
  */
 export function editEpreuveInConcours(
+  trackId: TrackId,
   blockId: string,
   epreuveIdOrIndex: string | number,
   updates: {
@@ -316,7 +346,7 @@ export function editEpreuveInConcours(
   }
 ): boolean {
   try {
-    const data = structuredClone(getConcoursDB());
+    const data = structuredClone(getConcoursDB(trackId));
     const block = data.find((b) => b.id === blockId);
     if (!block) return false;
 
@@ -388,7 +418,7 @@ export function editEpreuveInConcours(
       }
     }
 
-    saveConcoursDB(data);
+    saveConcoursDB(trackId, data);
     return true;
   } catch (err) {
     console.error("Error editing epreuve in concours:", err);
@@ -400,11 +430,12 @@ export function editEpreuveInConcours(
  * Supprime une épreuve d'un concours
  */
 export function deleteEpreuveFromConcours(
+  trackId: TrackId,
   blockId: string,
   epreuveIdOrIndex: string | number
 ): boolean {
   try {
-    const data = structuredClone(getConcoursDB());
+    const data = structuredClone(getConcoursDB(trackId));
     const block = data.find((b) => b.id === blockId);
     if (!block) return false;
 
@@ -417,7 +448,7 @@ export function deleteEpreuveFromConcours(
       if (block.sujets.length === initLen) return false;
     }
 
-    saveConcoursDB(data);
+    saveConcoursDB(trackId, data);
     return true;
   } catch (err) {
     console.error("Error deleting epreuve from concours:", err);

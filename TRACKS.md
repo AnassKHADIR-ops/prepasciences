@@ -9,9 +9,13 @@ n'affecte **jamais** les autres.
 
 | Notion | Valeur |
 | --- | --- |
-| Identifiant de filière (`TrackId`) | `MP`, `MP*`, `PSI`, `TSI`, `PC`, `PT` |
-| Slug (URL / clé de stockage) | `mp`, `mp-star`, `psi`, `tsi`, `pc`, `pt` |
+| Identifiant de filière (`TrackId`) | `MP`, `PSI`, `TSI`, `PC`, `PT` |
+| Slug (URL / clé de stockage) | `mp`, `psi`, `tsi`, `pc`, `pt` |
 | Sélection dans l'URL | `/eddams?filiere=PSI` |
+
+**MP et MP\* sont une seule et même filière** (`MP`, libellé « MP / MP\* (MPSI) ») :
+les alias `MPSI`, `MP2`, `MPSTAR`, `MP*` sont tous normalisés vers `MP` par
+`normalizeTrack`, et la table `tracks` ne contient plus de ligne `MP*`.
 
 Le registre est unique : `src/lib/tracks.ts` (`TRACKS`, `normalizeTrack`,
 `trackSlug`, `activeTracks`, `getTrack`). Aucune filière ne doit être codée en
@@ -41,6 +45,19 @@ dur ailleurs.
    atomiquement catalogue + ordres au changement. Le portail `/eddams` et le
    dashboard professeur affichent un sélecteur de filière ; le canal Realtime
    est filtré par `track_id` et ré-abonné à chaque changement.
+6. **Écritures serveur uniquement** — le navigateur n'écrit plus jamais dans
+   Supabase : `coursesStore`/`concoursStore` passent par `src/lib/contentClient.ts`
+   → `POST /api/content` → `src/lib/server/contentSync.ts`. La route vérifie le
+   rôle (professeur / admin), valide la filière et contrôle qu'elle fait partie
+   des filières autorisées de l'utilisateur (`teacher_tracks`, à défaut son
+   profil). Toute tentative hors périmètre est rejetée avant la base (403).
+7. **Agent IA** — `src/lib/server/aiAgent.ts` + `aiKnowledge.ts` construisent,
+   pour la SEULE filière de l'étudiant (`trackId` envoyé par le widget,
+   `getStaticModules` en repli), l'index complet de ses documents : chapitres,
+   séances, TD, corrigés, fiches, livres de référence, annales, plus toutes les
+   rubriques du site. Une ressource recommandée porte `openDoc` : au clic, le
+   PDF s'ouvre dans la visionneuse intégrée de la page concernée
+   (`/eddams?...&focus=…&doc=corrige`), jamais en téléchargement.
 
 ## Mise en place (une seule fois)
 
@@ -59,15 +76,19 @@ ajoute les clés composites et les index, puis crée `teacher_tracks`.
 
 ```bash
 npm run test:isolation   # vérifie qu'aucune écriture ne fuit entre filières
+npm run test:ai          # vérifie que l'agent IA propose les bons documents
 npm run tracks:split     # régénère src/data/tracks/*.ts (puis lint/commit)
 npm run build
 ```
 
 `scripts/test-tracks-isolation.mjs` compile les sources TypeScript à la volée et
 simule un `localStorage` : il écrit dans MP, supprime, crée un chapitre dans
-TSI, et vérifie que MP\*, PSI, TSI, PC et PT restent strictement inchangées
-(y compris pour un chapitre portant le même identifiant dans plusieurs
-filières).
+TSI, et vérifie que PSI, TSI, PC et PT restent strictement inchangées (y
+compris pour un chapitre portant le même identifiant dans plusieurs filières).
+
+`scripts/test-ai-agent.mjs` interroge le moteur de recommandation pour chaque
+filière (TD + corrigé, fiches, annales, livres, question de maths) et vérifie
+que l'agent ne renvoie jamais le contenu d'une autre filière.
 
 ## Ajouter ou retirer une ressource
 

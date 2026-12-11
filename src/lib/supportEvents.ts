@@ -8,6 +8,15 @@ export interface SupportOpenPayload {
 }
 
 /**
+ * Identifiant unique (horodatage) attaché à une navigation, pour rejouer la
+ * mise en évidence d'un chapitre et l'ouverture d'un document recommandé.
+ * Appelé uniquement dans des gestionnaires d'événements (jamais au rendu).
+ */
+export function getDocFocusToken(): string {
+  return `${Date.now()}`;
+}
+
+/**
  * Ouvre le tiroir Support PrépaSciences pré-ciblé sur un chapitre précis
  * (appelable depuis n'importe quel chapitre de CoursesWidget ou autre page).
  */

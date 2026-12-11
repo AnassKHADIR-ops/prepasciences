@@ -8,7 +8,7 @@ import { StudentStatus, StudentOffer, UserProfile } from "@/types/auth";
 import { parseNotesMeta } from "@/lib/authStore";
 import { BatchDocumentEntry } from "@/types/courses";
 import { EddamsNavbar } from "@/components/eddams/EddamsNavbar";
-import { activeTracks, getTrack } from "@/lib/tracks";
+import { DEFAULT_TRACK, activeTracks, getTrack, type TrackId } from "@/lib/tracks";
 import {
   Users,
   PlusCircle,
@@ -215,7 +215,7 @@ export default function DashboardProfPage() {
   const [manualName, setManualName] = useState("");
   const [manualEmail, setManualEmail] = useState("");
   const [manualPhone, setManualPhone] = useState("");
-  const [manualFiliere, setManualFiliere] = useState<"MP" | "MP*" | "TSI" | "Autre">("MP*");
+  const [manualFiliere, setManualFiliere] = useState<TrackId>(DEFAULT_TRACK);
   const [manualCenter, setManualCenter] = useState("");
   const [manualOffer, setManualOffer] = useState<StudentOffer>("pc");
 
@@ -1622,13 +1622,15 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
                         </label>
                         <select
                           value={manualFiliere}
-                          onChange={(e) => setManualFiliere(e.target.value as "MP" | "MP*" | "TSI" | "Autre")}
+                          onChange={(e) => setManualFiliere(e.target.value as TrackId)}
                           className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white outline-hidden focus:border-purple-600 focus:bg-white"
                         >
-                          <option value="MP*">MP*</option>
-                          <option value="MP">MP</option>
-                          <option value="TSI">TSI</option>
-                          <option value="Autre">Autre</option>
+                          {/* Une option par filière réelle (MP et MP* = une seule filière) */}
+                          {activeTracks().map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.label}
+                            </option>
+                          ))}
                         </select>
                       </div>
                       <div>

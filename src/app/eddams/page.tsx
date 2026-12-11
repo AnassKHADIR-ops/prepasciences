@@ -32,6 +32,9 @@ function EddamsPortal() {
   const tdParam = searchParams.get("td");
   const sousThemeParam = searchParams.get("sousTheme");
   const livreParam = searchParams.get("livre");
+  // Document à ouvrir directement (recommandation de l'agent IA)
+  const docParam = searchParams.get("doc");
+  const docIdParam = searchParams.get("docId");
   const focusToken =
     searchParams.get("focus") ||
     `${chapitreParam || ""}|${tdParam || ""}|${sousThemeParam || ""}|${livreParam || ""}`;
@@ -341,6 +344,17 @@ function EddamsPortal() {
               initialNiveau={niveauParam}
               initialChapterId={chapitreParam}
               initialTdId={tdParam}
+              /* Recommandation de l'agent IA : le document demandé s'ouvre
+                 immédiatement dans la visionneuse intégrée (lecture seule). */
+              initialDocKind={
+                docParam === "enonce" ||
+                docParam === "corrige" ||
+                docParam === "fiche" ||
+                docParam === "session"
+                  ? docParam
+                  : null
+              }
+              initialDocId={docIdParam}
               focusToken={focusToken}
               onSelectNiveau={(lvl) => {
                 if (lvl) {

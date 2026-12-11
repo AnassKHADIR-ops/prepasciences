@@ -11,7 +11,7 @@
  * dans une filière ne peut pas affecter une autre filière.
  */
 
-export type TrackId = "MP" | "MP*" | "PSI" | "TSI" | "PC" | "PT";
+export type TrackId = "MP" | "PSI" | "TSI" | "PC" | "PT";
 
 export type TrackPole = "maths" | "pc";
 
@@ -32,21 +32,11 @@ export const TRACKS: TrackDef[] = [
   {
     id: "MP",
     slug: "mp",
-    label: "MP / MPSI",
+    label: "MP / MP* (MPSI)",
     shortLabel: "MP",
     pole: "maths",
     annee: "both",
     position: 1,
-    active: true,
-  },
-  {
-    id: "MP*",
-    slug: "mp-star",
-    label: "MP*",
-    shortLabel: "MP*",
-    pole: "maths",
-    annee: "spe",
-    position: 2,
     active: true,
   },
   {
@@ -114,7 +104,7 @@ export function trackLabel(id: TrackId): string {
   return getTrack(id).label;
 }
 
-/** Accepte "PSI", "psi", "mp-star", "MP*", "mp". */
+/** Accepte "PSI", "psi", "mp-star", "MP*", "mp", "MPSI". */
 export function normalizeTrack(value: string | null | undefined): TrackId | null {
   if (!value) return null;
   const raw = value.trim();
@@ -123,12 +113,12 @@ export function normalizeTrack(value: string | null | undefined): TrackId | null
   const bySlug = BY_SLUG.get(raw.toLowerCase());
   if (bySlug) return bySlug.id;
 
-  const upper = raw.toUpperCase().replace(/\s+/g, "");
-  const direct = BY_ID.get(upper);
+  const upper = raw.toUpperCase().replace(/[\s*]/g, "");
+  const direct = BY_ID.get(raw.toUpperCase().replace(/\s+/g, ""));
   if (direct) return direct.id;
 
-  if (upper === "MPSI") return "MP";
-  if (upper === "MP2" || upper === "MPSTAR") return "MP*";
+  // MP et MP* sont la MÊME filière (pas de contenu séparé)
+  if (upper === "MPSI" || upper === "MP2" || upper === "MPSTAR") return "MP";
   if (upper === "PCSI") return "PC";
   if (upper === "PTSI") return "PT";
 

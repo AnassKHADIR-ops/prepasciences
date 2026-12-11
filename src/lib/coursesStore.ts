@@ -12,6 +12,7 @@ import {
 } from "@/types/courses";
 import { getStaticModules } from "@/data/tracks";
 import { DEFAULT_TRACK, type TrackId, trackSlug } from "@/lib/tracks";
+import { postContentMutations } from "@/lib/contentClient";
 import { getDriveImageUrls, getYoutubeThumbnail } from "./driveUtils";
 import { migrateCoursesDriveUrls } from "./legacyDriveIdMap";
 import { supabase } from "./supabase";
@@ -36,7 +37,7 @@ function chapterOrderStorageKey(trackId: TrackId): string {
 
 /** Une ligne de métadonnées par filière (tombstones, ordre, modules custom…). */
 function syncMetaChapterId(trackId: TrackId): string {
-  return `__ps_meta__:${trackId}`;
+  return `__ps_meta__:${trackSlug(trackId)}`;
 }
 
 /** Filière concernée par l'opération de synchronisation en cours. */
@@ -56,10 +57,10 @@ function withTrack<T extends Record<string, unknown>>(row: T, trackId: TrackId):
 }
 
 /**
- * Accès à une table de contenu TOUJOURS restreint à la filière `trackId` :
- * `.select()` ajoute `.eq("track_id", trackId)`, `.upsert()` ajoute la colonne
- * `track_id` sur chaque ligne, `.delete()` est filtré. Aucune requête métier ne
- * peut donc lire ou modifier le contenu d'une autre filière.
+ * Accès LECTURE à une table de contenu, toujours restreint à `trackId`.
+ *
+ * Les ÉCRITURES ne passent plus par Supabase depuis le navigateur : elles sont
+ * envoyées à `/api/content` (session professeur vérifiée, filière contrôlée).
  */
 function trackTable(
   table: "chapters" | "sessions" | "exercises" | "exercise_corrections" | "fiches",
@@ -72,32 +73,54 @@ function trackTable(
   // unique, pour que tout le reste du fichier conserve ses types d'origine.
   const base = supabase.from(table) as any;
 
-  const scopedSelect = () => {
-    const query = base.select("*");
-    return query.eq("track_id", trackId) as any;
-  };
+  const scopedSelect = () => base.select("*").eq("track_id", trackId) as any;
 
   const proxy: any = {
     select: () => scopedSelect(),
-    insert: (values: Record<string, unknown>[]) =>
-      base.insert(values.map((row) => withTrack(row, trackId))),
-    update: (values: Record<string, unknown>) =>
-      base.update(withTrack(values, trackId)).eq("track_id", trackId),
-    upsert: (values: Record<string, unknown> | Record<string, unknown>[], options?: { onConflict?: string }) =>
-      base.upsert(
-        Array.isArray(values) ? values.map((row) => withTrack(row, trackId)) : withTrack(values, trackId),
-        options
-      ),
-    delete: () => {
-      const chain = base.delete();
-      return {
-        eq: (column: string, value: unknown) => chain.eq("track_id", trackId).eq(column, value),
-        in: (column: string, values: unknown[]) => chain.eq("track_id", trackId).in(column, values),
-      };
-    },
+    // Toute écriture directe depuis le navigateur est refusée : elle doit
+    // passer par la route serveur (voir contentClient / /api/content).
+    insert: () => denyBrowserWrite(),
+    update: () => denyBrowserWrite(),
+    upsert: () => denyBrowserWrite(),
+    delete: () => denyBrowserWrite(),
   };
 
   return proxy;
+}
+
+function denyBrowserWrite(): never {
+  throw new Error(
+    "Écriture directe interdite : les modifications de contenu passent par /api/content."
+  );
+}
+
+/** Écriture sécurisée côté serveur (session + filière) depuis le store local. */
+async function secureWrite(
+  trackId: TrackId,
+  table: "chapters" | "sessions" | "exercises" | "exercise_corrections" | "fiches",
+  rows: Record<string, unknown>[],
+  options?: { onConflict?: string }
+): Promise<{ error: { message: string } | null }> {
+  const onConflict = options?.onConflict
+    ? options.onConflict.split(",").filter((c) => c.trim() && c.trim() !== "track_id").join(",")
+    : "id";
+  const res = await postContentMutations([
+    { trackId, table, op: "upsert", rows, onConflict },
+  ]);
+  return { error: res.success ? null : { message: res.error || "Écriture refusée." } };
+}
+
+/** Suppression sécurisée côté serveur, toujours limitée à la filière `trackId`. */
+async function secureDelete(
+  trackId: TrackId,
+  table: "chapters" | "sessions" | "exercises" | "exercise_corrections" | "fiches",
+  key: "id" | "chapter_id" | "exercise_id" | "module_id" | "titre",
+  values: string[]
+): Promise<{ error: { message: string } | null }> {
+  const res = await postContentMutations([
+    { trackId, table, op: "delete", key, ids: values },
+  ]);
+  return { error: res.success ? null : { message: res.error || "Suppression refusée." } };
 }
 
 interface CloudRow {
@@ -325,14 +348,16 @@ function enqueueCloudWrite(
 // ⚠ Toutes les lectures/écritures portent sur LA FILIÈRE `trackId` uniquement.
 async function fetchCloudMetaFromSupabase(trackId: TrackId): Promise<CoursesCloudMeta> {
   if (!supabase) return createEmptyCloudMeta();
-  const { data, error } = await trackTable("chapters", trackId)
-    .select("description, track_id")
+  const { data, error } = await supabase
+    .from("chapters")
+    .select("description")
+    .eq("track_id", trackId)
     .eq("id", syncMetaChapterId(trackId))
     .maybeSingle();
   if (error) {
     throw new Error(`Lecture métadonnées Cloud impossible: ${error.message}`);
   }
-  return parseCloudMeta(data?.description);
+  return parseCloudMeta((data as CloudRow | null)?.description);
 }
 
 async function mutateCloudMeta(
@@ -344,7 +369,7 @@ async function mutateCloudMeta(
   mutator(meta);
   meta.updatedAt = new Date().toISOString();
 
-  const { error } = await trackTable("chapters", trackId).upsert(
+  const { error } = await secureWrite(trackId, "chapters", 
     [
       {
         id: syncMetaChapterId(trackId),
@@ -368,7 +393,7 @@ async function ensureChapterInSupabase(
   chapter: ChapitreItem
 ): Promise<void> {
   if (!supabase) return;
-  const { error } = await trackTable("chapters", trackId).upsert(
+  const { error } = await secureWrite(trackId, "chapters", 
     [
       {
         id: chapter.id,
@@ -724,7 +749,7 @@ export function addSessionToChapter(
   enqueueCloudWrite(trackId, `Ajout séance « ${sessionSnapshot.titre} »`, async () => {
     if (!supabase) return;
     await ensureChapterInSupabase(trackId, actualModuleId, chapterSnapshot);
-    const { error } = await trackTable("sessions", trackId).upsert(
+    const { error } = await secureWrite(trackId, "sessions", 
       [
         {
           id: sessionSnapshot.id,
@@ -807,7 +832,7 @@ export function addExerciseToChapter(
   enqueueCloudWrite(trackId, `Ajout TD « ${exerciseSnapshot.titre} »`, async () => {
     if (!supabase) return;
     await ensureChapterInSupabase(trackId, actualModuleId, chapterSnapshot);
-    const { error: exErr } = await trackTable("exercises", trackId).upsert(
+    const { error: exErr } = await secureWrite(trackId, "exercises", 
       [
         {
           id: exerciseSnapshot.id,
@@ -830,9 +855,12 @@ export function addExerciseToChapter(
         url: c.url,
         type: c.type || "pdf",
       }));
-      const { error: cErr } = await supabase
-        .from("exercise_corrections")
-        .upsert(corrs, { onConflict: "track_id,id" });
+      const { error: cErr } = await secureWrite(
+        trackId,
+        "exercise_corrections",
+        corrs,
+        { onConflict: "track_id,id" }
+      );
       if (cErr) throw new Error(cErr.message);
     }
 
@@ -878,7 +906,7 @@ export function addFicheToChapter(
   enqueueCloudWrite(trackId, `Ajout fiche « ${ficheSnapshot.titre} »`, async () => {
     if (!supabase) return;
     await ensureChapterInSupabase(trackId, actualModuleId, chapterSnapshot);
-    const { error } = await trackTable("fiches", trackId).upsert(
+    const { error } = await secureWrite(trackId, "fiches", 
       [
         {
           id: ficheSnapshot.id,
@@ -1022,7 +1050,7 @@ export function addBatchChapter(
         support_url: s.support || null,
         video_url: s.video || null,
       }));
-      const { error } = await trackTable("sessions", trackId).upsert(sRows, { onConflict: "track_id,id" });
+      const { error } = await secureWrite(trackId, "sessions", sRows, { onConflict: "track_id,id" });
       if (error) throw new Error(error.message);
     }
 
@@ -1035,7 +1063,7 @@ export function addBatchChapter(
         enonce_url: td.enonce || null,
         video_url: td.video || null,
       }));
-      const { error: exErr } = await trackTable("exercises", trackId).upsert(exRows, { onConflict: "track_id,id" });
+      const { error: exErr } = await secureWrite(trackId, "exercises", exRows, { onConflict: "track_id,id" });
       if (exErr) throw new Error(exErr.message);
 
       const allCorrs: { id: string; exercise_id: string; titre: string; url: string; type: string }[] = [];
@@ -1052,9 +1080,12 @@ export function addBatchChapter(
       });
 
       if (allCorrs.length > 0) {
-        const { error: cErr } = await supabase
-          .from("exercise_corrections")
-          .upsert(allCorrs, { onConflict: "track_id,id" });
+        const { error: cErr } = await secureWrite(
+          trackId,
+          "exercise_corrections",
+          allCorrs,
+          { onConflict: "track_id,id" }
+        );
         if (cErr) throw new Error(cErr.message);
       }
     }
@@ -1067,7 +1098,7 @@ export function addBatchChapter(
         sous: f.sous || null,
         url: f.url,
       }));
-      const { error: fErr } = await trackTable("fiches", trackId).upsert(fRows, { onConflict: "track_id,id" });
+      const { error: fErr } = await secureWrite(trackId, "fiches", fRows, { onConflict: "track_id,id" });
       if (fErr) throw new Error(fErr.message);
     }
 
@@ -1108,7 +1139,7 @@ export function deleteExerciseFromChapter(
 
   enqueueCloudWrite(trackId, "Suppression TD", async () => {
     if (!supabase) return;
-    const { error } = await trackTable("exercises", trackId).delete().eq("id", exerciseId);
+    const { error } = await secureDelete(trackId, "exercises", "id", [exerciseId]);
     if (error) throw new Error(error.message);
     await mutateCloudMeta(trackId, (meta) => {
       meta.deletedExerciseIds = addUnique(meta.deletedExerciseIds, exerciseId);
@@ -1148,7 +1179,7 @@ export function deleteSessionFromChapter(
 
   enqueueCloudWrite(trackId, "Suppression séance", async () => {
     if (!supabase) return;
-    const { error } = await trackTable("sessions", trackId).delete().eq("id", sessionId);
+    const { error } = await secureDelete(trackId, "sessions", "id", [sessionId]);
     if (error) throw new Error(error.message);
     await mutateCloudMeta(trackId, (meta) => {
       meta.deletedSessionIds = addUnique(meta.deletedSessionIds, sessionId);
@@ -1213,7 +1244,7 @@ export function removeVideoFromChapter(
   enqueueCloudWrite(trackId, "Retrait vidéo", async () => {
     if (!supabase) return;
     if (!isConcours) {
-      const { error } = await trackTable("sessions", trackId).delete().eq("id", videoId);
+      const { error } = await secureDelete(trackId, "sessions", "id", [videoId]);
       if (error) throw new Error(error.message);
     }
     await mutateCloudMeta(trackId, (meta) => {
@@ -1443,10 +1474,10 @@ export function transferVideoBetweenChapters(
     await ensureChapterInSupabase(trackId, targetMod.id, targetChapterSnap);
 
     if (videoData.isCustom) {
-      await trackTable("sessions", trackId).delete().eq("id", videoData.id);
+      await secureDelete(trackId, "sessions", "id", [videoData.id]);
     }
 
-    const { error } = await trackTable("sessions", trackId).upsert(
+    const { error } = await secureWrite(trackId, "sessions", 
       [
         {
           id: newSession.id,
@@ -1554,7 +1585,7 @@ export function updateSessionInChapter(
     enqueueCloudWrite(trackId, `Modification séance « ${sessionSnap.titre} »`, async () => {
       if (!supabase) return;
       await ensureChapterInSupabase(trackId, actualModuleId, chapterSnap);
-      const { error } = await trackTable("sessions", trackId).upsert(
+      const { error } = await secureWrite(trackId, "sessions", 
         [
           {
             id: sessionId,
@@ -1627,7 +1658,7 @@ export function updateSessionInChapter(
     enqueueCloudWrite(trackId, `Personnalisation vidéo « ${newSessionSnap.titre} »`, async () => {
       if (!supabase) return;
       await ensureChapterInSupabase(trackId, actualModuleId, chapterSnap);
-      const { error } = await trackTable("sessions", trackId).upsert(
+      const { error } = await secureWrite(trackId, "sessions", 
         [
           {
             id: newSessionSnap.id,
@@ -1699,7 +1730,7 @@ export function updateFicheInChapter(
   enqueueCloudWrite(trackId, `Modification fiche « ${ficheSnap.titre} »`, async () => {
     if (!supabase) return;
     await ensureChapterInSupabase(trackId, moduleItem.id, chapterSnap);
-    const { error } = await trackTable("fiches", trackId).upsert(
+    const { error } = await secureWrite(trackId, "fiches", 
       [
         {
           id: ficheSnap.id!,
@@ -1740,10 +1771,10 @@ export function deleteFicheFromChapter(
   enqueueCloudWrite(trackId, "Suppression fiche", async () => {
     if (!supabase) return;
     if (matched?.id) {
-      const { error } = await trackTable("fiches", trackId).delete().eq("id", matched.id);
+      const { error } = await secureDelete(trackId, "fiches", "id", [matched.id]);
       if (error) throw new Error(error.message);
     } else {
-      const { error } = await trackTable("fiches", trackId).delete().eq("titre", ficheTitleOrId);
+      const { error } = await secureDelete(trackId, "fiches", "titre", [ficheTitleOrId]);
       if (error) throw new Error(error.message);
     }
     await mutateCloudMeta(trackId, (meta) => {
@@ -1836,7 +1867,7 @@ export function deleteModule(
 
   enqueueCloudWrite(trackId, "Suppression module", async () => {
     if (!supabase) return;
-    const { error } = await trackTable("chapters", trackId).delete().eq("module_id", moduleId);
+    const { error } = await secureDelete(trackId, "chapters", "module_id", [moduleId]);
     if (error) throw new Error(error.message);
     await mutateCloudMeta(trackId, (meta) => {
       meta.deletedModuleIds = addUnique(meta.deletedModuleIds, moduleId);
@@ -1942,7 +1973,7 @@ export function deleteChapter(
 
   enqueueCloudWrite(trackId, "Suppression chapitre", async () => {
     if (!supabase) return;
-    const { error } = await trackTable("chapters", trackId).delete().eq("id", chapterId);
+    const { error } = await secureDelete(trackId, "chapters", "id", [chapterId]);
     if (error) throw new Error(error.message);
     await mutateCloudMeta(trackId, (meta) => {
       meta.deletedChapterIds = addUnique(meta.deletedChapterIds, chapterId);
@@ -2217,7 +2248,7 @@ export async function pushLocalCoursesToSupabase(
             support_url: s.support || null,
             video_url: s.video || null,
           }));
-          const { error } = await trackTable("sessions", trackId).upsert(sRows, { onConflict: "track_id,id" });
+          const { error } = await secureWrite(trackId, "sessions", sRows, { onConflict: "track_id,id" });
           if (error) throw new Error(error.message);
           unsyncedSessions.forEach((s, idx) => {
             cloudSessionIds.add(s.id!);
@@ -2253,9 +2284,12 @@ export async function pushLocalCoursesToSupabase(
             enonce_url: td.enonce || null,
             video_url: td.video || null,
           }));
-          const { error: exErr } = await supabase
-            .from("exercises")
-            .upsert(exRows, { onConflict: "track_id,id" });
+          const { error: exErr } = await secureWrite(
+            trackId,
+            "exercises",
+            exRows,
+            { onConflict: "track_id,id" }
+          );
           if (exErr) throw new Error(exErr.message);
 
           const allCorrs: { id: string; exercise_id: string; titre: string; url: string; type: string }[] = [];
@@ -2271,9 +2305,12 @@ export async function pushLocalCoursesToSupabase(
             });
           });
           if (allCorrs.length > 0) {
-            const { error: cErr } = await supabase
-              .from("exercise_corrections")
-              .upsert(allCorrs, { onConflict: "track_id,id" });
+            const { error: cErr } = await secureWrite(
+              trackId,
+              "exercise_corrections",
+              allCorrs,
+              { onConflict: "track_id,id" }
+            );
             if (cErr) throw new Error(cErr.message);
           }
           pushedExercises += unsyncedExercises.length;
@@ -2287,7 +2324,7 @@ export async function pushLocalCoursesToSupabase(
             sous: f.sous || null,
             url: f.url,
           }));
-          const { error: fErr } = await trackTable("fiches", trackId).upsert(fRows, { onConflict: "track_id,id" });
+          const { error: fErr } = await secureWrite(trackId, "fiches", fRows, { onConflict: "track_id,id" });
           if (fErr) throw new Error(fErr.message);
           pushedFiches += unsyncedFiches.length;
         }
@@ -2323,7 +2360,7 @@ export async function pushLocalCoursesToSupabase(
 
     if (metaChanged) {
       cloudMeta.updatedAt = new Date().toISOString();
-      const { error: metaErr } = await trackTable("chapters", trackId).upsert(
+      const { error: metaErr } = await secureWrite(trackId, "chapters", 
         [
           {
             id: syncMetaChapterId(trackId),

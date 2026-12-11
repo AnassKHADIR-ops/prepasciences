@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, useDeferredValue, useSyncExternalStore } from "react";
+import React, { useState, useMemo, useEffect, useRef, useDeferredValue, useSyncExternalStore } from "react";
 import { CourseBookCard, LivreReference } from "./CourseBookCard";
 import { PC_REFERENCES_DATA, COLLECTIONS_LIST } from "./pcReferencesData";
 import { Search, BookmarkCheck, BookOpen, X, Plus, ChevronDown, SlidersHorizontal, CheckCircle2 } from "lucide-react";
@@ -94,6 +94,24 @@ export function ReferencesWidget({
       window.clearTimeout(clearTimer);
     };
   }, [initialBookId, focusToken]);
+
+  /* Recommandation de l'agent IA : l'ouvrage s'ouvre directement dans la
+     visionneuse intégrée (lecture seule, aucun téléchargement). */
+  const autoOpenedBookRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialBookId) return;
+    const token = `${focusToken || ""}:${initialBookId}`;
+    if (autoOpenedBookRef.current === token) return;
+
+    const timer = window.setTimeout(() => {
+      const livre = livres.find((l) => l.id === initialBookId);
+      if (!livre?.lien) return;
+      autoOpenedBookRef.current = token;
+      onOpenPdf(livre.lien, `${livre.titre}${livre.auteur ? ` — ${livre.auteur}` : ""}`);
+    }, 700);
+
+    return () => window.clearTimeout(timer);
+  }, [initialBookId, focusToken, livres, onOpenPdf]);
 
   // Formulaire d'ajout rapide
   const [newTitre, setNewTitre] = useState("");

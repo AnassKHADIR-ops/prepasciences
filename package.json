@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:isolation": "node scripts/test-tracks-isolation.mjs",
+    "test:ai": "node scripts/test-ai-agent.mjs",
     "tracks:split": "node scripts/split-tracks.mjs"
   },
   "dependencies": {

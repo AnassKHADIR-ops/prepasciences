@@ -12,11 +12,12 @@ import {
   SupabaseProfileRow,
 } from "@/lib/server/authSecurity";
 import { ProfileNotesMeta, StudentOffer, StudentStatus, UserProfile } from "@/types/auth";
+import { DEFAULT_TRACK, TRACK_IDS, type TrackId } from "@/lib/tracks";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const ALLOWED_FILIERES = new Set<UserProfile["filiere"]>(["MP", "MP*", "TSI", "Autre"]);
+const ALLOWED_FILIERES = new Set<TrackId>(TRACK_IDS);
 const ALLOWED_OFFERS = new Set<StudentOffer>(["pc", "maths", "integral"]);
 
 export async function GET() {
@@ -152,7 +153,7 @@ export async function POST(req: Request) {
     }
 
     const filiere: UserProfile["filiere"] =
-      body.filiere && ALLOWED_FILIERES.has(body.filiere) ? body.filiere : "MP*";
+      body.filiere && ALLOWED_FILIERES.has(body.filiere) ? body.filiere : DEFAULT_TRACK;
     const offer: StudentOffer =
       body.offer && ALLOWED_OFFERS.has(body.offer) ? body.offer : "pc";
     const center = String(body.center || "").trim() || "CPGE Maroc";

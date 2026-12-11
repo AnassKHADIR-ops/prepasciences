@@ -7,6 +7,7 @@ import {
   ProfileNotesMeta,
   ServerSecurityStatus,
 } from "@/types/auth";
+import type { TrackId } from "@/lib/tracks";
 
 const LEGACY_USERS_KEY_V1 = "prepasciences_users_db";
 const LEGACY_USERS_KEY_V2 = "prepasciences_users_db_v2";
@@ -202,7 +203,7 @@ export async function registerUserAsync(data: {
   password: string;
   phone?: string;
   offer?: StudentOffer;
-  filiere?: "MP" | "MP*" | "TSI" | "Autre";
+  filiere?: TrackId;
   center?: string;
   resourceRequested?: string;
 }): Promise<{ success: boolean; user?: UserProfile; error?: string }> {
@@ -283,7 +284,7 @@ export async function registerStudentAsync(data: {
   email: string;
   phone?: string;
   password?: string;
-  filiere?: "MP" | "MP*" | "TSI" | "Autre";
+  filiere?: TrackId;
   center?: string;
   offer?: StudentOffer;
   notes?: string;

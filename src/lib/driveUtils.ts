@@ -81,7 +81,11 @@ export function getYoutubeThumbnailCandidates(url: string | null | undefined): s
   ];
 }
 
-// Génère l'URL d'aperçu iframe universelle (PDF Drive ou YouTube)
+/**
+ * Aperçu LECTURE SEULE : aucun téléchargement, aucune barre d'outils.
+ * `rm=minimal` masque le bandeau Drive, la prévisualisation intégrée ne propose
+ * ni « Télécharger » ni « Imprimer ».
+ */
 export function getEmbedUrl(url: string | null | undefined): string {
   if (!url) return "about:blank";
   const str = String(url).trim();
@@ -92,18 +96,25 @@ export function getEmbedUrl(url: string | null | undefined): string {
     return `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1&controls=1&playsinline=1`;
   }
 
-  // Si c'est un PDF Google Drive
+  // Si c'est un PDF Google Drive → aperçu protégé (pas de téléchargement)
   const driveId = extractDriveFileId(str);
   if (driveId) {
-    return `https://drive.google.com/file/d/${driveId}/preview`;
+    return `https://drive.google.com/file/d/${driveId}/preview?rm=minimal&embedded=true`;
+  }
+
+  // PDF hébergé ailleurs : le visualiseur natif du navigateur est ouvert sans
+  // barre d'outils (`#toolbar=0`), donc sans bouton d'enregistrement.
+  if (/\.pdf($|\?)/i.test(str)) {
+    return `${str.split("#")[0]}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`;
   }
 
   return str;
 }
 
-// Génère le lien de téléchargement direct depuis Google Drive
+/**
+ * @deprecated Le téléchargement des ressources est DÉSACTIVÉ (contenu protégé).
+ * Conservé uniquement pour compatibilité : renvoie le lien d'aperçu.
+ */
 export function getDownloadUrl(url: string | null | undefined): string {
-  if (!url) return "";
-  const driveId = extractDriveFileId(url);
-  return driveId ? `https://drive.google.com/uc?export=download&id=${driveId}` : url;
+  return getEmbedUrl(url);
 }

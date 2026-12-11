@@ -27,7 +27,6 @@ const ts = require("typescript");
 
 const TRACKS = [
   { id: "MP", slug: "mp" },
-  { id: "MP*", slug: "mp-star" },
   { id: "PSI", slug: "psi" },
   { id: "TSI", slug: "tsi" },
   { id: "PC", slug: "pc" },
@@ -35,7 +34,7 @@ const TRACKS = [
 ];
 
 const SUP_TRACKS = ["MP", "PC", "TSI"];
-const SPE_TRACKS = ["MP", "MP*", "PSI", "PC", "TSI", "PT"];
+const SPE_TRACKS = ["MP", "PSI", "PC", "TSI", "PT"];
 
 function normalize(text) {
   return String(text || "")
@@ -52,7 +51,7 @@ const TOKEN_TO_TRACK = [
   { token: "MPSI", track: "MP" },
   { token: "PCSI", track: "PC" },
   { token: "PTSI", track: "PT" },
-  { token: "MP*", track: "MP*" },
+  { token: "MP*", track: "MP" },
   { token: "MP", track: "MP" },
   { token: "PSI", track: "PSI" },
   { token: "TSI", track: "TSI" },
@@ -91,10 +90,9 @@ function tracksForChapter(chapter, moduleNiveau) {
   }
 
   // "Cœur Spé MP" est un chapitre central du programme : il concerne aussi le
-  // programme étoilé (MP*) et le tronc commun des filières PSI/PC/TSI.
+  // tronc commun des filières PSI/PC/TSI. (MP et MP* = même filière.)
   if (/COEUR/.test(badge)) {
     found.add("MP");
-    found.add("MP*");
     if (niveau === "spe") {
       found.add("PSI");
       found.add("PC");
@@ -190,40 +188,21 @@ function main() {
 
   /** @type {Record<string, any[]>} */
   const perTrack = Object.fromEntries(TRACKS.map((t) => [t.id, []]));
-  // Chapitres explicitement affectés (badge citant une filière)
-  const explicit = Object.fromEntries(TRACKS.map((t) => [t.id, new Set()]));
 
   let chapterCount = 0;
   for (const mod of modules) {
     for (const chapter of mod.chapitres || []) {
       chapterCount++;
-      const badge = normalize(chapter.badge || "");
-      const explicitTracks = hasExplicitTrack(badge) ? tracksForChapter(chapter, mod.niveau) : [];
-      const tracks = explicitTracks.length > 0 ? explicitTracks : tracksForChapter(chapter, mod.niveau);
-
+      const tracks = tracksForChapter(chapter, mod.niveau);
       for (const trackId of tracks) {
         if (!perTrack[trackId]) continue;
         mergeChapterInto(perTrack[trackId], mod, chapter);
-        if (explicitTracks.length > 0) explicit[trackId].add(chapter.id);
       }
     }
   }
 
-  // MP* suit intégralement le programme de MP (2e année), chapitres « tronc
-  // commun » inclus. Les chapitres déjà présents (tagués MP* ou éditoriaux)
-  // sont conservés tels quels et complétés avec les TD séparés.
-  for (const mod of perTrack["MP"]) {
-    for (const chapter of mod.chapitres || []) {
-      if (chapter.niveau && chapter.niveau !== "spe") continue;
-      if (explicit["MP*"].has(chapter.id) || explicit["MP"].has(chapter.id)) {
-        mergeChapterInto(perTrack["MP*"], mod, { ...chapter, tds: [] });
-        continue;
-      }
-      if (badgeIsEditorial(chapter.badge)) {
-        mergeChapterInto(perTrack["MP*"], mod, chapter);
-      }
-    }
-  }
+  // MP et MP* sont la MÊME filière : un seul bundle « mp » couvre le programme
+  // complet (MPSI, MP et MP*), il n'y a donc aucun catalogue étoilé à dupliquer.
 
 
   const outDir = join(ROOT, "src/data/tracks");

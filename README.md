@@ -1,14 +1,21 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-## Filières CPGE indépendantes (MP, MP\*, PSI, TSI, PC, PT)
+## Filières CPGE indépendantes (MP / MP\*, PSI, TSI, PC, PT)
 
-Chaque filière possède son propre catalogue (chapitres, séances, TD, corrigés,
-fiches) et ses propres données : toute création, modification ou suppression
-dans une filière est invisible pour les autres. Architecture, migration
-Supabase et tests : **[TRACKS.md](./TRACKS.md)**.
+**MP et MP\* forment une seule filière.** Chaque filière possède son propre
+catalogue (chapitres, séances, TD, corrigés, fiches) et ses propres données :
+toute création, modification ou suppression dans une filière est invisible pour
+les autres. Architecture, migration Supabase et tests :
+**[TRACKS.md](./TRACKS.md)**.
+
+Ressources sécurisées : les documents s'affichent uniquement dans la
+visionneuse intégrée (lecture seule, aucun téléchargement). L'agent IA connaît
+toutes les rubriques et tous les documents de la filière de l'étudiant, et
+ouvre le PDF recommandé dans la page au clic.
 
 ```bash
 npm run test:isolation   # vérifie l'absence de fuite entre filières
+npm run test:ai          # vérifie les recommandations de l'agent IA
 ```
 
 ## Getting Started

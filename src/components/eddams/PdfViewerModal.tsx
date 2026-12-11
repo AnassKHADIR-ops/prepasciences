@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useId, useRef, useState } from "react";
-import { X, Download, ExternalLink, Loader2, AlertCircle, FileText } from "lucide-react";
-import { getEmbedUrl, getDownloadUrl } from "@/lib/driveUtils";
+import { X, ShieldCheck, Loader2, AlertCircle, FileText, Lock } from "lucide-react";
+import { getEmbedUrl } from "@/lib/driveUtils";
 
 export interface PdfDocOption {
   label: string;
@@ -120,7 +120,6 @@ export function PdfViewerModal({
   }, [onClose]);
 
   const embedUrl = activeUrl ? getEmbedUrl(activeUrl) : "";
-  const downloadUrl = activeUrl ? getDownloadUrl(activeUrl) : "";
   const displayTitle =
     normalizedDocs.length > 1 && activeDoc?.label
       ? `${title || "Document CPGE"} — ${activeDoc.label}`
@@ -174,28 +173,15 @@ export function PdfViewerModal({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {downloadUrl && (
-                <a
-                  href={downloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 text-xs font-semibold text-white bg-[#5B21B6] hover:bg-[#4C1D95] rounded-full transition-colors"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Télécharger</span>
-                </a>
-              )}
+              {/* Aucun téléchargement : consultation en ligne uniquement */}
 
-              <a
-                href={activeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 text-xs font-semibold text-slate-200 bg-slate-800/90 hover:bg-slate-700 border border-slate-700 rounded-full transition-colors"
-                title="Ouvrir dans Google Drive"
+              <span
+                className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 text-xs font-semibold text-slate-300 bg-slate-800/60 border border-slate-700 rounded-full"
+                title="Document sécurisé : consultation en ligne uniquement"
               >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">Drive</span>
-              </a>
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="hidden md:inline">Lecture seule</span>
+              </span>
 
               <button
                 type="button"
@@ -251,13 +237,15 @@ export function PdfViewerModal({
             <iframe
               key={embedUrl}
               src={embedUrl}
+              // Google Drive : "rm=minimal" + barre d'outils désactivée = lecture seule
+
               className="w-full flex-1 border-0 bg-[#111827]"
               title={displayTitle}
               allow="autoplay"
               onLoad={() => setLoadedUrl(embedUrl)}
             />
 
-            {/* Bandeau de marque & d'aide discret */}
+            {/* Bandeau de sécurisation : aucun lien de téléchargement */}
             <div className="bg-[#080d1a] border-t border-slate-800 px-4 py-2 flex items-center justify-between gap-3 text-[11px] text-slate-400 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <img
@@ -268,20 +256,15 @@ export function PdfViewerModal({
                 />
                 <span className="font-semibold text-purple-300 shrink-0">prepasciences.com</span>
                 <span className="hidden md:inline text-slate-600">|</span>
-                <AlertCircle className="w-3.5 h-3.5 text-[#C6A15B] shrink-0 hidden md:inline" />
+                <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0 hidden md:inline" />
                 <span className="hidden md:inline truncate">
-                  Si Google Drive restreint la prévisualisation intégrée, ouvrez le document directement :
+                  Ressource protégée — consultation en ligne uniquement, téléchargement désactivé.
                 </span>
               </div>
-              <a
-                href={activeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-purple-300 hover:text-purple-200 underline inline-flex items-center gap-1 shrink-0 ml-2"
-              >
-                <span>Ouvrir sur Drive</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
+              <span className="font-semibold text-emerald-300 inline-flex items-center gap-1 shrink-0 ml-2">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Sécurisé</span>
+              </span>
             </div>
           </div>
         </>

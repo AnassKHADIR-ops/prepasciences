@@ -6,15 +6,27 @@ export type AiProviderName = "gemini" | "groq" | "openrouter" | "local";
 
 export type AiEscalationReason = "essai" | "blocage" | "probleme";
 
+/**
+ * Ce qu'il faut ouvrir quand l'étudiant clique sur la ressource recommandée.
+ * L'ouverture se fait dans la visionneuse intégrée (lecture seule, jamais de
+ * téléchargement), à l'endroit exact du document.
+ */
+export interface AiOpenDocSpec {
+  kinds: ("enonce" | "corrige" | "fiche" | "session" | "corrige_partie")[];
+  targetId?: string;
+}
+
 export interface AiResourceRecommendation {
   id: string;
   pole: "pc" | "maths";
-  kind: "cours" | "td" | "annale" | "exercice" | "reference" | "plateforme";
+  kind: "cours" | "td" | "annale" | "exercice" | "reference" | "plateforme" | "rubrique";
   title: string;
   subtitle: string;
   href: string;
   isExternal?: boolean;
   badge?: string;
+  /** Document à afficher immédiatement dans la visionneuse intégrée. */
+  openDoc?: AiOpenDocSpec;
 }
 
 export interface AiEscalationSuggestion {
@@ -52,6 +64,8 @@ export interface AiChatRequest {
   currentPath?: string;
   stream?: boolean;
   chapterContext?: AiChapterContext;
+  /** Filière de l'étudiant : seuls SES documents peuvent être recommandés. */
+  trackId?: string;
 }
 
 export interface AiQuotaInfo {

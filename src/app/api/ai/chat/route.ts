@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit, getServerSession } from "@/lib/server/authSecurity";
 import { matchPlatformResources } from "@/lib/server/aiCatalogMatcher";
+import { matchTrackDocuments } from "@/lib/server/aiAgent";
+import { DEFAULT_TRACK, normalizeTrack, type TrackId } from "@/lib/tracks";
+import { PLATFORM_RUBRIQUES } from "@/lib/server/aiKnowledge";
 import {
   generateAiResponse,
   generateAiResponseStream,
@@ -184,11 +187,16 @@ function buildSystemInstruction(params: {
       : "Discipline : Mathématiques et/ou Physique-Chimie CPGE.";
 
   const resourceBlock = params.resourcesContext
-    ? `RESSOURCES PRÉPASCIENCES VÉRIFIÉES EN LIEN DIRECT AVEC CETTE QUESTION (Chapitres, TDs, Annales & Livres de Référence) :
+    ? `DOCUMENTS & RUBRIQUES PRÉPASCIENCES SÉLECTIONNÉS POUR CETTE QUESTION :
 ${params.resourcesContext}
-- L'interface affiche automatiquement des cartes cliquables pour ces ressources juste en dessous de ta réponse : ne rajoute PAS de liens markdown bruts ni de note promotionnelle. Cite naturellement ces chapitres, TDs ou ouvrages de référence dans ta réponse pour guider clairement l'étudiant.`
+- L'interface affiche automatiquement ces cartes cliquables sous ta réponse : l'étudiant peut OUVRIR le PDF directement dans la page (visionneuse intégrée), sans téléchargement.
+- Ne recopie pas ces liens en markdown. Nomme naturellement le chapitre, le TD, le corrigé, la fiche, l'annale ou l'ouvrage exact (« ouvre le corrigé du TD … », « la fiche de résumé du chapitre … ») : l'étudiant n'aura qu'à cliquer sur la carte correspondante.
+- Tu connais TOUT le contenu de la plateforme de l'étudiant : ses chapitres, séances, TDs, corrigés, fiches, annales de sa filière, les livres de référence et toutes les rubriques du site (cours, TD, fiches, vidéothèque, annales, bibliothèque, pôle Maths, espace candidats).`
     : `Aucune carte de ressource spécifique n'a été pré-sélectionnée pour cette requête.
-- Réponds toujours pleinement et utilement sur le fond pédagogique (méthode, notions clés du programme CPGE, conseils de travail) sans jamais répondre de façon sèche « Je ne peux pas te répondre ». Évite simplement d'inventer des URL internes fictives.`;
+- Réponds toujours pleinement et utilement sur le fond pédagogique (méthode, notions clés du programme CPGE, conseils de travail) sans jamais répondre de façon sèche « Je ne peux pas te répondre ».
+- Si l'étudiant a besoin d'un support de la plateforme, oriente-le vers la bonne RUBRIQUE par son nom :
+${PLATFORM_RUBRIQUES.map((r) => `  • ${r.title} — ${r.summary.slice(0, 110)}…`).join("\n")}
+- N'invente jamais d'URL ni de titre de document : ne cite que les rubriques ci-dessus ou les documents fournis.`;
 
   return `Tu es le Tuteur Officiel de **PrépaSciences CPGE** (Mathématiques avec Pr. Anass Khadir, Physique-Chimie avec Pr. Hassan Eddams, pour toutes les filières CPGE : MPSI, PCSI, TSI, MP, PSI, PC, PT, ECS/ECT).
 
@@ -343,6 +351,11 @@ export async function POST(req: Request) {
                 : undefined,
           }
         : undefined;
+    const trackId: TrackId =
+      normalizeTrack(typeof body.trackId === "string" ? body.trackId : null) ||
+      normalizeTrack(session.filiere) ||
+      DEFAULT_TRACK;
+
     const chapterContextLabel = chapterCtx
       ? `${chapterCtx.title}${chapterCtx.moduleTitle ? ` (${chapterCtx.moduleTitle})` : ""}${chapterCtx.niveau ? ` · ${chapterCtx.niveau === "sup" ? "Sup 1ère année" : "Spé 2ème année"}` : ""}`
       : undefined;
@@ -405,12 +418,29 @@ export async function POST(req: Request) {
       ? `${message} ${chapterCtx.title}`.trim()
       : message;
     let matched = matchQuery
-      ? matchPlatformResources(matchQuery, effectiveSubject, 4)
+      ? matchPlatformResources(matchQuery, effectiveSubject, 4, trackId)
       : {
           inferredSubject: effectiveSubject === "auto" ? ("both" as const) : effectiveSubject,
           resources: [],
           promptContext: "",
         };
+
+    // Enrichissement par les DOCUMENTS réels de la filière (PDF ouverts au clic)
+    const agentMatch = message
+      ? await matchTrackDocuments(trackId, matchQuery || message, 4)
+      : { resources: [], promptContext: "" };
+    if (agentMatch.resources.length > 0) {
+      const merged = [...agentMatch.resources];
+      for (const r of matched.resources) {
+        if (merged.length >= 4) break;
+        if (!merged.some((m) => m.title === r.title)) merged.push(r);
+      }
+      matched = {
+        inferredSubject: matched.inferredSubject,
+        resources: merged,
+        promptContext: [agentMatch.promptContext, matched.promptContext].filter(Boolean).join("\n"),
+      };
+    }
 
     if (
       matched.resources.length === 0 &&
@@ -422,7 +452,7 @@ export async function POST(req: Request) {
     ) {
       const prevUserText = [...history].reverse().find((m) => m.role === "user")?.text;
       if (prevUserText) {
-        matched = matchPlatformResources(`${prevUserText} ${message}`, effectiveSubject, 4);
+        matched = matchPlatformResources(`${prevUserText} ${message}`, effectiveSubject, 4, trackId);
       }
     }
 

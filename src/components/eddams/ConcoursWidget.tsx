@@ -40,6 +40,8 @@ import {
 } from "lucide-react";
 import { LaurelAwardIcon } from "@/components/ui/AcademicIcons";
 import { useAuth } from "@/context/AuthContext";
+import { useCourses } from "@/context/CoursesContext";
+import { DEFAULT_TRACK, type TrackId } from "@/lib/tracks";
 import type { LockCategory } from "@/components/video/FreemiumLockModal";
 import {
   getConcoursDB,
@@ -93,6 +95,7 @@ export function ConcoursWidget({
   onSelectFiliere,
 }: ConcoursWidgetProps) {
   const { currentUser, isTeacher, isAdmin, teacherViewMode, toggleTeacherViewMode } = useAuth();
+  const { trackId } = useCourses();
 
   const isMounted = useSyncExternalStore(
     () => () => {},
@@ -103,7 +106,10 @@ export function ConcoursWidget({
   const activeIsAdmin = isMounted && isAdmin;
   const isTeacherView = (activeIsTeacher || activeIsAdmin) && teacherViewMode === "teacher";
 
-  const [concoursData, setConcoursData] = useState<ConcoursBlock[]>(() => getConcoursDB());
+  // Annales de LA filière active uniquement (aucun mélange entre filières)
+  const activeTrack: TrackId = trackId || DEFAULT_TRACK;
+
+  const [concoursData, setConcoursData] = useState<ConcoursBlock[]>(() => getConcoursDB(trackId || DEFAULT_TRACK));
   const [localFiliere, setLocalFiliere] = useState<FiliereConcours | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearchQuery = useDeferredValue(searchQuery);
@@ -148,7 +154,7 @@ export function ConcoursWidget({
   );
 
   const refreshConcours = useCallback(() => {
-    setConcoursData(getConcoursDB());
+    setConcoursData(getConcoursDB(trackId || DEFAULT_TRACK));
   }, []);
 
   const handleSelectFiliere = useCallback(
@@ -303,13 +309,13 @@ export function ConcoursWidget({
     if (!concoursFormTitre.trim()) return;
 
     if (activeModal === "create_concours") {
-      addConcoursBlock({
+      addConcoursBlock(activeTrack, {
         titre: concoursFormTitre.trim(),
         meta: concoursFormMeta.trim(),
         icon: concoursFormIcon.trim() || "🏆",
       });
     } else if (activeModal === "edit_concours" && editingConcoursId) {
-      editConcoursBlock(editingConcoursId, {
+      editConcoursBlock(activeTrack, editingConcoursId, {
         titre: concoursFormTitre.trim(),
         meta: concoursFormMeta.trim(),
         icon: concoursFormIcon.trim() || "🏆",
@@ -323,7 +329,7 @@ export function ConcoursWidget({
 
   const handleDeleteConcours = (blockId: string, titre: string) => {
     if (confirm(`Confirmez-vous la suppression du concours « ${titre} » et de tous ses sujets ?`)) {
-      deleteConcoursBlock(blockId);
+      deleteConcoursBlock(activeTrack, blockId);
       refreshConcours();
     }
   };
@@ -381,7 +387,7 @@ export function ConcoursWidget({
       .filter((c) => c.url !== "");
 
     if (activeModal === "create_epreuve") {
-      addEpreuveToConcours(targetConcoursId, {
+      addEpreuveToConcours(activeTrack, targetConcoursId, {
         annee: epreuveFormAnnee.trim() || new Date().getFullYear().toString(),
         filiere: epreuveFormFiliere.trim() || selectedFiliere,
         matiere: epreuveFormMatiere.trim(),
@@ -391,7 +397,7 @@ export function ConcoursWidget({
         video: epreuveFormVideo.trim() || null,
       });
     } else if (activeModal === "edit_epreuve" && editingEpreuveId) {
-      editEpreuveInConcours(targetConcoursId, editingEpreuveId, {
+      editEpreuveInConcours(activeTrack, targetConcoursId, editingEpreuveId, {
         annee: epreuveFormAnnee.trim(),
         filiere: epreuveFormFiliere.trim(),
         matiere: epreuveFormMatiere.trim(),
@@ -409,7 +415,7 @@ export function ConcoursWidget({
   };
 
   const handleDeleteEpreuve = (blockId: string, epreuveId: string | number) => {
-    deleteEpreuveFromConcours(blockId, epreuveId);
+    deleteEpreuveFromConcours(activeTrack, blockId, epreuveId);
     refreshConcours();
   };
 
@@ -732,7 +738,7 @@ export function ConcoursWidget({
                   type="button"
                   onClick={() => {
                     if (confirm("Réinitialiser la base locale vers le catalogue officiel purgé ?")) {
-                      setConcoursData(resetConcoursDB());
+                      setConcoursData(resetConcoursDB(trackId || DEFAULT_TRACK));
                     }
                   }}
                   className="px-3 py-1.5 text-xs font-bold rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-white/15 flex items-center gap-1.5 transition-colors cursor-pointer"
