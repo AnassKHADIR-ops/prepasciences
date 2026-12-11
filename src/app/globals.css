@@ -1110,6 +1110,552 @@ dialog.ps-pdf-dialog::backdrop {
 }
 
 /* ═══════════════════════════════════════════════════════════
+   PRÉPASCIENCES — VISIONNEUSE DOCUMENTAIRE PREMIUM
+   ═══════════════════════════════════════════════════════════ */
+
+/* Palette : jour (par défaut) / nuit */
+dialog.ps-pdf-dialog {
+  --psv-bg: #f7f8fc;
+  --psv-panel: #ffffff;
+  --psv-panel-2: #f1f3fa;
+  --psv-border: rgba(15, 23, 42, 0.1);
+  --psv-ink: #0f172a;
+  --psv-ink-soft: #55607a;
+  --psv-ink-mute: #8b94a8;
+  --psv-accent: #5b21b6;
+  --psv-accent-soft: rgba(91, 33, 182, 0.09);
+  --psv-gold: #b98a3d;
+  --psv-stage: #e8eaf2;
+  --psv-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 22px -12px rgba(15, 23, 42, 0.22);
+  --psv-radius: 14px;
+  border-color: var(--psv-border);
+  background: var(--psv-bg);
+}
+
+dialog.ps-pdf-dialog--night {
+  --psv-bg: #0a0f1c;
+  --psv-panel: #111828;
+  --psv-panel-2: #172035;
+  --psv-border: rgba(148, 163, 184, 0.16);
+  --psv-ink: #eef2fb;
+  --psv-ink-soft: #aab4c9;
+  --psv-ink-mute: #74809a;
+  --psv-accent: #a78bfa;
+  --psv-accent-soft: rgba(167, 139, 250, 0.14);
+  --psv-gold: #d8b273;
+  --psv-stage: #05080f;
+  --psv-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 26px -14px rgba(0, 0, 0, 0.85);
+}
+
+.ps-pdf-shell {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--psv-bg);
+  color: var(--psv-ink);
+  font-feature-settings: "cv02", "cv03", "cv04";
+}
+
+.ps-pdf-shell:fullscreen {
+  block-size: 100dvh;
+  inline-size: 100vw;
+  border-radius: 0;
+}
+
+/* ── Barre supérieure ─────────────────────────────────────── */
+.ps-pdf-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--psv-panel);
+  border-block-end: 1px solid var(--psv-border);
+  flex: none;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.ps-pdf-identity {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-inline-size: 0;
+}
+
+.ps-pdf-logo {
+  inline-size: 34px;
+  block-size: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(91, 33, 182, 0.18), 0 4px 10px -6px rgba(91, 33, 182, 0.5);
+}
+
+.ps-pdf-logo img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.ps-pdf-heading {
+  min-inline-size: 0;
+}
+
+.ps-pdf-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 1px;
+}
+
+.ps-pdf-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(135deg, #6d28d9, #4c1d95);
+  flex: none;
+}
+
+.ps-pdf-badge--corrige {
+  background: linear-gradient(135deg, #0f766e, #065f46);
+}
+
+.ps-pdf-brand {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--psv-accent);
+}
+
+.ps-pdf-count {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--psv-ink-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.ps-pdf-title {
+  margin: 0;
+  font-family: var(--font-display, inherit);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--psv-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps-pdf-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+}
+
+.ps-pdf-secure {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  color: #047857;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.24);
+  white-space: nowrap;
+}
+
+dialog.ps-pdf-dialog--night .ps-pdf-secure {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.ps-pdf-close {
+  inline-size: 32px;
+  block-size: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--psv-border);
+  background: var(--psv-panel-2);
+  color: var(--psv-ink-soft);
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.ps-pdf-close:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+  transform: rotate(90deg);
+}
+
+/* ── Barre d'outils ───────────────────────────────────────── */
+.ps-pdf-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: var(--psv-panel-2);
+  border-block-end: 1px solid var(--psv-border);
+  flex: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ps-pdf-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+.ps-pdf-toolgroup {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.ps-pdf-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  block-size: 32px;
+  min-inline-size: 32px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid var(--psv-border);
+  background: var(--psv-panel);
+  color: var(--psv-ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.ps-pdf-tool:hover:not(:disabled) {
+  background: var(--psv-accent-soft);
+  color: var(--psv-accent);
+  border-color: rgba(91, 33, 182, 0.32);
+}
+
+.ps-pdf-tool[aria-pressed="true"] {
+  background: var(--psv-accent);
+  border-color: var(--psv-accent);
+  color: #fff;
+}
+
+.ps-pdf-tool:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.ps-pdf-tool:focus-visible,
+.ps-pdf-close:focus-visible,
+.ps-pdf-tab:focus-visible {
+  outline: 2px solid var(--psv-accent);
+  outline-offset: 2px;
+}
+
+.ps-pdf-zoom {
+  min-inline-size: 52px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ps-pdf-divider {
+  inline-size: 1px;
+  block-size: 18px;
+  background: var(--psv-border);
+  flex: none;
+  margin-inline: 2px;
+}
+
+/* ── Onglets documents ────────────────────────────────────── */
+.ps-pdf-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: var(--psv-panel);
+  border-block-end: 1px solid var(--psv-border);
+  flex: none;
+}
+
+.ps-pdf-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--psv-border);
+  background: var(--psv-panel-2);
+  color: var(--psv-ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.ps-pdf-tab:hover {
+  border-color: rgba(91, 33, 182, 0.32);
+  color: var(--psv-accent);
+}
+
+.ps-pdf-tab--active {
+  background: var(--psv-accent);
+  border-color: var(--psv-accent);
+  color: #fff;
+  box-shadow: 0 4px 12px -6px rgba(91, 33, 182, 0.7);
+}
+
+.ps-pdf-tab__label {
+  max-inline-size: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Scène documentaire ───────────────────────────────────── */
+.ps-pdf-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+  display: flex;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(91, 33, 182, 0.06), transparent 70%),
+    var(--psv-stage);
+}
+
+.ps-pdf-frame {
+  flex: 1 1 auto;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 320px;
+  border: 0;
+  background: var(--psv-stage);
+  transform-origin: top center;
+  transition: transform 0.18s ease;
+}
+
+.ps-pdf-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: color-mix(in oklab, var(--psv-stage) 88%, transparent);
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+}
+
+.ps-pdf-loading__ring {
+  inline-size: 46px;
+  block-size: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--psv-panel);
+  color: var(--psv-accent);
+  box-shadow: var(--psv-shadow);
+}
+
+.ps-pdf-loading__text {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--psv-ink-soft);
+}
+
+.ps-pdf-loading__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--psv-ink-mute);
+}
+
+.ps-pdf-error {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px;
+  text-align: center;
+  color: var(--psv-ink-soft);
+  font-size: 12.5px;
+}
+
+.ps-pdf-error > svg {
+  color: #f59e0b;
+}
+
+.ps-pdf-error__hint {
+  font-size: 11px;
+  color: var(--psv-ink-mute);
+}
+
+/* ── Pied de page ─────────────────────────────────────────── */
+.ps-pdf-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 14px;
+  background: var(--psv-panel);
+  border-block-start: 1px solid var(--psv-border);
+  font-size: 10.5px;
+  color: var(--psv-ink-mute);
+  flex: none;
+}
+
+.ps-pdf-footer__left,
+.ps-pdf-footer__right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.ps-pdf-footer__left img {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 4px;
+  background: #fff;
+  padding: 1px;
+  object-fit: contain;
+  flex: none;
+}
+
+.ps-pdf-footer__brand {
+  font-weight: 700;
+  color: var(--psv-accent);
+  flex: none;
+}
+
+.ps-pdf-footer__dot {
+  color: var(--psv-border);
+}
+
+.ps-pdf-footer__note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps-pdf-footer__shield {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: #059669;
+  flex: none;
+}
+
+dialog.ps-pdf-dialog--night .ps-pdf-footer__shield {
+  color: #34d399;
+}
+
+.ps-pdf-kbd {
+  display: none;
+  align-items: center;
+  gap: 3px;
+}
+
+.ps-pdf-kbd kbd {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 17px;
+  block-size: 17px;
+  padding: 0 4px;
+  font-family: inherit;
+  font-size: 9.5px;
+  font-weight: 700;
+  border-radius: 4px;
+  color: var(--psv-ink-soft);
+  background: var(--psv-panel-2);
+  border: 1px solid var(--psv-border);
+  box-shadow: 0 1px 0 var(--psv-border);
+}
+
+@media (min-width: 900px) {
+  .ps-pdf-kbd {
+    display: inline-flex;
+  }
+}
+
+/* ── Densité compacte : maximise la surface du document ───── */
+dialog.ps-pdf-dialog--compact .ps-pdf-header {
+  padding-block: 6px;
+}
+
+dialog.ps-pdf-dialog--compact .ps-pdf-logo {
+  inline-size: 26px;
+  block-size: 26px;
+}
+
+dialog.ps-pdf-dialog--compact .ps-pdf-footer {
+  padding-block: 4px;
+}
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 767px) {
+  .ps-pdf-hide-md {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .ps-pdf-hide-sm {
+    display: none;
+  }
+
+  .ps-pdf-header {
+    padding: 8px 10px;
+  }
+
+  .ps-pdf-toolbar {
+    padding: 6px 10px;
+  }
+
+  .ps-pdf-title {
+    font-size: 12.5px;
+  }
+
+  .ps-pdf-footer__note {
+    display: none;
+  }
+}
+
+/* Respecte la préférence système pour un rendu plus sobre */
+@media (prefers-reduced-motion: reduce) {
+  .ps-pdf-frame,
+  .ps-pdf-close,
+  .ps-pdf-tool,
+  .ps-pdf-tab {
+    transition: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
    PRÉPASCIENCES — COURSE EXPLORER MINIMALIST PREMIUM (STYLE #cours-mp-w)
    ═══════════════════════════════════════════════════════════ */
 .ps-course-hero {
