@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useSyncExternalStore } from "react";
+import React, { useState, useMemo, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useCourses } from "@/context/CoursesContext";
@@ -8,6 +8,7 @@ import { StudentStatus, StudentOffer, UserProfile } from "@/types/auth";
 import { parseNotesMeta } from "@/lib/authStore";
 import { BatchDocumentEntry } from "@/types/courses";
 import { EddamsNavbar } from "@/components/eddams/EddamsNavbar";
+import { activeTracks, getTrack } from "@/lib/tracks";
 import {
   Users,
   PlusCircle,
@@ -62,6 +63,8 @@ export default function DashboardProfPage() {
 
   const {
     courses,
+    trackId,
+    setTrackId,
     cloudSync,
     syncWithCloud,
     createSession,
@@ -75,6 +78,8 @@ export default function DashboardProfPage() {
     editChapter,
     removeChapter,
   } = useCourses();
+
+  const activeTrack = getTrack(trackId);
 
   // Navigation par onglets
   const [activeTab, setActiveTab] = useState<
@@ -358,6 +363,17 @@ export default function DashboardProfPage() {
   const [selectedModuleId, setSelectedModuleId] = useState<string>(courses[0]?.id || "em");
   const currentModule = useMemo(() => courses.find((m) => m.id === selectedModuleId), [courses, selectedModuleId]);
   const [selectedChapterId, setSelectedChapterId] = useState<string>(courses[0]?.chapitres[0]?.id || "");
+  const [batchModuleId, setBatchModuleId] = useState<string>(courses[0]?.id || "");
+
+  // Changement de filière : les sélections module/chapitre de l'ancienne filière
+  // deviennent invalides (les identifiants n'existent que dans leur filière).
+  const [selectionTrack, setSelectionTrack] = useState(trackId);
+  if (selectionTrack !== trackId) {
+    setSelectionTrack(trackId);
+    setSelectedModuleId(courses[0]?.id || "");
+    setSelectedChapterId(courses[0]?.chapitres[0]?.id || "");
+    setBatchModuleId(courses[0]?.id || "");
+  }
 
   const handleModuleSelect = (modId: string) => {
     setSelectedModuleId(modId);
@@ -474,7 +490,6 @@ export default function DashboardProfPage() {
   // ══════════════════════════════════════════════════════════════════════════
   // TAB 3 : IMPORTATION GROUPÉE DE CHAPITRE (BATCH DRIVE UPLOAD)
   // ══════════════════════════════════════════════════════════════════════════
-  const [batchModuleId, setBatchModuleId] = useState<string>("em");
   const [batchChapterNum, setBatchChapterNum] = useState<number>(5);
   const [batchChapterTitle, setBatchChapterTitle] = useState("");
   const [batchChapterDesc, setBatchChapterDesc] = useState("");
@@ -908,6 +923,63 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-8 space-y-6">
+        {/* ══════════════════════════════════════════════════════════════════
+            SÉLECTEUR DE FILIÈRE — ISOLATION STRICTE
+            Tout ce qui est créé/modifié ici appartient UNIQUEMENT à la
+            filière sélectionnée : les autres filières ne sont jamais touchées.
+            ══════════════════════════════════════════════════════════════════ */}
+        <div
+          className={`rounded-2xl border p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3 ${
+            theme === "dark" ? "bg-slate-900 border-slate-700" : "bg-white border-slate-200"
+          }`}
+        >
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-[11px] font-black uppercase tracking-wider font-mono text-slate-500 dark:text-slate-400">
+              Filière éditée
+            </span>
+            <span
+              className={`px-2.5 py-1 rounded-full text-[11px] font-black ${
+                theme === "dark" ? "bg-purple-600 text-white" : "bg-[#162A4A] text-white"
+              }`}
+            >
+              {activeTrack.label}
+            </span>
+          </div>
+
+          <div className="flex items-center flex-wrap gap-1.5">
+            {activeTracks().map((track) => {
+              const isSel = track.id === trackId;
+              return (
+                <button
+                  key={track.id}
+                  type="button"
+                  aria-pressed={isSel}
+                  onClick={() => {
+                    if (isSel) return;
+                    setTrackId(track.id);
+                    setSelectedChapterId("");
+                    showToast("success", `Filière ${track.shortLabel} — espace indépendant chargé.`);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    isSel
+                      ? "bg-emerald-600 border-emerald-500 text-white shadow-xs"
+                      : theme === "dark"
+                      ? "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500"
+                      : "bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-400"
+                  }`}
+                >
+                  {track.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="flex-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400 min-w-[220px]">
+            🔒 Chaque filière possède ses propres chapitres, séances, TD et fiches. Ajouter ou retirer
+            une ressource ici ne modifie <strong>jamais</strong> les autres filières.
+          </p>
+        </div>
+
         {/* Titre & Sous-titre officiels du Tableau de bord (Conforme à la maquette) */}
         <div className="pt-2 pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">

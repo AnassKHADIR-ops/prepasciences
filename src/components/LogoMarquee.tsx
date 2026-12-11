@@ -5,6 +5,8 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { BookOpen, Atom, ExternalLink, ArrowRight } from "lucide-react";
 import { getActiveMathMarqueeItems, getActivePcCourses } from "@/data/platformCoursesSync";
+import { useCourses } from "@/context/CoursesContext";
+import { DEFAULT_TRACK } from "@/lib/tracks";
 
 interface LogoMarqueeProps {
   variant?: "dark" | "light";
@@ -12,10 +14,14 @@ interface LogoMarqueeProps {
 
 export default function LogoMarquee({ variant = "light" }: LogoMarqueeProps) {
   const isLight = variant === "light";
+  const { courses, trackId } = useCourses();
 
-  // Synchronisation dynamique : Détection automatique des cours avec ressources réelles
+  // Synchronisation dynamique : uniquement le contenu de la filière active
   const mathCourses = useMemo(() => getActiveMathMarqueeItems(), []);
-  const pcCourses = useMemo(() => getActivePcCourses(), []);
+  const pcCourses = useMemo(
+    () => getActivePcCourses(trackId || DEFAULT_TRACK, courses),
+    [trackId, courses]
+  );
 
   // Défilement continu sans à-coups : duplication équilibrée (4x)
   const duplicatedMathCourses = useMemo(

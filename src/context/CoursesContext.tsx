@@ -16,7 +16,8 @@ import {
   SessionSupportItem,
   ChapitreItem,
 } from "@/types/courses";
-import { PC_COURSES_DATA } from "@/components/eddams/pcCoursesData";
+import { getStaticModules } from "@/data/tracks";
+import { DEFAULT_TRACK, TrackId, normalizeTrack } from "@/lib/tracks";
 import {
   getCoursesDB,
   addSessionToChapter,
@@ -59,6 +60,9 @@ export interface SyncWithCloudResult {
 }
 
 interface CoursesContextType {
+  /** Filière active : tout le contenu exposé ici provient de CETTE filière. */
+  trackId: TrackId;
+  setTrackId: (track: TrackId) => void;
   courses: ModuleCoursBlock[];
   chapterOrderByLevel: ChapterOrderByLevel;
   cloudSync: CloudSyncSnapshot;
@@ -185,6 +189,53 @@ interface CoursesContextType {
 
 const CoursesContext = createContext<CoursesContextType | undefined>(undefined);
 
+const TRACK_BINDING_EVENT = "prepasciences:track-change";
+
+/** Filière initiale : ?filiere= (URL) > filière du profil > filière par défaut. */
+function readPreferredTrack(user: { filiere?: string } | null): TrackId {
+  if (typeof window === "undefined") return DEFAULT_TRACK;
+  return (
+    normalizeTrack(new URLSearchParams(window.location.search).get("filiere")) ||
+    normalizeTrack(user?.filiere) ||
+    DEFAULT_TRACK
+  );
+}
+
+/**
+ * Garde toutes les instances de contexte alignées : lorsqu'un composant change
+ * de filière, les autres fournisseurs s'alignent sur la même (sans recharger
+ * ni mélanger les catalogues).
+ */
+function useTrackBinding(loadTrack: (track: TrackId) => void) {
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onTrackChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ track?: string }>).detail;
+      const next = normalizeTrack(detail?.track);
+      if (next) loadTrack(next);
+    };
+    window.addEventListener(TRACK_BINDING_EVENT, onTrackChange);
+    return () => window.removeEventListener(TRACK_BINDING_EVENT, onTrackChange);
+  }, [loadTrack]);
+}
+
+/** Aligne la filière sur l'URL / le profil, sans setState synchrone dans l'effet. */
+function useApplyPreferredTrack(
+  loadTrack: (track: TrackId) => void,
+  user: { filiere?: string; id?: string } | null,
+  pathname: string | null
+) {
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const fromUrl = normalizeTrack(new URLSearchParams(window.location.search).get("filiere"));
+    const fromProfile = normalizeTrack(user?.filiere);
+    const next = fromUrl || fromProfile;
+    if (!next) return;
+    const timer = setTimeout(() => loadTrack(next), 0);
+    return () => clearTimeout(timer);
+  }, [user?.id, user?.filiere, pathname, loadTrack]);
+}
+
 export function CoursesProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { currentUser, isTeacher, isAdmin } = useAuth();
@@ -193,18 +244,79 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
     Boolean(pathname?.startsWith("/eddams")) ||
     (Boolean(pathname?.startsWith("/dashboard-prof")) && canPublishToCloud);
 
-  // Initialisation identique SSR/Client (zéro erreur d'hydratation React), puis synchronisation Cloud immédiate dans useEffect
-  const [courses, setCourses] = useState<ModuleCoursBlock[]>(PC_COURSES_DATA);
-  const [chapterOrderByLevel, setChapterOrderByLevel] = useState<ChapterOrderByLevel>({});
+  // ── Filière active ────────────────────────────────────────────────────────
+  // Priorité : ?filiere= (URL) > filière du profil connecté > filière par défaut.
+  // Tout le contenu exposé par ce contexte provient EXCLUSIVEMENT de cette filière.
+  const [catalog, setCatalog] = useState<{
+    track: TrackId;
+    courses: ModuleCoursBlock[];
+    order: ChapterOrderByLevel;
+  }>(() => {
+    const initial = readPreferredTrack(currentUser as { filiere?: string } | null);
+    return {
+      track: initial,
+      courses: getCoursesDB(initial),
+      order: getChapterOrderByLevel(initial),
+    };
+  });
+
+  const trackId = catalog.track;
+  const courses = catalog.courses;
+  const chapterOrderByLevel = catalog.order;
+
+  /**
+   * Bascule atomique de filière : catalogue + ordre de la NOUVELLE filière sont
+   * installés dans le même état React. Aucune donnée de l'ancienne filière ne
+   * survit au changement (isolation stricte à l'écran).
+   */
+  const loadTrack = useCallback((track: TrackId) => {
+    setCatalog({
+      track,
+      courses: getCoursesDB(track),
+      order: getChapterOrderByLevel(track),
+    });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(TRACK_BINDING_EVENT, { detail: { track } }));
+    }
+  }, []);
+
+  const setTrackId = useCallback(
+    (track: TrackId) => {
+      if (track === trackId) return;
+      // Mise à jour immédiate (aucun rendu intermédiaire avec l'ancienne filière)
+      loadTrack(track);
+    },
+    [trackId, loadTrack]
+  );
+
+  // Plusieurs instances de <CoursesProvider> ne doivent pas rester désynchronisées :
+  // toute autre instance écoute cet événement et applique la même filière.
+  useTrackBinding(loadTrack);
+
+  // Changement d'URL (?filiere=...) ou de compte connecté : on s'aligne sur la
+  // filière demandée, dans une microtâche (jamais pendant le rendu du parent).
+  useApplyPreferredTrack(loadTrack, currentUser as { filiere?: string } | null, pathname);
+
+  const setCourses = useCallback((next: ModuleCoursBlock[]) => {
+    setCatalog((prev) => ({ ...prev, courses: next }));
+  }, []);
+
+  const setChapterOrderByLevel = useCallback((next: ChapterOrderByLevel) => {
+    setCatalog((prev) => ({ ...prev, order: next }));
+  }, []);
+
   const [cloudSync, setCloudSync] = useState<CloudSyncSnapshot>(() => getCloudSyncState());
 
   const lastPullTsRef = useRef<number>(0);
   const syncInFlightRef = useRef<boolean>(false);
 
   const refreshCourses = useCallback(() => {
-    setCourses(getCoursesDB());
-    setChapterOrderByLevel(getChapterOrderByLevel());
-  }, []);
+    setCatalog({
+      track: trackId,
+      courses: getCoursesDB(trackId),
+      order: getChapterOrderByLevel(trackId),
+    });
+  }, [trackId]);
 
   // Abonnement à l'état observable de synchronisation Cloud
   useEffect(() => {
@@ -228,14 +340,14 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
       try {
         const shouldPush = options?.pushLocal ?? canPublishToCloud;
         if (shouldPush && canPublishToCloud) {
-          pushRes = await pushLocalCoursesToSupabase();
+          pushRes = await pushLocalCoursesToSupabase(trackId);
         }
-        const data = await syncCoursesFromSupabase();
+        const data = await syncCoursesFromSupabase(trackId);
         lastPullTsRef.current = Date.now();
         if (data && data.length > 0) {
           setCourses(data);
         }
-        setChapterOrderByLevel(getChapterOrderByLevel());
+        setChapterOrderByLevel(getChapterOrderByLevel(trackId));
         return pushRes;
       } finally {
         syncInFlightRef.current = false;
@@ -248,7 +360,7 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!needsCoursesSync) return;
     syncWithCloud({ pushLocal: canPublishToCloud });
-  }, [needsCoursesSync, currentUser?.id, canPublishToCloud, syncWithCloud]);
+  }, [needsCoursesSync, currentUser?.id, canPublishToCloud, syncWithCloud, trackId]);
 
   // 2. Re-synchronisation automatique au retour sur l'onglet (throttlée à 30s car Realtime gère le temps réel)
   useEffect(() => {
@@ -266,7 +378,7 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", triggerRefresh);
       document.removeEventListener("visibilitychange", triggerRefresh);
     };
-  }, [needsCoursesSync, syncWithCloud]);
+  }, [needsCoursesSync, syncWithCloud, trackId]);
 
   // 3. Abonnement Temps Réel Supabase (uniquement sur les routes Cours / Dashboard)
   useEffect(() => {
@@ -281,23 +393,23 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
     };
 
     const channel = supabase
-      .channel("prepasciences-courses-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "chapters" }, schedulePull)
-      .on("postgres_changes", { event: "*", schema: "public", table: "sessions" }, schedulePull)
-      .on("postgres_changes", { event: "*", schema: "public", table: "exercises" }, schedulePull)
+      .channel(`prepasciences-courses-realtime:${trackId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "chapters", filter: `track_id=eq.${trackId}` }, schedulePull)
+      .on("postgres_changes", { event: "*", schema: "public", table: "sessions", filter: `track_id=eq.${trackId}` }, schedulePull)
+      .on("postgres_changes", { event: "*", schema: "public", table: "exercises", filter: `track_id=eq.${trackId}` }, schedulePull)
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "exercise_corrections" },
+        { event: "*", schema: "public", table: "exercise_corrections", filter: `track_id=eq.${trackId}` },
         schedulePull
       )
-      .on("postgres_changes", { event: "*", schema: "public", table: "fiches" }, schedulePull)
+      .on("postgres_changes", { event: "*", schema: "public", table: "fiches", filter: `track_id=eq.${trackId}` }, schedulePull)
       .subscribe();
 
     return () => {
       if (debounceTimer) clearTimeout(debounceTimer);
       supabase?.removeChannel(channel);
     };
-  }, [needsCoursesSync, syncWithCloud]);
+  }, [needsCoursesSync, syncWithCloud, trackId]);
 
   const createSession = (
     moduleId: string,
@@ -311,7 +423,8 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
       isConcours?: boolean;
     }
   ) => {
-    const res = addSessionToChapter(moduleId, chapterId, session);
+    const res = addSessionToChapter(
+      trackId,moduleId, chapterId, session);
     if (res) refreshCourses();
     return res;
   };
@@ -329,13 +442,15 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
       isConcours?: boolean;
     }
   ) => {
-    const res = updateSessionInChapter(moduleId, chapterId, sessionId, updates);
+    const res = updateSessionInChapter(
+      trackId,moduleId, chapterId, sessionId, updates);
     if (res) refreshCourses();
     return res;
   };
 
   const deleteSession = (moduleId: string, chapterId: string, sessionId: string) => {
-    const res = deleteSessionFromChapter(moduleId, chapterId, sessionId);
+    const res = deleteSessionFromChapter(
+      trackId,moduleId, chapterId, sessionId);
     if (res) refreshCourses();
     return res;
   };
@@ -346,7 +461,8 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
     videoId: string,
     isConcours?: boolean
   ) => {
-    const res = removeVideoFromChapter(moduleId, chapterId, videoId, isConcours);
+    const res = removeVideoFromChapter(
+      trackId,moduleId, chapterId, videoId, isConcours);
     if (res) refreshCourses();
     return res;
   };
@@ -357,13 +473,15 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
     newOrder: string[],
     isConcours?: boolean
   ) => {
-    const res = reorderChapterVideos(moduleId, chapterId, newOrder, isConcours);
+    const res = reorderChapterVideos(
+      trackId,moduleId, chapterId, newOrder, isConcours);
     if (res) refreshCourses();
     return res;
   };
 
   const restoreVideos = (moduleId: string, chapterId: string, isConcours?: boolean) => {
-    const res = restoreChapterVideos(moduleId, chapterId, isConcours);
+    const res = restoreChapterVideos(
+      trackId,moduleId, chapterId, isConcours);
     if (res) refreshCourses();
     return res;
   };
@@ -389,6 +507,7 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
     sourceIsConcours?: boolean
   ) => {
     const res = transferVideoBetweenChapters(
+      trackId,
       sourceModuleId,
       sourceChapterId,
       targetModuleId,
@@ -413,13 +532,15 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
       videoUrl?: string;
     }
   ) => {
-    const res = addExerciseToChapter(moduleId, chapterId, exercise);
+    const res = addExerciseToChapter(
+      trackId,moduleId, chapterId, exercise);
     if (res) refreshCourses();
     return res;
   };
 
   const deleteExercise = (moduleId: string, chapterId: string, exerciseId: string) => {
-    const res = deleteExerciseFromChapter(moduleId, chapterId, exerciseId);
+    const res = deleteExerciseFromChapter(
+      trackId,moduleId, chapterId, exerciseId);
     if (res) refreshCourses();
     return res;
   };
@@ -429,7 +550,8 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
     chapterId: string,
     fiche: { titre: string; sous?: string; drivePdfUrl: string }
   ) => {
-    const res = addFicheToChapter(moduleId, chapterId, fiche);
+    const res = addFicheToChapter(
+      trackId,moduleId, chapterId, fiche);
     if (res) refreshCourses();
     return res;
   };
@@ -440,13 +562,15 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
     ficheId: string,
     updates: { titre?: string; sous?: string; url?: string }
   ) => {
-    const res = updateFicheInChapter(moduleId, chapterId, ficheId, updates);
+    const res = updateFicheInChapter(
+      trackId,moduleId, chapterId, ficheId, updates);
     if (res) refreshCourses();
     return res;
   };
 
   const deleteFiche = (moduleId: string, chapterId: string, ficheTitleOrId: string) => {
-    const res = deleteFicheFromChapter(moduleId, chapterId, ficheTitleOrId);
+    const res = deleteFicheFromChapter(
+      trackId,moduleId, chapterId, ficheTitleOrId);
     if (res) refreshCourses();
     return res;
   };
@@ -456,7 +580,8 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
     chapterData: { num: number; titre: string; description: string; badge?: string },
     documents: BatchDocumentEntry[]
   ) => {
-    const res = addBatchChapter(moduleId, chapterData, documents);
+    const res = addBatchChapter(
+      trackId,moduleId, chapterData, documents);
     if (res) refreshCourses();
     return res;
   };
@@ -468,7 +593,8 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
     description?: string;
     niveau?: "sup" | "spe";
   }) => {
-    const res = addModule(moduleData);
+    const res = addModule(
+      trackId,moduleData);
     if (res) refreshCourses();
     return Boolean(res);
   };
@@ -477,13 +603,15 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
     moduleId: string,
     updates: { titre?: string; icon?: string; description?: string }
   ) => {
-    const res = updateModule(moduleId, updates);
+    const res = updateModule(
+      trackId,moduleId, updates);
     if (res) refreshCourses();
     return res;
   };
 
   const removeModule = (moduleId: string) => {
-    const res = deleteModule(moduleId);
+    const res = deleteModule(
+      trackId,moduleId);
     if (res) refreshCourses();
     return res;
   };
@@ -498,7 +626,8 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
       badge?: string;
     }
   ): ChapitreItem | null => {
-    const res = addChapterToModule(moduleId, chapterData);
+    const res = addChapterToModule(
+      trackId,moduleId, chapterData);
     if (res) refreshCourses();
     return res;
   };
@@ -508,19 +637,22 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
     chapterId: string,
     updates: { num?: number; titre?: string; description?: string; badge?: string }
   ) => {
-    const res = updateChapter(moduleId, chapterId, updates);
+    const res = updateChapter(
+      trackId,moduleId, chapterId, updates);
     if (res) refreshCourses();
     return res;
   };
 
   const removeChapter = (moduleId: string, chapterId: string) => {
-    const res = deleteChapter(moduleId, chapterId);
+    const res = deleteChapter(
+      trackId,moduleId, chapterId);
     if (res) refreshCourses();
     return res;
   };
 
   const reorderChapters = (niveau: "sup" | "spe", orderedChapterIds: string[]) => {
-    const res = reorderChaptersForLevel(niveau, orderedChapterIds);
+    const res = reorderChaptersForLevel(
+      trackId,niveau, orderedChapterIds);
     if (res) refreshCourses();
     return res;
   };
@@ -528,6 +660,8 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
   return (
     <CoursesContext.Provider
       value={{
+        trackId,
+        setTrackId,
         courses,
         chapterOrderByLevel,
         cloudSync,

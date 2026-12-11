@@ -1,5 +1,6 @@
-import { PC_COURSES_DATA } from "@/components/eddams/pcCoursesData";
-import { ChapitreItem } from "@/types/courses";
+import { ChapitreItem, ModuleCoursBlock } from "@/types/courses";
+import type { TrackId } from "@/lib/tracks";
+import { getStaticModules } from "@/data/tracks";
 import { getActiveMathCourses, MathCourseItem } from "./mathCoursesData";
 
 export interface MarqueeCourseItem {
@@ -77,10 +78,13 @@ export function countChapterValidDocuments(chap: ChapitreItem): number {
 
 // Extraction dynamique des cours de Physique-Chimie ayant des documents RÉELS dans la plateforme (Pr. Eddams)
 // Si aucun document n'a été téléversé / ajouté pour un chapitre, ce chapitre n'est PAS affiché dans le carrousel.
-export function getActivePcCourses(): MarqueeCourseItem[] {
+export function getActivePcCourses(trackId: TrackId, modulesOverride?: ModuleCoursBlock[]): MarqueeCourseItem[] {
   const items: MarqueeCourseItem[] = [];
 
-  for (const moduleItem of PC_COURSES_DATA) {
+  // Le carrousel ne montre que le contenu de LA filière demandée.
+  const modules = modulesOverride && modulesOverride.length > 0 ? modulesOverride : getStaticModules(trackId);
+
+  for (const moduleItem of modules) {
     for (const chap of moduleItem.chapitres) {
       const realDocsCount = countChapterValidDocuments(chap);
 

@@ -2,7 +2,9 @@
 
 import React, { useState, useMemo, useEffect, useDeferredValue, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { PC_COURSES_DATA } from "./pcCoursesData";
+import { getStaticModules } from "@/data/tracks";
+import { DEFAULT_TRACK, activeTracks, type TrackId } from "@/lib/tracks";
+import { useRouter } from "next/navigation";
 import { ChapitreItem, CourseSession, CourseExercise, CourseFiche, CorrigeItem, SessionSupportItem } from "@/types/courses";
 import {
   Search,
@@ -2280,7 +2282,20 @@ export function CoursesWidget({
     createModule,
     editModule,
     removeModule,
+    trackId,
   } = useCourses();
+
+  // Filière dont le contenu est affiché : TOUJOURS celle du contexte (URL/profil),
+  // jamais un repli sur un catalogue global (isolation stricte par filière).
+  const activeTrackId: TrackId = trackId || DEFAULT_TRACK;
+
+  // Changer de filière = charger un catalogue totalement différent.
+  const router = useRouter();
+  const goToTrack = (next: TrackId) => {
+    const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
+    params.set("filiere", next);
+    router.push(`${typeof window !== "undefined" ? window.location.pathname : "/eddams"}?${params.toString()}`);
+  };
 
   const isMounted = useSyncExternalStore(
     () => () => {},
@@ -2305,7 +2320,9 @@ export function CoursesWidget({
   const selectedNiveau = initialNiveau !== undefined ? initialNiveau : localNiveau;
 
   // Filière active (PSI par défaut, MP, PC, TSI, Toutes)
-  const [selectedFiliere, setSelectedFiliere] = useState<FiliereCPGE | "ALL">("PSI");
+  const [selectedFiliere, setSelectedFiliere] = useState<FiliereCPGE | "ALL">(
+    (activeTrackId as FiliereCPGE) || "ALL"
+  );
   const [courseViewMode, setCourseViewMode] = useState<"chapitres" | "videotheque">("chapitres");
   const [searchQuery, setSearchQuery] = useState("");
   const [moduleSelection, setModuleSelection] = useState<{
@@ -2380,7 +2397,7 @@ export function CoursesWidget({
     sourceChapter: ChapitreItem & { moduleId?: string; moduleTitre?: string },
     isConcours: boolean
   ) => {
-    const allMods = courses && courses.length > 0 ? courses : PC_COURSES_DATA;
+    const allMods = courses && courses.length > 0 ? courses : getStaticModules(activeTrackId);
     const srcModId = sourceChapter.moduleId || allMods[0]?.id || "";
     setTransferModalData({ video, sourceChapter, isConcours });
     setTransferTargetModuleId(srcModId);
@@ -2393,7 +2410,7 @@ export function CoursesWidget({
 
   const handleTransferModuleChange = (modId: string) => {
     setTransferTargetModuleId(modId);
-    const allMods = courses && courses.length > 0 ? courses : PC_COURSES_DATA;
+    const allMods = courses && courses.length > 0 ? courses : getStaticModules(activeTrackId);
     const mod = allMods.find((m) => m.id === modId);
     if (mod && mod.chapitres.length > 0) {
       const otherChap = mod.chapitres.find((c) => c.id !== transferModalData?.sourceChapter.id) || mod.chapitres[0];
@@ -2406,7 +2423,7 @@ export function CoursesWidget({
   const handleConfirmTransfer = () => {
     if (!transferModalData || !transferTargetChapterId) return;
     const { video, sourceChapter, isConcours } = transferModalData;
-    const allMods = courses && courses.length > 0 ? courses : PC_COURSES_DATA;
+    const allMods = courses && courses.length > 0 ? courses : getStaticModules(activeTrackId);
     const success = transferVideo(
       sourceChapter.moduleId || activeModule,
       sourceChapter.id,
@@ -2642,7 +2659,7 @@ export function CoursesWidget({
   const concoursDB = useMemo(() => getConcoursDB(), []);
 
   const activeCoursesData = useMemo(() => {
-    const base = courses && courses.length > 0 ? courses : PC_COURSES_DATA;
+    const base = courses && courses.length > 0 ? courses : getStaticModules(activeTrackId);
     if (!selectedNiveau) return base;
     return base.filter((m) => m.niveau === selectedNiveau);
   }, [courses, selectedNiveau]);
@@ -3512,25 +3529,26 @@ export function CoursesWidget({
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                   <div
                     role="group"
-                    aria-label="Filtrer par filière CPGE"
+                    aria-label="Changer de filière CPGE"
                     className="inline-flex items-center flex-wrap gap-1 p-1 rounded-full bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-700 shadow-2xs"
                   >
-                    {(["PSI", "MP", "PC", "TSI", "ALL"] as const).map((fil) => {
-                      const isSel = selectedFiliere === fil;
-                      const label = fil === "ALL" ? "Toutes" : fil;
+                    {/* Chaque filière est un espace de contenu INDÉPENDANT :
+                        changer de filière change tout le catalogue affiché. */}
+                    {activeTracks().map((track) => {
+                      const isSel = activeTrackId === track.id;
                       return (
                         <button
-                          key={fil}
+                          key={track.id}
                           type="button"
                           aria-pressed={isSel}
-                          onClick={() => setSelectedFiliere(fil)}
+                          onClick={() => goToTrack(track.id)}
                           className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                             isSel
                               ? "bg-[#162A4A] dark:bg-purple-600 text-white shadow-2xs"
                               : "text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
                           }`}
                         >
-                          {label}
+                          {track.shortLabel}
                         </button>
                       );
                     })}
@@ -6059,7 +6077,7 @@ export function CoursesWidget({
                   onChange={(e) => handleTransferModuleChange(e.target.value)}
                   className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:border-emerald-500 cursor-pointer"
                 >
-                  {(courses && courses.length > 0 ? courses : PC_COURSES_DATA).map((mod) => (
+                  {(courses && courses.length > 0 ? courses : getStaticModules(activeTrackId)).map((mod) => (
                     <option key={mod.id} value={mod.id}>
                       {mod.icon || "📚"} {mod.titre} ({mod.chapitres?.length || 0} chapitres)
                     </option>
@@ -6073,7 +6091,7 @@ export function CoursesWidget({
                   2. Chapitre de destination *
                 </label>
                 {(() => {
-                  const allMods = courses && courses.length > 0 ? courses : PC_COURSES_DATA;
+                  const allMods = courses && courses.length > 0 ? courses : getStaticModules(activeTrackId);
                   const currentMod = allMods.find((m) => m.id === transferTargetModuleId);
                   const chaps = currentMod?.chapitres || [];
 

@@ -1,0 +1,2897 @@
+/* eslint-disable */
+// ─────────────────────────────────────────────────────────────────────────────
+// CATALOGUE INDÉPENDANT — FILIÈRE PC
+// Fichier GÉNÉRÉ par scripts/split-tracks.mjs : ne pas éditer à la main.
+// Ce catalogue n'est partagé avec AUCUNE autre filière.
+// ─────────────────────────────────────────────────────────────────────────────
+import type { ModuleCoursBlock } from "@/types/courses";
+
+export const TRACK_ID = "PC" as const;
+
+export const TRACK_MODULES: ModuleCoursBlock[] = [
+  {
+    "id": "elec-sup",
+    "niveau": "sup",
+    "titre": "Électronique & Électrocinétique",
+    "icon": "⚡",
+    "description": "Circuits dans l'ARQS, ponts diviseurs, régimes transitoires (RC, RL, RLC), régime sinusoïdal forcé, filtrage linéaire et amplificateur opérationnel (AOP).",
+    "chapitres": [
+      {
+        "id": "elec-sup-ch1",
+        "num": 1,
+        "niveau": "sup",
+        "titre": "Circuits électriques dans l'ARQS",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Électronique Sup",
+        "description": "Lois des nœuds, lois des mailles, potentiels de nœuds, dipôles et bilans de puissance.",
+        "cours": [
+          {
+            "id": "sess-elec-sup-poly",
+            "titre": "Polycopié de Cours Complet : Électronique Sup",
+            "sous": "Support rédigé officiel par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview"
+          },
+          {
+            "id": "sess-elec-sup-resume",
+            "titre": "Cours Résumé Général : Formulaire CPGE",
+            "sous": "Mémento transversal pour les concours",
+            "support": "https://drive.google.com/file/d/1SSGNCrI8dKFy0Pfk6FY3bEgfqtW_1sv_/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-elec-arqs",
+            "titre": "TD 1 · Circuits dans l'ARQS",
+            "sous": "Lois fondamentales, calculs de résistances équivalentes et bilans",
+            "enonce": "https://drive.google.com/file/d/1YgEMY3tNsiAYBgbM2lJPeNQly4o6x9HQ/preview",
+            "correction": "https://drive.google.com/file/d/1vGrKZbQlsuKEhQtInHAr3IGFlwmKVzxo/preview",
+            "corriges": [
+              {
+                "id": "corr-elec-arqs",
+                "titre": "Corrigé Détaillé : Circuits dans l'ARQS",
+                "url": "https://drive.google.com/file/d/1vGrKZbQlsuKEhQtInHAr3IGFlwmKVzxo/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "elec-sup-ch2",
+        "num": 2,
+        "niveau": "sup",
+        "titre": "Ponts diviseurs & Théorèmes généraux en électrocinétique",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Électronique Sup",
+        "description": "Diviseurs de tension et de courant, théorèmes de Thévenin, Norton, Millman et superposition.",
+        "cours": [
+          {
+            "id": "sess-elec-sup-poly-2",
+            "titre": "Polycopié de Cours Complet : Électronique Sup",
+            "sous": "Support rédigé officiel par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-elec-ponts",
+            "titre": "TD 2 · Ponts Diviseurs & Théorèmes Généraux",
+            "sous": "Théorème de Thévenin, Norton, Millman et méthode des ponts",
+            "enonce": "https://drive.google.com/file/d/1kT1VzsQLUjxQg3U7g-6QcaI6irVQV3yF/preview",
+            "correction": "https://drive.google.com/file/d/1RBcpHXZnTiN-2b1Dn5B4RKn-nWNgkhYB/preview",
+            "corriges": [
+              {
+                "id": "corr-elec-ponts",
+                "titre": "Corrigé Détaillé : Ponts diviseurs & Théorèmes",
+                "url": "https://drive.google.com/file/d/1RBcpHXZnTiN-2b1Dn5B4RKn-nWNgkhYB/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "elec-sup-ch3",
+        "num": 3,
+        "niveau": "sup",
+        "titre": "Régime transitoire (RC, RL, RLC)",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Électronique Sup",
+        "description": "Équations différentielles du 1er et 2nd ordre, réponse à un échelon, temps caractéristique et facteur de qualité Q.",
+        "cours": [
+          {
+            "id": "sess-elec-transitoires",
+            "titre": "Polycopié de Cours : Régimes Transitoires",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-elec-transitoires",
+            "titre": "TD 3 · Régimes Transitoires (RC, RL, RLC)",
+            "sous": "Échelons de tension, réponses oscillatoires, amorties et critiques",
+            "enonce": "https://drive.google.com/file/d/1lpIaqbEFiDPtyHpcEoirYoDI5fRQebi4/preview",
+            "correction": "https://drive.google.com/file/d/1hOrVG5tS9nEhFc-yYb7PUsw431p5NRE3/preview",
+            "corriges": [
+              {
+                "id": "corr-elec-transitoires",
+                "titre": "Corrigé Détaillé : Régimes transitoires",
+                "url": "https://drive.google.com/file/d/1hOrVG5tS9nEhFc-yYb7PUsw431p5NRE3/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-7.1",
+            "titre": "Oscillations libres d’un circuit LC à deux bobines couplées",
+            "sous": "Mines-Ponts · Exercice 7.1 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1FnhVm4M_v6iFo5KgrVLl3OHZ4xsLIqY6/preview",
+            "correction": "https://drive.google.com/file/d/1zSq8WnYGdon9u_4O3tHaiGuG9w1SNPvq/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-7.1-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1zSq8WnYGdon9u_4O3tHaiGuG9w1SNPvq/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-21.2",
+            "titre": "Régime transitoire d’un circuit RLC à la mise sous tension",
+            "sous": "Sup à Spé · Exercice 21.2 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1MimidHubN-2EdnlV214-6MNpOX2uiYY_/preview",
+            "correction": "https://drive.google.com/file/d/1QTljxmBtQtKhtLLG2gh42GPi0QWlsWlg/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-21.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1QTljxmBtQtKhtLLG2gh42GPi0QWlsWlg/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "elec-sup-ch4",
+        "num": 4,
+        "niveau": "sup",
+        "titre": "Circuits linéaires en régime sinusoïdal forcé (RSF)",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Électronique Sup",
+        "description": "Impédances et admittances complexes, résonance en intensité et en charge, bande passante.",
+        "cours": [
+          {
+            "id": "sess-elec-rsf",
+            "titre": "Polycopié de Cours : Régime Sinusoïdal Forcé",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-elec-rsf",
+            "titre": "TD 4 · Régime Sinusoïdal Forcé",
+            "sous": "Calculs d'admittances complexes, résonances et déphasages",
+            "enonce": "https://drive.google.com/file/d/1K8BoWMrZ79GNRCShN3jyKKl8SnKeVznM/preview",
+            "correction": "https://drive.google.com/file/d/1lvvMNHHaZZgKnw3F40L3AckV8tC4tIBf/preview",
+            "corriges": [
+              {
+                "id": "corr-elec-rsf",
+                "titre": "Corrigé Détaillé : Régime sinusoïdal forcé",
+                "url": "https://drive.google.com/file/d/1lvvMNHHaZZgKnw3F40L3AckV8tC4tIBf/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-1.1",
+            "titre": "Identifier deux circuits à partir d’oscillogrammes sinusoïdaux",
+            "sous": "Sup à Spé · Exercice 1.1 (2p énoncé · 8p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1Ir6W9Hy_fmFULeEGF21LEvyzgeguL6_J/preview",
+            "correction": "https://drive.google.com/file/d/1Mz2r01VUZ0njt6YXKy0rrOHTRYi_I7aU/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-1.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1Mz2r01VUZ0njt6YXKy0rrOHTRYi_I7aU/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-17.1",
+            "titre": "Mesurer fréquence et déphasage sur un circuit alternatif",
+            "sous": "Sup à Spé · Exercice 17.1 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1TJu0PYTBMxQER5JcM18G24RmdyMQCV13/preview",
+            "correction": "https://drive.google.com/file/d/1l5vYS0XDizSVIOsw1OPRgXEhCN2rnw_b/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-17.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1l5vYS0XDizSVIOsw1OPRgXEhCN2rnw_b/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-22.1",
+            "titre": "Résonance d’impédance d’un circuit RLC en régime forcé",
+            "sous": "Sup à Spé · Exercice 22.1 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1o_8Pod8Ekjhl0eNQ8d-GlJp_vNuY_YtE/preview",
+            "correction": "https://drive.google.com/file/d/1WKlDQ-M5WaYnc2oG-bCZshgb83ooBgGD/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-22.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1WKlDQ-M5WaYnc2oG-bCZshgb83ooBgGD/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "elec-sup-ch5",
+        "num": 5,
+        "niveau": "sup",
+        "titre": "Filtrage linéaire",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Électronique Sup",
+        "description": "Fonctions de transfert harmoniques, diagrammes de Bode (gain et phase), filtres passifs du 1er et 2nd ordre.",
+        "cours": [
+          {
+            "id": "sess-elec-filtrage",
+            "titre": "Polycopié de Cours : Filtrage Linéaire",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-elec-filtrage",
+            "titre": "TD 5 · Filtrage Linéaire",
+            "sous": "Filtres passe-bas, passe-haut, passe-bande et diagrammes de Bode",
+            "enonce": "https://drive.google.com/file/d/1jq7t-KOboiScunpVHI0El2hJ7eOP2UkU/preview",
+            "correction": "https://drive.google.com/file/d/15Zskn9DpCPZeCSNaw0Kma7WYgYW__WDX/preview",
+            "corriges": [
+              {
+                "id": "corr-elec-filtrage",
+                "titre": "Corrigé Détaillé : Filtrage linéaire",
+                "url": "https://drive.google.com/file/d/15Zskn9DpCPZeCSNaw0Kma7WYgYW__WDX/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-16.1",
+            "titre": "Identifier un filtre actif à partir de son diagramme de Bode",
+            "sous": "CCINP PSI · Exercice 16.1 (2p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1nwfmdJVkLGa7nbr47Knp6MHgyMiQQOvs/preview",
+            "correction": "https://drive.google.com/file/d/1wIIgecGTLf7oaa08hMwcRV6SGOFP72Nk/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-16.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1wIIgecGTLf7oaa08hMwcRV6SGOFP72Nk/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-7.1",
+            "titre": "Résonance et filtrage par un circuit RLC série",
+            "sous": "Sup à Spé · Exercice 7.1 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1MEiLGZCmRSY9MoDbPa2i0oURBz8iAqSi/preview",
+            "correction": "https://drive.google.com/file/d/1Td1poSivg9PsJ53Z1o3oZHQq_ZvYOSQs/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-7.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1Td1poSivg9PsJ53Z1o3oZHQq_ZvYOSQs/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-8.2",
+            "titre": "Dimensionner un filtre à partir de son pic et de sa bande passante",
+            "sous": "Sup à Spé · Exercice 8.2 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1byb-365uQky1nUmpXC31HvNiyYb2EfLK/preview",
+            "correction": "https://drive.google.com/file/d/1UTwUZQNe1LdrbUEczgK0zBX3ZLyY1VqY/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-8.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1UTwUZQNe1LdrbUEczgK0zBX3ZLyY1VqY/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-11.2",
+            "titre": "Diagramme de Bode et mesure sur un oscillogramme",
+            "sous": "Sup à Spé · Exercice 11.2 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1TKmFhkMfxFYy5yBAn_lPQ3gxXNpvjUrw/preview",
+            "correction": "https://drive.google.com/file/d/1HjonVzbzrKsqZIi1Yox8kzkGF9PYudFq/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-11.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1HjonVzbzrKsqZIi1Yox8kzkGF9PYudFq/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-12.1",
+            "titre": "Fonction de transfert et nature d’un filtre passif",
+            "sous": "Sup à Spé · Exercice 12.1 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1ErXAgfxFcK2EcP2tWeK1ISeeyy47Z4TC/preview",
+            "correction": "https://drive.google.com/file/d/1hDoB0LeY0Q1BiMRgdbm6OO89uQD_PH3k/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-12.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1hDoB0LeY0Q1BiMRgdbm6OO89uQD_PH3k/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-15.2",
+            "titre": "Retrouver un circuit RLC à partir d’un diagramme de Bode",
+            "sous": "Sup à Spé · Exercice 15.2 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1GehUImtb7ZNUcbPhyMMi4BV8mo6piLBa/preview",
+            "correction": "https://drive.google.com/file/d/1l73uKN2BsyvrmneAz7YAH4mDzhtazhp2/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-15.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1l73uKN2BsyvrmneAz7YAH4mDzhtazhp2/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-18.2",
+            "titre": "Identifier les composants d’un filtre par ses asymptotes",
+            "sous": "Sup à Spé · Exercice 18.2 (2p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1BBHxaVXijuMYdQOd0QnXtdIuygCEBpNd/preview",
+            "correction": "https://drive.google.com/file/d/1Dd2nhNGLADcvS7DuuKgbsRSQaJupG_6q/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-18.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1Dd2nhNGLADcvS7DuuKgbsRSQaJupG_6q/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "elec-sup-ch6",
+        "num": 6,
+        "niveau": "sup",
+        "titre": "Amplificateur opérationnel (AOP / ALI)",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Électronique Sup",
+        "description": "Modèle de l'AOP idéal, fonctionnement en régime linéaire et non linéaire (comparateur), montages amplificateurs fondamentaux.",
+        "cours": [
+          {
+            "id": "sess-elec-aop",
+            "titre": "Polycopié de Cours : Amplificateur Opérationnel",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-elec-aop",
+            "titre": "TD 6 · Amplificateur Opérationnel",
+            "sous": "Montages à contre-réaction négative, filtres actifs et stabilité",
+            "enonce": "https://drive.google.com/file/d/1wHXVaFMlHegIKIapiPKgURosIC3ByQSL/preview",
+            "correction": "https://drive.google.com/file/d/1CVVo1LSjLHGko9KHieWebWYc_kwrk3N2/preview",
+            "corriges": [
+              {
+                "id": "corr-elec-aop",
+                "titre": "Corrigé Détaillé : Amplificateur opérationnel",
+                "url": "https://drive.google.com/file/d/1CVVo1LSjLHGko9KHieWebWYc_kwrk3N2/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-11.1",
+            "titre": "Période et rapport cyclique d’un oscillateur à amplificateur opérationnel",
+            "sous": "CCINP PSI · Exercice 11.1 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1Dxl8VmloR3S9whVGN7nlA_2fEnWhClKw/preview",
+            "correction": "https://drive.google.com/file/d/13cci229BObjnfWBGO675JIe1VE8W1eyY/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-11.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/13cci229BObjnfWBGO675JIe1VE8W1eyY/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-19.1",
+            "titre": "Fonction de transfert d’un filtre à amplificateur opérationnel",
+            "sous": "CCINP PSI · Exercice 19.1 (1p énoncé · 11p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1R2KqxOZkTtSgLOHunn-jE3MIJzIap1Cs/preview",
+            "correction": "https://drive.google.com/file/d/1lILdaoRyEvskAREw7591kbBpOB71RJ_T/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-19.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1lILdaoRyEvskAREw7591kbBpOB71RJ_T/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-11.1",
+            "titre": "Filtre actif à amplificateur opérationnel : réponses harmonique et temporelle",
+            "sous": "Mines-Ponts · Exercice 11.1 (1p énoncé · 12p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1zKz_gUNKz2pbte1_YHBHt60M7WxLfdjf/preview",
+            "correction": "https://drive.google.com/file/d/1TIt0IUhFyztqOhmX-RFbrnPNl-a6x-k3/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-11.1-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1TIt0IUhFyztqOhmX-RFbrnPNl-a6x-k3/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "thermo-sup",
+    "niveau": "sup",
+    "titre": "Thermodynamique Sup",
+    "icon": "🔥",
+    "description": "Systèmes à l'équilibre, statique des fluides, 1er et 2nd principes, cycles thermiques, machines motrices et changement d'état d'un corps pur.",
+    "chapitres": [
+      {
+        "id": "thermo-sup-ch1",
+        "num": 1,
+        "niveau": "sup",
+        "titre": "Système thermodynamique à l'équilibre",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Thermodynamique Sup",
+        "description": "Grandeurs macroscopiques, équation d'état des gaz parfaits, équilibre thermique et mécanique.",
+        "cours": [
+          {
+            "id": "sess-thermo-poly",
+            "titre": "Polycopié de Cours Complet : Thermodynamique Sup",
+            "sous": "Support rédigé officiel par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-thermo-equilibre",
+            "titre": "TD 1 · Système Thermodynamique à l'Équilibre",
+            "sous": "Variables d'état, gaz parfait et mélanges",
+            "enonce": "https://drive.google.com/file/d/1aoAZI2cnGwfBJIdpsargPkQCGIsecQZa/preview",
+            "correction": "https://drive.google.com/file/d/1yw7NqWzOYMy6ZSgqtbfqEtB1mpdRnhrV/preview",
+            "corriges": [
+              {
+                "id": "corr-thermo-equilibre",
+                "titre": "Corrigé Détaillé : Système thermodynamique",
+                "url": "https://drive.google.com/file/d/1yw7NqWzOYMy6ZSgqtbfqEtB1mpdRnhrV/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "thermo-sup-ch2",
+        "num": 2,
+        "niveau": "sup",
+        "titre": "Statique des fluides",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Thermodynamique Sup",
+        "description": "Loi fondamentale de la statique des fluides, poussée d'Archimède, atmosphère isotherme et polytropique.",
+        "cours": [
+          {
+            "id": "sess-thermo-statique",
+            "titre": "Polycopié de Cours : Statique des Fluides",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-thermo-statique",
+            "titre": "TD 2 · Statique des Fluides",
+            "sous": "Loi fondamentale de l'hydrostatique et calculs de résultantes",
+            "enonce": "https://drive.google.com/file/d/1BUkON08kWAJaRdukyfHtdrHhMk4SUQqF/preview",
+            "correction": "https://drive.google.com/file/d/1fBgnt12V5d9QKF8NGYyiAuESObl8bxGf/preview",
+            "corriges": [
+              {
+                "id": "corr-thermo-statique",
+                "titre": "Corrigé Détaillé : Statique des fluides",
+                "url": "https://drive.google.com/file/d/1fBgnt12V5d9QKF8NGYyiAuESObl8bxGf/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-5.2",
+            "titre": "Mesurer la densité de l’huile d’olive avec un tube en U",
+            "sous": "CCINP PSI · Exercice 5.2 (1p énoncé · 4p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1Y58Dt8IKsJf5ar4-G1SmwV0YXGS2K_c4/preview",
+            "correction": "https://drive.google.com/file/d/1Oh73RpetfesfljzSgv2s784G4JBqL3dC/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-5.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1Oh73RpetfesfljzSgv2s784G4JBqL3dC/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-11.2",
+            "titre": "Estimer la densité d’une pastèque flottante",
+            "sous": "CCINP PSI · Exercice 11.2 (1p énoncé · 10p corrigé) · Le livre mentionne une planche en couleur. Le visuel présent dans les pages de l’exercice est conservé.",
+            "enonce": "https://drive.google.com/file/d/1gIIVMHoEYJGp5JHQi6_oKXipSnolkER1/preview",
+            "correction": "https://drive.google.com/file/d/1HKHlPhMoEAmGQgVMRYVamzg1Hg3AxfsB/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-11.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1HKHlPhMoEAmGQgVMRYVamzg1Hg3AxfsB/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-15.2",
+            "titre": "Pression et épaisseur de l’atmosphère de Titan",
+            "sous": "CCINP PSI · Exercice 15.2 (2p énoncé · 9p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1F7Fw3TC-lWmN2UauPP-PIp6qoWOlE6ZI/preview",
+            "correction": "https://drive.google.com/file/d/10YFbIIM6pTsE3rRHK9xWzp2Do0RjcXMC/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-15.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/10YFbIIM6pTsE3rRHK9xWzp2Do0RjcXMC/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-24.2",
+            "titre": "Gravité et pression au cœur de la Terre",
+            "sous": "Mines-Ponts · Exercice 24.2 (1p énoncé · 9p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1i8zwZ1wkUwoMzewelBcflxkPCZsNLw19/preview",
+            "correction": "https://drive.google.com/file/d/1fzSooeFlcO_aq4iMjNrD3zrF3Qa5FVQ4/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-24.2-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1fzSooeFlcO_aq4iMjNrD3zrF3Qa5FVQ4/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-3.1",
+            "titre": "Masse molaire de l’air et pression avec l’altitude",
+            "sous": "Sup à Spé · Exercice 3.1 (1p énoncé · 4p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1qzxbkznzExZjUyBUohAYimP-1ww5R1O7/preview",
+            "correction": "https://drive.google.com/file/d/1vyhrV9O8xBH8gL3b30i05G0hLX9He0fX/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-3.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1vyhrV9O8xBH8gL3b30i05G0hLX9He0fX/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-4.2",
+            "titre": "Force de séparation des hémisphères de Magdebourg",
+            "sous": "Sup à Spé · Exercice 4.2 (1p énoncé · 4p corrigé)",
+            "enonce": "https://drive.google.com/file/d/18MgAk_pF0r2iIMFJHelNu-1NU2eDrCVp/preview",
+            "correction": "https://drive.google.com/file/d/1zVpHrQ2Lt5z1WL4v-frkDAm7umi4Ei_Z/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-4.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1zVpHrQ2Lt5z1WL4v-frkDAm7umi4Ei_Z/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-22.2",
+            "titre": "Pression dans la troposphère du fond de vallée au Mont Blanc",
+            "sous": "Sup à Spé · Exercice 22.2 (1p énoncé · 4p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1F435HKHTaELEblY-eJ1jK4b8waKG3Rkc/preview",
+            "correction": "https://drive.google.com/file/d/1PVpKktV83tKVj-SaEvl9-H6i-rl813Ux/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-22.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1PVpKktV83tKVj-SaEvl9-H6i-rl813Ux/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "thermo-sup-ch3",
+        "num": 3,
+        "niveau": "sup",
+        "titre": "Premier principe de la thermodynamique",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Thermodynamique Sup",
+        "description": "Énergie interne U, enthalpie H, travail des forces de pression, transferts thermiques et bilans d'énergie.",
+        "cours": [
+          {
+            "id": "sess-thermo-1er",
+            "titre": "Polycopié de Cours : Premier Principe",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-thermo-1er",
+            "titre": "TD 3 · Premier Principe de la Thermodynamique",
+            "sous": "Transformations thermodynamiques, loi de Laplace et bilans",
+            "enonce": "https://drive.google.com/file/d/1ihIKAYDiwJP4W9QRURuMS51gZ5MONPai/preview",
+            "correction": "https://drive.google.com/file/d/1WnuZIPir8vY1qSqUxu-lGOwgFiyiyG-K/preview",
+            "corriges": [
+              {
+                "id": "corr-thermo-1er",
+                "titre": "Corrigé Détaillé : Premier principe",
+                "url": "https://drive.google.com/file/d/1WnuZIPir8vY1qSqUxu-lGOwgFiyiyG-K/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-23.1",
+            "titre": "Détente adiabatique d’un gaz dans une tuyère et débit maximal",
+            "sous": "Mines-Ponts · Exercice 23.1 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1aktcX_qhSQtLj2gnlcyeWBg6COy-KEW2/preview",
+            "correction": "https://drive.google.com/file/d/1lm5QDaP4IVrUuiswtfMHOauDrIbb9-Qn/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-23.1-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1lm5QDaP4IVrUuiswtfMHOauDrIbb9-Qn/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-2.1",
+            "titre": "Comparer le travail de plusieurs compressions d’un gaz parfait",
+            "sous": "Sup à Spé · Exercice 2.1 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1cERN7c0MvVYJ9UH-udzQiS2qR8W_-GXz/preview",
+            "correction": "https://drive.google.com/file/d/1ZTaOd1PtK7TrUVms2EvFoT_Vc1tFsnTt/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-2.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1ZTaOd1PtK7TrUVms2EvFoT_Vc1tFsnTt/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-6.1",
+            "titre": "Chauffage d’un gaz sous un piston rappelé par un ressort",
+            "sous": "Sup à Spé · Exercice 6.1 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1FBhNn8DGnuOmrf4G9xduixnL4lQx866Q/preview",
+            "correction": "https://drive.google.com/file/d/1tOS5SrRYHnquN0ib70nZkZlT0NEDW4cX/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-6.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1tOS5SrRYHnquN0ib70nZkZlT0NEDW4cX/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-13.1",
+            "titre": "Transformations d’un gaz diatomique sous un piston",
+            "sous": "Sup à Spé · Exercice 13.1 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1qk8OWZjj7ugcTU1z4-GR4N8cgj2Bqfh6/preview",
+            "correction": "https://drive.google.com/file/d/17Xklsg1N7r65CmPhMIMsShbUXZY_7xa9/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-13.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/17Xklsg1N7r65CmPhMIMsShbUXZY_7xa9/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "thermo-sup-ch4",
+        "num": 4,
+        "niveau": "sup",
+        "titre": "Second principe de la thermodynamique",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Thermodynamique Sup",
+        "description": "Entropie S, création d'entropie, échange d'entropie, irréversibilité et équilibre thermodynamique.",
+        "cours": [
+          {
+            "id": "sess-thermo-2nd",
+            "titre": "Polycopié de Cours : Second Principe",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-thermo-2nd",
+            "titre": "TD 4 · Second Principe de la Thermodynamique",
+            "sous": "Calculs d'entropie échangée et d'entropie créée sur des cycles",
+            "enonce": "https://drive.google.com/file/d/1D9VknbaqFGargiwADMIE4SYSxFZNWb9A/preview",
+            "correction": "https://drive.google.com/file/d/1yw8dSR75s5oLywTES8x2UGoL5Y5nbknf/preview",
+            "corriges": [
+              {
+                "id": "corr-thermo-2nd",
+                "titre": "Corrigé Détaillé : Second principe",
+                "url": "https://drive.google.com/file/d/1yw8dSR75s5oLywTES8x2UGoL5Y5nbknf/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-9.1",
+            "titre": "Équilibre et production d’entropie dans un cylindre à piston et ressort",
+            "sous": "Mines-Ponts · Exercice 9.1 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1rR9QaoqWotIUc5MYjkljT6NZ6Zyhrass/preview",
+            "correction": "https://drive.google.com/file/d/1ZJuko81ZSCoCfZPUDTWSYcdjNc-UOPWZ/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-9.1-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1ZJuko81ZSCoCfZPUDTWSYcdjNc-UOPWZ/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-17.1",
+            "titre": "Mesure du coefficient de Laplace par la méthode de Clément-Desormes",
+            "sous": "Mines-Ponts · Exercice 17.1 (3p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1X7F2R8hJWcDyts0IQIWDayHhh_Eold19/preview",
+            "correction": "https://drive.google.com/file/d/1BHi7zaik6iPvukVCtDJKxJH3hgHoCrHx/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-17.1-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1BHi7zaik6iPvukVCtDJKxJH3hgHoCrHx/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "thermo-sup-ch5",
+        "num": 5,
+        "niveau": "sup",
+        "titre": "Machines thermiques",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Thermodynamique Sup",
+        "description": "Cycles dithermes et polythermes, théorème de Carnot, rendement moteur, efficacité frigorifique et pompe à chaleur.",
+        "cours": [
+          {
+            "id": "sess-thermo-machines",
+            "titre": "Polycopié de Cours : Machines Thermiques",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-thermo-machines",
+            "titre": "TD 5 · Machines Thermiques",
+            "sous": "Moteurs thermiques, réfrigérateurs, pompes à chaleur et cycle de Stirling",
+            "enonce": "https://drive.google.com/file/d/1ChZ7fE7g3UBmB55j1b90403z0n9q4tbC/preview",
+            "correction": "https://drive.google.com/file/d/1bMQkVKU0NBaWDIQ7UEm7YtlNNICTRTR3/preview",
+            "corriges": [
+              {
+                "id": "corr-thermo-machines",
+                "titre": "Corrigé Détaillé : Machines thermiques",
+                "url": "https://drive.google.com/file/d/1bMQkVKU0NBaWDIQ7UEm7YtlNNICTRTR3/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-9.1",
+            "titre": "Rendement du cycle de Stirling",
+            "sous": "CCINP PSI · Exercice 9.1 (1p énoncé · 10p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1KnEvunubrmWJ97-YJWezvBx8VUnbpHXG/preview",
+            "correction": "https://drive.google.com/file/d/1q_-KIyhqrRb1Z873DBef07SpjCcP_vnq/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-9.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1q_-KIyhqrRb1Z873DBef07SpjCcP_vnq/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-17.1",
+            "titre": "Bilan énergétique d’un cycle de moteur Diesel",
+            "sous": "CCINP PSI · Exercice 17.1 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1VlrEPK2nHZSzR2lRT4hUC3OMC6C_MT6z/preview",
+            "correction": "https://drive.google.com/file/d/1kGvGpUTfiwqZVetzZeIojNbHhkGAkVBs/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-17.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1kGvGpUTfiwqZVetzZeIojNbHhkGAkVBs/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-1.2",
+            "titre": "Cycle frigorifique d’un fluide liquide-vapeur",
+            "sous": "Mines-Ponts · Exercice 1.2 (1p énoncé · 8p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1jcFVu9xrW5V5owHSolZ-_KksI_FVCsIA/preview",
+            "correction": "https://drive.google.com/file/d/1VeLqGmWuG9MgQWP7gpgNM6UJoT9urNTF/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-1.2-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1VeLqGmWuG9MgQWP7gpgNM6UJoT9urNTF/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-9.1",
+            "titre": "Cycle moteur avec vaporisation et condensation de l’eau",
+            "sous": "Sup à Spé · Exercice 9.1 (2p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1cMqyyIVDyi91IaVeaxRLmJ5fa_jtGWUr/preview",
+            "correction": "https://drive.google.com/file/d/1WGHAGjVEPhkRs73BYGFEWVHzuVQI1OxD/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-9.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1WGHAGjVEPhkRs73BYGFEWVHzuVQI1OxD/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-17.2",
+            "titre": "Rendement d’un cycle Diesel mixte",
+            "sous": "Sup à Spé · Exercice 17.2 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1i2B30SlNzJfXZr5z_YwYZk8tEcVtw-eO/preview",
+            "correction": "https://drive.google.com/file/d/1yYcQVTnWYFN47zWM9NfMXtFkGGa44vgf/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-17.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1yYcQVTnWYFN47zWM9NfMXtFkGGa44vgf/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-21.1",
+            "titre": "Bilan et rendement d’une machine à vapeur",
+            "sous": "Sup à Spé · Exercice 21.1 (2p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1_n6OxYVrg3wwn2-gcftXqOR6NIlUrMnJ/preview",
+            "correction": "https://drive.google.com/file/d/1YoEnTmozTvCICT0JRXtfrVESQqmm__fS/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-21.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1YoEnTmozTvCICT0JRXtfrVESQqmm__fS/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "thermo-sup-ch6",
+        "num": 6,
+        "niveau": "sup",
+        "titre": "Changement de phase d'un corps pur",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Thermodynamique Sup",
+        "description": "Équilibres liquide-vapeur, solide-liquide, diagrammes (P,T) et (P,v), formule de Clapeyron et enthalpie de transition.",
+        "cours": [
+          {
+            "id": "sess-thermo-phase",
+            "titre": "Polycopié de Cours : Changement de Phase",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-thermo-phase",
+            "titre": "TD 6 · Changement de Phase d'un Corps Pur",
+            "sous": "Ébullition, vaporisation, théorème des moments et calculs d'entropie",
+            "enonce": "https://drive.google.com/file/d/1u_AueUWwL9IYF6C4y6W8oJCY04f1J-A9/preview",
+            "correction": "https://drive.google.com/file/d/1RMS9jOhHf3xw4bTYu8Z5dnhwD1ZFEHs4/preview",
+            "corriges": [
+              {
+                "id": "corr-thermo-phase",
+                "titre": "Corrigé Détaillé : Changement de phase",
+                "url": "https://drive.google.com/file/d/1RMS9jOhHf3xw4bTYu8Z5dnhwD1ZFEHs4/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-18.1",
+            "titre": "Équilibre thermique d’un mélange d’eau et de glace",
+            "sous": "CCINP PSI · Exercice 18.1 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1OehKPz6LVqPN1ToAUEyzcjquPDP2L4Jv/preview",
+            "correction": "https://drive.google.com/file/d/1xAkhWYmXsOXBVd7kbZo4mq8KqkXwgU1V/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-18.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1xAkhWYmXsOXBVd7kbZo4mq8KqkXwgU1V/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-22.1",
+            "titre": "Découpe laser d’une feuille d’aluminium : fusion et vaporisation",
+            "sous": "Mines-Ponts · Exercice 22.1 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1rMWfEsMdqiOufqyd7V2kdQf_w42ZRwJ7/preview",
+            "correction": "https://drive.google.com/file/d/1Np4xs-Xtp1dLjJwvls18yYQGVKr5TSAs/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-22.1-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1Np4xs-Xtp1dLjJwvls18yYQGVKr5TSAs/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-7.2",
+            "titre": "Compression d’une vapeur d’eau et liquéfaction",
+            "sous": "Sup à Spé · Exercice 7.2 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1Knf2YSnMA_C_J7kZmZ9GhebboBJCCzE2/preview",
+            "correction": "https://drive.google.com/file/d/1kP-IqNQ4TVakHgZLd06dHj2ez9MbYSna/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-7.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1kP-IqNQ4TVakHgZLd06dHj2ez9MbYSna/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-12.2",
+            "titre": "Congeler de l’eau liquide avec de la glace froide",
+            "sous": "Sup à Spé · Exercice 12.2 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1TqGCBKwpE0wlkLVX6DXRXZkbIUG0oAEa/preview",
+            "correction": "https://drive.google.com/file/d/1EQi3NMBwt_cnz9CCPQGWlngcy--_-zbE/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-12.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1EQi3NMBwt_cnz9CCPQGWlngcy--_-zbE/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-20.1",
+            "titre": "Équilibre liquide-vapeur dans deux compartiments diathermanes",
+            "sous": "Sup à Spé · Exercice 20.1 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1401PW63ftA0aDE4Ls4_UP-WzNa80GGHP/preview",
+            "correction": "https://drive.google.com/file/d/1MPtIfmkNYURbi-1Fp6MtvQ-cbpx5ZAt4/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-20.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1MPtIfmkNYURbi-1Fp6MtvQ-cbpx5ZAt4/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "meca-sup",
+    "niveau": "sup",
+    "titre": "Mécanique du Point Matériel",
+    "icon": "🎯",
+    "description": "Cinématique en coordonnées cartésiennes, cylindriques et sphériques, dynamique newtonienne, théorèmes énergétiques, oscillateurs harmoniques, moment cinétique et forces centrales.",
+    "chapitres": [
+      {
+        "id": "meca-sup-ch1",
+        "num": 1,
+        "niveau": "sup",
+        "titre": "Cinématique du point matériel",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Mécanique Sup",
+        "description": "Vecteur position, vitesse, accélération, repères cartésien, polaire, cylindrique et repère de Frenet.",
+        "cours": [
+          {
+            "id": "sess-meca-poly",
+            "titre": "Polycopié de Cours Complet : Mécanique Sup",
+            "sous": "Support rédigé officiel par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-meca-cinematique",
+            "titre": "TD 1 · Cinématique du Point Matériel",
+            "sous": "Trajectoires, coordonnées polaires et base de Frenet",
+            "enonce": "https://drive.google.com/file/d/1miwTY0S3G-A0Q_O7--kbVc3iJwiWeXA9/preview",
+            "correction": "https://drive.google.com/file/d/1VcNEfQZNDb5jrV2Q_K6fXkEBK9Uo8uNO/preview",
+            "corriges": [
+              {
+                "id": "corr-meca-cinematique",
+                "titre": "Corrigé Détaillé : Cinématique du point matériel",
+                "url": "https://drive.google.com/file/d/1VcNEfQZNDb5jrV2Q_K6fXkEBK9Uo8uNO/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "meca-sup-ch2",
+        "num": 2,
+        "niveau": "sup",
+        "titre": "Dynamique du point matériel & Lois de Newton",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Mécanique Sup",
+        "description": "Principe fondamental de la dynamique (PFD), frottements solides (Coulomb) et fluides, pendule simple.",
+        "cours": [
+          {
+            "id": "sess-meca-dynamique",
+            "titre": "Polycopié de Cours : Dynamique du Point",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-meca-dynamique",
+            "titre": "TD 2 · Dynamique du Point Matériel",
+            "sous": "Lois de Newton, frottement fluide et équations du mouvement",
+            "enonce": "https://drive.google.com/file/d/1Wl4NxyDH4tntqG4OEJnxYniPdk42QZWE/preview",
+            "correction": "https://drive.google.com/file/d/1aoiyPkvZyCnv5543yKKJ_EDNAob9apvo/preview",
+            "corriges": [
+              {
+                "id": "corr-meca-dynamique",
+                "titre": "Corrigé Détaillé : Dynamique du point matériel",
+                "url": "https://drive.google.com/file/d/1aoiyPkvZyCnv5543yKKJ_EDNAob9apvo/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-10.2",
+            "titre": "Déviation d’un point matériel par un tapis roulant",
+            "sous": "Mines-Ponts · Exercice 10.2 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1wlP8cwzUyohlfsgAShPHdKOaNuHZ82mS/preview",
+            "correction": "https://drive.google.com/file/d/1hUihLJnY2faKPD9BtxsOm3sMgRxB9-FJ/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-10.2-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1hUihLJnY2faKPD9BtxsOm3sMgRxB9-FJ/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-4.1",
+            "titre": "Mesurer le frottement sur un plan incliné par détection laser",
+            "sous": "Sup à Spé · Exercice 4.1 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/15rgh2t_ti2tQwyauxDg-4w-nKpk9xmHf/preview",
+            "correction": "https://drive.google.com/file/d/1clLO8xYTacS1Br00DIegBvvMDOD8DKQ5/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-4.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1clLO8xYTacS1Br00DIegBvvMDOD8DKQ5/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-5.1",
+            "titre": "Vitesse maximale d’un buggy avant le décollage",
+            "sous": "Sup à Spé · Exercice 5.1 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1_Vy4uN-wOIR9omTHrnkRLtxTAJ5whuzF/preview",
+            "correction": "https://drive.google.com/file/d/1_K-V81C66q3jDuB5GD77LD0dMncMGtbY/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-5.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1_K-V81C66q3jDuB5GD77LD0dMncMGtbY/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-10.2",
+            "titre": "Glissement sur une piste circulaire et perte de contact",
+            "sous": "Sup à Spé · Exercice 10.2 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1OfZHvkKUJxa7_KDD_C4qDDf1gfwurmwo/preview",
+            "correction": "https://drive.google.com/file/d/1sjx_dNCi6nKwbPk-3rPG4OH5l6gjiLJm/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-10.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1sjx_dNCi6nKwbPk-3rPG4OH5l6gjiLJm/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-23.2",
+            "titre": "Accélération et frottement de deux masses reliées par une poulie",
+            "sous": "Sup à Spé · Exercice 23.2 (1p énoncé · 4p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1Nl6yov5FHV4tJvEAaZON1EDo75kbSGdF/preview",
+            "correction": "https://drive.google.com/file/d/1AElHiiG7LVrHl56mMOZYnBvnYczBGLFr/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-23.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1AElHiiG7LVrHl56mMOZYnBvnYczBGLFr/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "meca-sup-ch3",
+        "num": 3,
+        "niveau": "sup",
+        "titre": "Aspect énergétique de la dynamique du point matériel",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Mécanique Sup",
+        "description": "Énergie cinétique, travail d'une force, forces conservatives et énergie potentielle, conservation de l'énergie mécanique.",
+        "cours": [
+          {
+            "id": "sess-meca-energie",
+            "titre": "Polycopié de Cours : Théorèmes Énergétiques",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-meca-energie",
+            "titre": "TD 3 · Aspect Énergétique de la Dynamique",
+            "sous": "Calculs de travaux, intégrales premières de l'énergie et petits mouvements",
+            "enonce": "https://drive.google.com/file/d/1SvhBN53D6Yw_1mZkax1b5HjbTM9JU-eW/preview",
+            "correction": "https://drive.google.com/file/d/1wvDJSD6tYuBbWBNwlr8VCXdjESQqV7Ki/preview",
+            "corriges": [
+              {
+                "id": "corr-meca-energie",
+                "titre": "Corrigé Détaillé : Aspect énergétique de la dynamique",
+                "url": "https://drive.google.com/file/d/1wvDJSD6tYuBbWBNwlr8VCXdjESQqV7Ki/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-1.2",
+            "titre": "Dimensionner le ressort de lancement d’un flipper",
+            "sous": "CCINP PSI · Exercice 1.2 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/10h79Hx8r9jM-p6PzXJT-mgd0pRbuE4ns/preview",
+            "correction": "https://drive.google.com/file/d/1_K4yr8GDi9jr5rfTElKQ3a2v-_COa1wQ/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-1.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1_K4yr8GDi9jr5rfTElKQ3a2v-_COa1wQ/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-18.2",
+            "titre": "Vitesse d’une voiture en roue libre dans une descente",
+            "sous": "CCINP PSI · Exercice 18.2 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1aF7jSCDd_LvKFwXMnVKUfemQVwT_naHY/preview",
+            "correction": "https://drive.google.com/file/d/1d955-NI2wD5AR52DkhXlh-WfcFpeTeB1/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-18.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1d955-NI2wD5AR52DkhXlh-WfcFpeTeB1/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-11.1",
+            "titre": "Chute d’une boule attachée à une corde massive",
+            "sous": "Sup à Spé · Exercice 11.1 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1o4o7Y-6EA2hhQurugrdmTvcqqMhKyWEf/preview",
+            "correction": "https://drive.google.com/file/d/1xRLKVPRg71yBt1PYROx3dpL4T-xyzUa3/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-11.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1xRLKVPRg71yBt1PYROx3dpL4T-xyzUa3/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-14.2",
+            "titre": "Trajectoire et énergie d’un pendule arrêté par un clou",
+            "sous": "Sup à Spé · Exercice 14.2 (1p énoncé · 8p corrigé)",
+            "enonce": "https://drive.google.com/file/d/16JG8TAoJrXGfQoqmqH1lLsuMnQ0DMBnN/preview",
+            "correction": "https://drive.google.com/file/d/1PBROvH5OqIlQ5JZzwAmmVdbY7Sy7d6Lu/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-14.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1PBROvH5OqIlQ5JZzwAmmVdbY7Sy7d6Lu/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-19.1",
+            "titre": "Bille lancée par un ressort sur une piste",
+            "sous": "Sup à Spé · Exercice 19.1 (1p énoncé · 8p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1PHmtPHcUWGjdG4idtNCtllibN3roUfFb/preview",
+            "correction": "https://drive.google.com/file/d/1K1QMDLxr2yURQcY52hCnnOpFtHDp5cdk/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-19.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1K1QMDLxr2yURQcY52hCnnOpFtHDp5cdk/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "meca-sup-ch4",
+        "num": 4,
+        "niveau": "sup",
+        "titre": "Oscillateurs harmoniques",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Mécanique Sup",
+        "description": "Oscillateur harmonique libre, amorti par frottement fluide, résonance en régime sinusoïdal forcé, portrait de phase et bilans d'énergie.",
+        "cours": [
+          {
+            "id": "sess-meca-osc-poly",
+            "titre": "Polycopié de Cours Complet : Mécanique Sup (Oscillateurs)",
+            "sous": "Support rédigé officiel par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview"
+          },
+          {
+            "id": "sess-meca-osc-ressort",
+            "titre": "Séance 1 : Mise en équation des oscillateurs & ressorts",
+            "sous": "Ressort horizontal, vertical, plan incliné et conditions initiales (E-Learning Physique)",
+            "video": "https://www.youtube.com/watch?v=t-6ZjOihEiY",
+            "support": "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview"
+          },
+          {
+            "id": "sess-meca-osc-equadiff",
+            "titre": "Séance 2 : Résolution mathématique de l'oscillateur harmonique",
+            "sous": "Équation caractéristique, pulsation propre, amplitude et phase (E-Learning Physique)",
+            "video": "https://www.youtube.com/watch?v=xJq9VrOg26A",
+            "support": "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-meca-osc",
+            "titre": "TD 4 · Oscillateurs Harmoniques & Petits Mouvements",
+            "sous": "Oscillateur harmonique à 1 degré de liberté, pendules, résonance et amortissement",
+            "enonce": "https://drive.google.com/file/d/1n0TOYoEPGAt7ZKkTDKpwOqLCFPqKfSNl/preview",
+            "correction": "https://drive.google.com/file/d/1AioTufxcRLmW_S0KXnXmgAiVrxHBPaoG/preview",
+            "corriges": [
+              {
+                "id": "corr-meca-osc",
+                "titre": "Corrigé Complet : Oscillateur harmonique (Exercices 1 à 6)",
+                "url": "https://drive.google.com/file/d/1AioTufxcRLmW_S0KXnXmgAiVrxHBPaoG/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-13.1",
+            "titre": "Oscillations d’un piston et exposant adiabatique",
+            "sous": "CCINP PSI · Exercice 13.1 (1p énoncé · 4p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1KR8kaALxWoAsIm4iKIcuGZKFusqvLUdY/preview",
+            "correction": "https://drive.google.com/file/d/1slQQ2rswYHk670nKEZuEKEk4hjQCC6he/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-13.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1slQQ2rswYHk670nKEZuEKEk4hjQCC6he/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-23.1",
+            "titre": "Oscillations amorties d’une bille dans un liquide",
+            "sous": "CCINP PSI · Exercice 23.1 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1kJpsIr1ARkyao4XIHcHDjdXOr5akOOmN/preview",
+            "correction": "https://drive.google.com/file/d/1iLlan6263p0xa9-u7TtvNiMVh9Czr4AV/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-23.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1iLlan6263p0xa9-u7TtvNiMVh9Czr4AV/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-5.2",
+            "titre": "Oscillations planes d’une masse reliée à quatre ressorts",
+            "sous": "Mines-Ponts · Exercice 5.2 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1-F-aJrZkbOEUGVxFxjBhWDNLKYOWyitp/preview",
+            "correction": "https://drive.google.com/file/d/1GlT37Wij2tAGWb-2PIKrd-rTEO2y0nqp/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-5.2-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1GlT37Wij2tAGWb-2PIKrd-rTEO2y0nqp/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-8.1",
+            "titre": "Oscillations verticales d’un ballon flottant",
+            "sous": "Mines-Ponts · Exercice 8.1 (1p énoncé · 4p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1EZB1w1UyGzI5WFng3a44ocoHWdYvoSAz/preview",
+            "correction": "https://drive.google.com/file/d/1ezJd4C2pkp_8PvOUXJmLTz3NcglzGEO1/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-8.1-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1ezJd4C2pkp_8PvOUXJmLTz3NcglzGEO1/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-24.2",
+            "titre": "Petites oscillations d’un anneau sur un cerceau",
+            "sous": "Sup à Spé · Exercice 24.2 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1EGdjdl5iqM8cPLtUEiKLBpP6PBf8PpQy/preview",
+            "correction": "https://drive.google.com/file/d/1feRZMalbo76cJ4ZVJMmwc6dRpePYmRGd/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-24.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1feRZMalbo76cJ4ZVJMmwc6dRpePYmRGd/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "meca-sup-ch5",
+        "num": 5,
+        "niveau": "sup",
+        "titre": "Théorème du moment cinétique",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Mécanique Sup",
+        "description": "Moment d'une force par rapport à un point et à un axe, théorème du moment cinétique pour un point matériel.",
+        "cours": [
+          {
+            "id": "sess-meca-moment",
+            "titre": "Polycopié de Cours : Moment Cinétique",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-meca-moment",
+            "titre": "TD 5 · Théorème du Moment Cinétique",
+            "sous": "Mouvements plans, pendules et applications du TMC",
+            "enonce": "https://drive.google.com/file/d/1MVQCyp0UlSreMRPQzKTybTdqmUVT27eJ/preview",
+            "correction": "https://drive.google.com/file/d/1RhLpGKLS5Wjt3oY4owmvKhZ_fHb3g4sD/preview",
+            "corriges": [
+              {
+                "id": "corr-meca-moment",
+                "titre": "Corrigé Détaillé : Théorème du moment cinétique",
+                "url": "https://drive.google.com/file/d/1RhLpGKLS5Wjt3oY4owmvKhZ_fHb3g4sD/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "meca-sup-ch6",
+        "num": 6,
+        "niveau": "sup",
+        "titre": "Mouvement dans un champ de forces centrales",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Mécanique Sup",
+        "description": "Conservation du moment cinétique, constante des aires, potentiel effectif, mouvement newtonien et lois de Kepler.",
+        "cours": [
+          {
+            "id": "sess-meca-centrales",
+            "titre": "Polycopié de Cours : Forces Centrales Conservatrices",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-meca-centrales",
+            "titre": "TD 6 · Mouvement dans un Champ de Forces Centrales",
+            "sous": "Loi de gravitation, satellites et orbites de transfert de Hohmann",
+            "enonce": "https://drive.google.com/file/d/1GHeEEAhtnciJ_i3yAg3_npTJntXCJz6n/preview",
+            "correction": "https://drive.google.com/file/d/1T3m4mojqPN5z0Af3yMAZXoiuZ6SjtCDP/preview",
+            "corriges": [
+              {
+                "id": "corr-meca-centrales",
+                "titre": "Corrigé Détaillé : Forces centrales",
+                "url": "https://drive.google.com/file/d/1T3m4mojqPN5z0Af3yMAZXoiuZ6SjtCDP/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-4.1",
+            "titre": "Mouvement dans un champ de forces centrales",
+            "sous": "CCINP PSI · Exercice 4.1 (1p énoncé · 8p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1EU-CreK_Bkz_hvqKWWxs9cHgQqQH_uFy/preview",
+            "correction": "https://drive.google.com/file/d/1NRkFYRHCNJeCokXU9dL9mm6TScg03lqu/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-4.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1NRkFYRHCNJeCokXU9dL9mm6TScg03lqu/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-24.1",
+            "titre": "Transfert d’un satellite entre deux orbites circulaires",
+            "sous": "CCINP PSI · Exercice 24.1 (2p énoncé · 8p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1zlr5NinxfbMl-q0zeonA7wl3AG0oklRy/preview",
+            "correction": "https://drive.google.com/file/d/19WpjrhQ6dSBehkT2Hj7ZSAlcvTihNZBH/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-24.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/19WpjrhQ6dSBehkT2Hj7ZSAlcvTihNZBH/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-4.2",
+            "titre": "Orbite terrestre ralentie et chute vers le Soleil",
+            "sous": "Mines-Ponts · Exercice 4.2 (1p énoncé · 8p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1ps8cZSqXS-_L3VrPLj6yI6ge3MnPWJg2/preview",
+            "correction": "https://drive.google.com/file/d/1nhFNGsS-x-Fq32KhKmzo9RTwLb70xA9W/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-4.2-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1nhFNGsS-x-Fq32KhKmzo9RTwLb70xA9W/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-15.1",
+            "titre": "Loi de Kepler et période orbitale autour d’un cylindre massif",
+            "sous": "Mines-Ponts · Exercice 15.1 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1zREbujjAysZ3OK5wPNDZKscHz18bVqYs/preview",
+            "correction": "https://drive.google.com/file/d/1J-28g7NP5D_GjvqZqOW4iYlZdjqLpHUv/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-15.1-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1J-28g7NP5D_GjvqZqOW4iYlZdjqLpHUv/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-3.2",
+            "titre": "Altitude et énergie d’un satellite géostationnaire",
+            "sous": "Sup à Spé · Exercice 3.2 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1Hpd1GhaOjubRi47jKPK99141vw_cqclQ/preview",
+            "correction": "https://drive.google.com/file/d/1Z-sJ6L9uRdvU9F4zm5nNhlSJxOva3My1/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-3.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1Z-sJ6L9uRdvU9F4zm5nNhlSJxOva3My1/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-20.2",
+            "titre": "Lancement d’un projectile dans le champ de gravitation terrestre",
+            "sous": "Sup à Spé · Exercice 20.2 (1p énoncé · 8p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1pd3qgQOWt64ZLeVFHUHRnwGpYN5b7bEu/preview",
+            "correction": "https://drive.google.com/file/d/1BuTsjqW5sTbvPRq4sEaJpAAjNlJlLkLp/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-20.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1BuTsjqW5sTbvPRq4sEaJpAAjNlJlLkLp/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-23.1",
+            "titre": "Trajectoire d’une particule soumise à une force centrale",
+            "sous": "Sup à Spé · Exercice 23.1 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/181-GW2cJrAEm2PSrUAu8Gf3P1n7vT1vY/preview",
+            "correction": "https://drive.google.com/file/d/10uv6cGL6psQJ8MA3ZwFHKqC7GllDDCH_/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-23.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/10uv6cGL6psQJ8MA3ZwFHKqC7GllDDCH_/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-24.1",
+            "titre": "Distance minimale d’approche d’une particule alpha",
+            "sous": "Sup à Spé · Exercice 24.1 (2p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/17t1gziMafgK7TLqzzUCKEs5lHFbFmtJn/preview",
+            "correction": "https://drive.google.com/file/d/10mwKp9-dc_-IK7mj4IUEt5GDl-pyzN36/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-24.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/10mwKp9-dc_-IK7mj4IUEt5GDl-pyzN36/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "meca-sup-ch7",
+        "num": 7,
+        "niveau": "sup",
+        "titre": "Changement de référentiel & Forces d'inertie",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Mécanique Sup",
+        "description": "Lois de composition des vitesses et accélérations, accélération d'entraînement et de Coriolis, PFD en référentiel non galiléen.",
+        "cours": [
+          {
+            "id": "sess-meca-ref",
+            "titre": "Polycopié de Cours : Référentiels Non Galiléens",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-meca-ref",
+            "titre": "TD 7 · Changement de Référentiel",
+            "sous": "Forces d'inertie en translation et rotation, équilibre relatif",
+            "enonce": "https://drive.google.com/file/d/1TzDfO9vchPimQJ6HdCWA3083ZtexlEDK/preview",
+            "correction": "https://drive.google.com/file/d/1AbTyHyVyCeqYSyTSTqioKPpMjl6v2qPN/preview",
+            "corriges": [
+              {
+                "id": "corr-meca-ref",
+                "titre": "Corrigé Détaillé : Changement de référentiel",
+                "url": "https://drive.google.com/file/d/1AbTyHyVyCeqYSyTSTqioKPpMjl6v2qPN/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-19.1",
+            "titre": "Effet de la force de Coriolis sur un motocycliste",
+            "sous": "Mines-Ponts · Exercice 19.1 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1K-hIFX1iVJV47InrJoRsaiMe6judnJKH/preview",
+            "correction": "https://drive.google.com/file/d/1E9LUFSixO5ItuMmhAoh-PhKCPtBpD8Za/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-19.1-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1E9LUFSixO5ItuMmhAoh-PhKCPtBpD8Za/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-21.2",
+            "titre": "Effets de marée et stabilité de la surface d’un satellite synchrone",
+            "sous": "Mines-Ponts · Exercice 21.2 (1p énoncé · 8p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1IFg08Ygg9JPR5UTzU6u3jvQkoANsdRYk/preview",
+            "correction": "https://drive.google.com/file/d/1QnhFcQilA5JPVGBVbkGjVn7HFtP4g2VV/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-21.2-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1QnhFcQilA5JPVGBVbkGjVn7HFtP4g2VV/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "optique-sup",
+    "niveau": "sup",
+    "titre": "Optique Géométrique",
+    "icon": "🔬",
+    "description": "Lois de Snell-Descartes, réflexion totale, miroirs plans, approximation de Gauss, lentilles minces convergentes et divergentes, instruments d'optique.",
+    "chapitres": [
+      {
+        "id": "optique-sup-ch1",
+        "num": 1,
+        "niveau": "sup",
+        "titre": "Les lois de l'optique géométrique & Réfraction",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Optique Sup",
+        "description": "Indice de réfraction, principe de Fermat, lois de Snell-Descartes et phénomène de réflexion totale.",
+        "cours": [
+          {
+            "id": "sess-optique-poly",
+            "titre": "Polycopié de Cours Complet : Optique Géométrique",
+            "sous": "Support rédigé officiel par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1yq-mfP2tWqRHvk4TG7iAYu90kVuQyNXO/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-optique-lois",
+            "titre": "TD 1 · Lois de l'Optique Géométrique",
+            "sous": "Réfraction, réflexion totale, prisme et fibres à saut d'indice",
+            "enonce": "https://drive.google.com/file/d/1l5ch_Mcg7VD8Ns_SSnyLwWj6Rz4ym9J_/preview",
+            "correction": "https://drive.google.com/file/d/1Bnwt0PmdbjagxB6exVKCTJQeGnJ2_R88/preview",
+            "corriges": [
+              {
+                "id": "corr-optique-lois",
+                "titre": "Corrigé Complet : Lois de l'optique géométrique",
+                "url": "https://drive.google.com/file/d/1Bnwt0PmdbjagxB6exVKCTJQeGnJ2_R88/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-3.1",
+            "titre": "Déviation d’un rayon par une lame de verre",
+            "sous": "CCINP PSI · Exercice 3.1 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1XZlwvNteQvJYULIuEDNDVuNCiM6crgMN/preview",
+            "correction": "https://drive.google.com/file/d/19JAt1rEcekoP2x6Hn5mPCic1xXzQcTN1/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-3.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/19JAt1rEcekoP2x6Hn5mPCic1xXzQcTN1/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-8.1",
+            "titre": "Réflexion totale et ouverture d’une fibre à saut d’indice",
+            "sous": "Sup à Spé · Exercice 8.1 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/16WDycdo41ngSFlYCsObbl72Y0WbKfzA2/preview",
+            "correction": "https://drive.google.com/file/d/1_4ndGromGX6V6vB2c4gYHSsFZabrvNsq/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-8.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1_4ndGromGX6V6vB2c4gYHSsFZabrvNsq/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-15.1",
+            "titre": "Détecteur de pluie par réflexion totale",
+            "sous": "Sup à Spé · Exercice 15.1 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1K-U-XmJZez7sFVwt8dB-69gt1Z--DOm5/preview",
+            "correction": "https://drive.google.com/file/d/13YFZN029hB6qK86rAsNLihyz7tbCgWiB/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-15.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/13YFZN029hB6qK86rAsNLihyz7tbCgWiB/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "optique-sup-ch2",
+        "num": 2,
+        "niveau": "sup",
+        "titre": "Formation des images & Instruments d'optique",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Optique Sup",
+        "description": "Conditions de Gauss, stigmatisme, formules de conjugaison de Descartes et Newton, loupe, microscope et lunette astronomique.",
+        "cours": [
+          {
+            "id": "sess-optique-instruments",
+            "titre": "Polycopié de Cours : Lentilles & Instruments",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1yq-mfP2tWqRHvk4TG7iAYu90kVuQyNXO/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-optique-instruments",
+            "titre": "TD 2 · Images & Instruments d'Optique",
+            "sous": "Associations de lentilles minces, lunette afocale et pouvoir séparateur",
+            "enonce": "https://drive.google.com/file/d/1b55wsdFEeaBx_YbBJHZDIo9dmUQqv1m0/preview",
+            "correction": "https://drive.google.com/file/d/1KbCHBTpobGqhWw2yeQ5e9h7PePbNR0q2/preview",
+            "corriges": [
+              {
+                "id": "corr-optique-instruments",
+                "titre": "Corrigé Complet : Formation des images & Instruments d'optique",
+                "url": "https://drive.google.com/file/d/1KbCHBTpobGqhWw2yeQ5e9h7PePbNR0q2/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-7.2",
+            "titre": "Focale et profondeur de champ d’un appareil photo",
+            "sous": "CCINP PSI · Exercice 7.2 (2p énoncé · 9p corrigé) · Le livre mentionne une planche en couleur. Le visuel présent dans les pages de l’exercice est conservé.",
+            "enonce": "https://drive.google.com/file/d/1nVygABdipwlowB7WpMexOBsXsc6Nalmm/preview",
+            "correction": "https://drive.google.com/file/d/1SCVTzYwxOkU55KRgqQ2xMHdpwNMVPy_P/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-7.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1SCVTzYwxOkU55KRgqQ2xMHdpwNMVPy_P/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-1.1",
+            "titre": "Myopie et presbytie : correction par lunettes et lentilles",
+            "sous": "Mines-Ponts · Exercice 1.1 (1p énoncé · 4p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1CrFsoQr2x4m4LM-ydsYlsEzEgJ4IXOxD/preview",
+            "correction": "https://drive.google.com/file/d/1r_HVjHj6Nbst-K8c-LRPteyH34rNOCTC/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-1.1-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1r_HVjHj6Nbst-K8c-LRPteyH34rNOCTC/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-1.2",
+            "titre": "Formation de l’image et grossissement d’un microscope",
+            "sous": "Sup à Spé · Exercice 1.2 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1uYfcTouCW54QnJ5ZCAQO9srMyf-FQrYM/preview",
+            "correction": "https://drive.google.com/file/d/1peSfjadOGJffEJBBVSlDmK9D2OoPcJ90/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-1.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1peSfjadOGJffEJBBVSlDmK9D2OoPcJ90/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-13.2",
+            "titre": "Construire l’image d’un objet à travers une lentille convergente",
+            "sous": "Sup à Spé · Exercice 13.2 (1p énoncé · 9p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1PXKS-WMQFf2FnB4GXAw8sbcYqRs9Wc8q/preview",
+            "correction": "https://drive.google.com/file/d/1gDrVMZHABl49e98tqHx-M7FFb-SzlASu/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-13.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1gDrVMZHABl49e98tqHx-M7FFb-SzlASu/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-16.2",
+            "titre": "Système afocal à deux lentilles et faisceau émergent",
+            "sous": "Sup à Spé · Exercice 16.2 (1p énoncé · 3p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1D6dICNSKUynxGrxMbiD4HzsP_PwxT2_n/preview",
+            "correction": "https://drive.google.com/file/d/1jEJPtI3f2fNl6YySbZKdT02K9lJYfj_B/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-16.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1jEJPtI3f2fNl6YySbZKdT02K9lJYfj_B/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "em-sup",
+    "niveau": "sup",
+    "titre": "Électromagnétisme Sup",
+    "icon": "🧲",
+    "description": "Électrostatique, champ et potentiel créés par des distributions de charges, théorème de Gauss, dipôle électrostatique et magnétostatique élémentaire.",
+    "chapitres": [
+      {
+        "id": "em-sup-ch1",
+        "num": 1,
+        "niveau": "sup",
+        "titre": "Électrostatique - Champ & Potentiel",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Électromagnétisme Sup",
+        "description": "Loi de Coulomb, symétries et invariances, théorème de Gauss sous forme intégrale et locale, équation de Poisson.",
+        "cours": [
+          {
+            "id": "sess-em-sup-poly",
+            "titre": "Polycopié de Cours Complet : Électromagnétisme Sup",
+            "sous": "Support rédigé officiel par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1IXFL4x4WRXmseqj3QpjGGyigOEgUetfE/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-em-sup-electrostatique",
+            "titre": "TD 1 · Électrostatique",
+            "sous": "Distributions de charges sphériques, cylindriques et planes, calcul du potentiel",
+            "enonce": "https://drive.google.com/file/d/1TG3Cs2c0D7E28NJVGPYudfyj-kb_Ca3u/preview",
+            "correction": "https://drive.google.com/file/d/1pz0QNJhshzgEu-bmYkOb8e4867VLAPeb/preview",
+            "corriges": [
+              {
+                "id": "corr-em-sup-electrostatique",
+                "titre": "Corrigé Détaillé : Électrostatique",
+                "url": "https://drive.google.com/file/d/1pz0QNJhshzgEu-bmYkOb8e4867VLAPeb/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-12.2",
+            "titre": "Capacité et inductance linéiques d’un câble coaxial",
+            "sous": "CCINP PSI · Exercice 12.2 (2p énoncé · 9p corrigé) · Le livre mentionne une planche en couleur. Le visuel présent dans les pages de l’exercice est conservé.",
+            "enonce": "https://drive.google.com/file/d/1UeogiUOyB2cgbGqjZB22zFK-xCUUf9vl/preview",
+            "correction": "https://drive.google.com/file/d/1OZDAswBofAGRh_8f8qd0ZtderfEuhyBH/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-12.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1OZDAswBofAGRh_8f8qd0ZtderfEuhyBH/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-7.2",
+            "titre": "Franchissement d’une couche chargée par une particule",
+            "sous": "Mines-Ponts · Exercice 7.2 (1p énoncé · 8p corrigé)",
+            "enonce": "https://drive.google.com/file/d/154f56ugiIRC9OwFHZ11c05516D9nSmgo/preview",
+            "correction": "https://drive.google.com/file/d/1xeTWoMKhee4a9nlC4L30f7OUFmzyUMHn/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-7.2-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1xeTWoMKhee4a9nlC4L30f7OUFmzyUMHn/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-11.2",
+            "titre": "Potentiel au centre d’un carré de charges et mouvement d’une particule",
+            "sous": "Mines-Ponts · Exercice 11.2 (1p énoncé · 12p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1xhtA3w2QfFbI-bBGs8H7LvlGojOMDArZ/preview",
+            "correction": "https://drive.google.com/file/d/1uGWfditwNe6CjVTUX7S-t5tNItrxnuis/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-11.2-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1uGWfditwNe6CjVTUX7S-t5tNItrxnuis/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-12.1",
+            "titre": "Capacité et couple électrostatique d’un condensateur à armatures inclinées",
+            "sous": "Mines-Ponts · Exercice 12.1 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1Jm9jTSw_AldwAPKCTVL9dgOA24RX5sym/preview",
+            "correction": "https://drive.google.com/file/d/1H04jO9mde9mxrJ9b5JyQr8Y6YX_0jn6i/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-12.1-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1H04jO9mde9mxrJ9b5JyQr8Y6YX_0jn6i/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-14.2",
+            "titre": "Force d’interaction entre deux dipôles électrostatiques",
+            "sous": "Mines-Ponts · Exercice 14.2 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1xMS9xnHcuzX7sEZWE1A_uyVdaYk7AKeB/preview",
+            "correction": "https://drive.google.com/file/d/1akt5ByuY_lIDongfjZ4Nj_xCleCsojSU/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-14.2-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1akt5ByuY_lIDongfjZ4Nj_xCleCsojSU/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "em-sup-ch2",
+        "num": 2,
+        "niveau": "sup",
+        "titre": "Magnétostatique - Champ Créé par les Courants",
+        "badge": "Sup MPSI/PCSI/TSI",
+        "moduleName": "Électromagnétisme Sup",
+        "description": "Courant électrique, loi de Biot-Savart, théorème d'Ampère, solénoïde et bobines de Helmholtz.",
+        "cours": [
+          {
+            "id": "sess-em-sup-magneto",
+            "titre": "Polycopié de Cours : Magnétostatique",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1IXFL4x4WRXmseqj3QpjGGyigOEgUetfE/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-em-sup-magnetostatique",
+            "titre": "TD 2 · Magnétostatique",
+            "sous": "Loi de Biot et Savart, fil infini, spire circulaire et théorème d'Ampère",
+            "enonce": "https://drive.google.com/file/d/11cfGWWTqmFLd5yoOPvsuD5RA-9kofOY9/preview",
+            "correction": "https://drive.google.com/file/d/11Xi3oeCv2Ssf65eUt2tXqfm0gETYz2us/preview",
+            "corriges": [
+              {
+                "id": "corr-em-sup-magnetostatique",
+                "titre": "Corrigé Détaillé : Magnétostatique",
+                "url": "https://drive.google.com/file/d/11Xi3oeCv2Ssf65eUt2tXqfm0gETYz2us/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-7.1",
+            "titre": "Champs et énergie dans une ligne coaxiale",
+            "sous": "CCINP PSI · Exercice 7.1 (1p énoncé · 8p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1TR2NIv8QdckYShY-la0Lti-3bDS_bJas/preview",
+            "correction": "https://drive.google.com/file/d/1k6Ma8NCY4Ga1s_I1A3BRMwFZZfaweZmX/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-7.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1k6Ma8NCY4Ga1s_I1A3BRMwFZZfaweZmX/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-5.2",
+            "titre": "Champ magnétique et lignes de champ des bobines de Helmholtz",
+            "sous": "Sup à Spé · Exercice 5.2 (2p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1c31wMI6mAXxmmA80U3R_bWbJrABK8L8L/preview",
+            "correction": "https://drive.google.com/file/d/1BlrYk-YbFqBHFRXjB2p3mXyxTXF1ly0i/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-5.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1BlrYk-YbFqBHFRXjB2p3mXyxTXF1ly0i/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quantique-spe",
+    "niveau": "spe",
+    "titre": "Physique Quantique (Spé MP / PC)",
+    "icon": "⚛️",
+    "description": "Dualité onde-corpuscule, relations de de Broglie et Planck-Einstein, paquet d'ondes, fonction d'onde, équation de Schrödinger à 1D, puits de potentiel et effet tunnel.",
+    "chapitres": [
+      {
+        "id": "quantique-spe-ch1",
+        "num": 1,
+        "niveau": "spe",
+        "titre": "Dualité Onde-Corpuscule & Équation de Schrödinger",
+        "badge": "Spé MP / PC",
+        "moduleName": "Physique Quantique Spé",
+        "description": "Inégalités d'Heisenberg, probabilité de présence, états stationnaires et quantification de l'énergie.",
+        "cours": [
+          {
+            "id": "sess-quantique-spe-poly",
+            "titre": "Polycopié de Cours Complet : Physique Quantique Spé",
+            "sous": "Support rédigé officiel par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1Nxj6Huyzj6XSuSfxgwIybwXpyEQEIzfp/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "ex-sep-mines-4.1",
+            "titre": "État fondamental de l’oscillateur harmonique quantique",
+            "sous": "Mines-Ponts · Exercice 4.1 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1u6H8DNKDVhhwpJWXmG_XjLbSyxnpFQ4H/preview",
+            "correction": "https://drive.google.com/file/d/1RPUjV8VGeL9VaXMRK-icuF1PtAY-0inh/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-4.1-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1RPUjV8VGeL9VaXMRK-icuF1PtAY-0inh/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-12.2",
+            "titre": "Atome d’hydrogène : rayonnement classique et modèle de Bohr",
+            "sous": "Mines-Ponts · Exercice 12.2 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1cQVjEZmoL5DkE08eh6EQdGaHbIKAt426/preview",
+            "correction": "https://drive.google.com/file/d/17Y_wiQkokTvBZfXxBbYyRUOjbj-Zdrsl/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-12.2-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/17Y_wiQkokTvBZfXxBbYyRUOjbj-Zdrsl/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-14.1",
+            "titre": "États liés dans un puits de potentiel semi-infini",
+            "sous": "Mines-Ponts · Exercice 14.1 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1CGDhfQlfH9KRxYPKSwgCylFdOjVmbGhV/preview",
+            "correction": "https://drive.google.com/file/d/1D37cXSQNq3qnsxVWn5ljZyJsekAk7yvi/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-14.1-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1D37cXSQNq3qnsxVWn5ljZyJsekAk7yvi/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fluides-spe",
+    "niveau": "spe",
+    "titre": "Mécanique des Fluides Spé & Dynamique (Navier-Stokes)",
+    "icon": "🌊",
+    "description": "Écoulements parfaits et visqueux newtoniens, équations de Navier-Stokes, écoulements de Poiseuille et Couette, analyse dimensionnelle, bilans de quantité de mouvement et pertes de charge (Cœur PSI / PC).",
+    "chapitres": [
+      {
+        "id": "fluides-spe-ch1",
+        "num": 1,
+        "niveau": "spe",
+        "titre": "Dynamique des Fluides Incompressibles & Navier-Stokes",
+        "badge": "Cœur PSI / PC",
+        "moduleName": "Mécanique des Fluides Spé",
+        "description": "Dérivée particulaire, viscosité dynamique, équation de Navier-Stokes, écoulements unidirectionnels de Poiseuille et bilans de forces.",
+        "cours": [
+          {
+            "id": "sess-fluides-spe-poly",
+            "titre": "Polycopié de Cours : Mécanique des Fluides Spé (PSI / PC)",
+            "sous": "Support officiel de référence CPGE · Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1j2U0ey-yZjOWKXkqT2e0JdqRZQEOZ5sk/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-fluides-spe-poiseuille",
+            "titre": "TD · Écoulements Visqueux & Équation de Navier-Stokes",
+            "sous": "Écoulement plan de Poiseuille, profil parabolique et débit volumique",
+            "enonce": "https://drive.google.com/file/d/1j2U0ey-yZjOWKXkqT2e0JdqRZQEOZ5sk/preview"
+          },
+          {
+            "id": "ex-sep-ccinp-3.2",
+            "titre": "Pressions dans un tube de Venturi",
+            "sous": "CCINP PSI · Exercice 3.2 (1p énoncé · 4p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1rQ6tE7EmHK4hqI2MRpb4y2D7ILyVZqsn/preview",
+            "correction": "https://drive.google.com/file/d/1kYieeGFg8dqI5fMg1_DalgFIcIMt6fus/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-3.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1kYieeGFg8dqI5fMg1_DalgFIcIMt6fus/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-10.1",
+            "titre": "Détente des gaz dans une tuyère de fusée",
+            "sous": "CCINP PSI · Exercice 10.1 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1sdgfisTA1Kl3-dUUWdRGOwKXIclpbU9e/preview",
+            "correction": "https://drive.google.com/file/d/1MVOabfSTF5_y5XjGflTNXEBb0tjBgAyO/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-10.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1MVOabfSTF5_y5XjGflTNXEBb0tjBgAyO/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-14.2",
+            "titre": "Mesurer la vitesse de l’air avec une sonde de Pitot",
+            "sous": "CCINP PSI · Exercice 14.2 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1VQec0NdsWguKuWMWt3DlRnfrJbta6GjB/preview",
+            "correction": "https://drive.google.com/file/d/18HQ2G8V_Ey3BRPCQ1dtqTUcRMioik5bo/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-14.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/18HQ2G8V_Ey3BRPCQ1dtqTUcRMioik5bo/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-17.2",
+            "titre": "Débit sanguin dans une veine cylindrique",
+            "sous": "CCINP PSI · Exercice 17.2 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1bZVK5hSbWNjn1MjLPWQRCsSJB3v8WxID/preview",
+            "correction": "https://drive.google.com/file/d/1jMpNanvl_vrTrAK9k5JNxkyQG7pBvgKD/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-17.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1jMpNanvl_vrTrAK9k5JNxkyQG7pBvgKD/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-20.2",
+            "titre": "Temps de vidange d’un tonneau",
+            "sous": "CCINP PSI · Exercice 20.2 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1Cq0Dn4pYOENeRJnK737gG6zDN3HpF8tR/preview",
+            "correction": "https://drive.google.com/file/d/1-0GfIa8CQMRjy4AqwnGXPrHWM2FmCyir/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-20.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1-0GfIa8CQMRjy4AqwnGXPrHWM2FmCyir/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-21.2",
+            "titre": "Force exercée par l’eau sur un tuyau coudé",
+            "sous": "CCINP PSI · Exercice 21.2 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/15hbT6BE7fx2ZlIIZ8BgKHI4p7cmJYtD4/preview",
+            "correction": "https://drive.google.com/file/d/1JJbcm5ibxgW_AtDECVu39Cw4i-E-v9DV/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-21.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1JJbcm5ibxgW_AtDECVu39Cw4i-E-v9DV/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "em-induction-comp",
+    "niveau": "spe",
+    "titre": "Induction, Conversion Électromécanique & Ondes EM",
+    "icon": "🔌",
+    "description": "Phénomènes d'induction électromagnétique (Faraday, rails de Laplace, freinage magnétique, moteurs), matériaux ferromagnétiques, hystérésis et propagation d'ondes électromagnétiques sur lignes.",
+    "chapitres": [
+      {
+        "id": "em-induction-ch1",
+        "num": 1,
+        "niveau": "spe",
+        "titre": "Induction & Conversion Électromécanique",
+        "badge": "Spé MP / PSI / PC / TSI",
+        "moduleName": "Induction & Conversion",
+        "description": "Loi de Faraday, inductance mutuelle, rails de Laplace, courants de Foucault, freinage magnétique et couplage électromécanique.",
+        "cours": [
+          {
+            "id": "sess-em-ind-poly",
+            "titre": "Polycopié de Cours : Électromagnétisme & Induction Spé",
+            "sous": "Support officiel Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1ykXxuyiMNxbYMrpsf5E6XmJiDOaYrnAP/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-em-spe-2",
+            "titre": "TD 2 · Induction Électromagnétique",
+            "sous": "Force de Laplace, loi de Faraday, mutuelle inductance et conversion électromécanique",
+            "enonce": "https://drive.google.com/file/d/1g1du9wUwpXjAJ1P4t10abry4E0uyFTjg/preview",
+            "correction": "https://drive.google.com/file/d/16LSx940KVGLnkm4-FRbxggTnX6v_vcwb/preview",
+            "corriges": [
+              {
+                "id": "corr-em-spe-2",
+                "titre": "Corrigé Détaillé : Induction électromagnétique",
+                "url": "https://drive.google.com/file/d/16LSx940KVGLnkm4-FRbxggTnX6v_vcwb/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-2.2",
+            "titre": "Tension induite près d’une ligne haute tension",
+            "sous": "CCINP PSI · Exercice 2.2 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1pCAxXiJFq74A7N6PU762FEA765xSiiEu/preview",
+            "correction": "https://drive.google.com/file/d/1dx3naSUOQKPPmdHFrLYciasDZjowGQ_v/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-2.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1dx3naSUOQKPPmdHFrLYciasDZjowGQ_v/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-8.2",
+            "titre": "Inductance mutuelle d’une bobine et d’un solénoïde",
+            "sous": "CCINP PSI · Exercice 8.2 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1OFnaacnJQRplrC_ZQuiAuYJXga4db_wF/preview",
+            "correction": "https://drive.google.com/file/d/1-RJsJ2ABFfGK4F8wK-jbz2CL_cUScnu7/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-8.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1-RJsJ2ABFfGK4F8wK-jbz2CL_cUScnu7/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-13.2",
+            "titre": "Courants induits dans un disque conducteur",
+            "sous": "CCINP PSI · Exercice 13.2 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1VTQfA1B0vzdZr6YDgbMC5RR4buQ-mJp-/preview",
+            "correction": "https://drive.google.com/file/d/1eEV8Q1rgB3W2JHpM21tRv4am9Xqz-FWJ/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-13.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1eEV8Q1rgB3W2JHpM21tRv4am9Xqz-FWJ/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-15.1",
+            "titre": "Barre conductrice mobile sur des rails de Laplace",
+            "sous": "CCINP PSI · Exercice 15.1 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1ksYoc0dG9VuV9-2LMks56IIDdu9jyVBr/preview",
+            "correction": "https://drive.google.com/file/d/1XibcjrK3TCcVLclxQ1hMNngOQnFua3Ph/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-15.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1XibcjrK3TCcVLclxQ1hMNngOQnFua3Ph/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-19.2",
+            "titre": "Freinage magnétique d’un cadre conducteur en chute",
+            "sous": "CCINP PSI · Exercice 19.2 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1d197BbW2eCNQn41XnVXs-bhNvSCiNSbH/preview",
+            "correction": "https://drive.google.com/file/d/1_x8XpCtuys7lUtjUhGw-lcUqtmIrLp1i/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-19.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1_x8XpCtuys7lUtjUhGw-lcUqtmIrLp1i/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-2.2",
+            "titre": "Tige conductrice mobile dans un champ magnétique",
+            "sous": "Sup à Spé · Exercice 2.2 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1ANpSoR94-1G3sgeUDJAgGjYp9Z8VfkUy/preview",
+            "correction": "https://drive.google.com/file/d/1FsdxI0ju6RezaqirQ9gkbDVTmcOdL_wm/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-2.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1FsdxI0ju6RezaqirQ9gkbDVTmcOdL_wm/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-6.2",
+            "titre": "Chute d’une tige conductrice sur des rails verticaux",
+            "sous": "Sup à Spé · Exercice 6.2 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1lXa9f3vpB3rSlwEhJF5Jq5mkePn5bYUC/preview",
+            "correction": "https://drive.google.com/file/d/1iBouZMybx_fMOFbHXMd8cSnaQ8o_-TNL/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-6.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1iBouZMybx_fMOFbHXMd8cSnaQ8o_-TNL/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-9.2",
+            "titre": "Tige mobile sur des rails en V avec générateur",
+            "sous": "Sup à Spé · Exercice 9.2 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1hbyacdpCSykdQqw2OHbndv3qqx2p_kOB/preview",
+            "correction": "https://drive.google.com/file/d/1fZRUkItj-40BPISUgL4YxJQCZ5KslAvH/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-9.2-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1fZRUkItj-40BPISUgL4YxJQCZ5KslAvH/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-10.1",
+            "titre": "Origine et effets de l’induction électromagnétique",
+            "sous": "Sup à Spé · Exercice 10.1 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/17RIN5UrZuUvn3fBKubgpaXYN_Mevuv8i/preview",
+            "correction": "https://drive.google.com/file/d/1j9b3vq46PYkXEiaY-Lj6QkivzzD1QUG8/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-10.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1j9b3vq46PYkXEiaY-Lj6QkivzzD1QUG8/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-14.1",
+            "titre": "Oscillations et amortissement d’un cadre conducteur suspendu",
+            "sous": "Sup à Spé · Exercice 14.1 (1p énoncé · 8p corrigé)",
+            "enonce": "https://drive.google.com/file/d/11gY0kRWV2Q1PyHYle3LuQ4xs9ycaV26g/preview",
+            "correction": "https://drive.google.com/file/d/15uN2MFNQLd82u1yGhVo373oTbD72u_JI/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-14.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/15uN2MFNQLd82u1yGhVo373oTbD72u_JI/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "em-ondes-lignes-ch3",
+        "num": 3,
+        "niveau": "spe",
+        "titre": "Ondes Électromagnétiques & Lignes de Transmission",
+        "badge": "Spé MP / PSI / PC",
+        "moduleName": "Induction & Conversion",
+        "description": "Propagation d'ondes électromagnétiques dans le vide, les conducteurs, les plasmas (milieux dispersifs), rayonnement dipolaire et lignes bifilaires.",
+        "cours": [
+          {
+            "id": "sess-em-ondes-poly",
+            "titre": "Polycopié de Cours : Électromagnétisme & Ondes EM Spé",
+            "sous": "Support officiel rédigé par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1ykXxuyiMNxbYMrpsf5E6XmJiDOaYrnAP/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-em-spe-4",
+            "titre": "TD 4 · Ondes Électromagnétiques dans le Vide",
+            "sous": "Équation de d'Alembert, OPPH, polarisation et vecteur de Poynting",
+            "enonce": "https://drive.google.com/file/d/1E8iwLxpFjSRat-pGvjAncr79qiiLQPUH/preview",
+            "correction": "https://drive.google.com/file/d/1_gjlOxmb6an7ubfbYMSzd3J7xCpikP2n/preview",
+            "corriges": [
+              {
+                "id": "corr-em-spe-4",
+                "titre": "Corrigé Détaillé : Ondes EM dans le vide",
+                "url": "https://drive.google.com/file/d/1_gjlOxmb6an7ubfbYMSzd3J7xCpikP2n/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "td-em-spe-5",
+            "titre": "TD 5 · Ondes Électromagnétiques dans les Conducteurs",
+            "sous": "Effet de peau, équation de diffusion, réflexion sur conducteur parfait et cavités",
+            "enonce": "https://drive.google.com/file/d/16Tmmm2jU6G66mz20-X_SRsQYM-A1Jeia/preview",
+            "correction": "https://drive.google.com/file/d/1tK_JdoFOF-UiKhC0MbYzLpFoTva39MLD/preview",
+            "corriges": [
+              {
+                "id": "corr-em-spe-5",
+                "titre": "Corrigé Détaillé : Ondes EM dans les conducteurs",
+                "url": "https://drive.google.com/file/d/1tK_JdoFOF-UiKhC0MbYzLpFoTva39MLD/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "td-em-spe-6",
+            "titre": "TD 6 · Ondes Électromagnétiques dans les Milieux Dispersifs (Plasmas)",
+            "sous": "Conductivité complexe, pulsation plasma, relation de dispersion et bilan énergétique",
+            "enonce": "https://drive.google.com/file/d/1Opr3J_yOjhByJt06QnOPG2dz6UC6esnf/preview",
+            "correction": "https://drive.google.com/file/d/1tQbWD-gD0EymDX_iLkFiaBMegiwzgzw9/preview",
+            "corriges": [
+              {
+                "id": "corr-em-spe-6",
+                "titre": "Corrigé Détaillé : Milieux dispersifs & Plasmas",
+                "url": "https://drive.google.com/file/d/1tQbWD-gD0EymDX_iLkFiaBMegiwzgzw9/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "td-em-spe-7",
+            "titre": "TD 7 · Rayonnement Dipolaire Électrique",
+            "sous": "Approximation dipolaire, zone de rayonnement, antennes et puissance rayonnée",
+            "enonce": "https://drive.google.com/file/d/1XYXK_CzVOL0puBO8UKSInLyRcAFOswTd/preview",
+            "correction": "https://drive.google.com/file/d/1lnoubPIpngwoz28E4gzTn42omOAhMqRh/preview",
+            "corriges": [
+              {
+                "id": "corr-em-spe-7",
+                "titre": "Corrigé Détaillé : Rayonnement dipolaire électrique",
+                "url": "https://drive.google.com/file/d/1lnoubPIpngwoz28E4gzTn42omOAhMqRh/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-5.1",
+            "titre": "Réception d’une onde électromagnétique par une antenne cadre",
+            "sous": "CCINP PSI · Exercice 5.1 (1p énoncé · 10p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1TPzhvDXbwulGqLUEtFik6kj21VQmY-iS/preview",
+            "correction": "https://drive.google.com/file/d/1l0aLejzd-akDSf-gGaGhKUUIUQgj1TGr/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-5.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1l0aLejzd-akDSf-gGaGhKUUIUQgj1TGr/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-6.2",
+            "titre": "Propagation sur une ligne électrique bifilaire",
+            "sous": "CCINP PSI · Exercice 6.2 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1QwB8gb0BCe5FC_bzIEy5strfJ2tV1sCW/preview",
+            "correction": "https://drive.google.com/file/d/1sLQ4voAQwiBjO_Zah7DBRN6vKHb0lMNl/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-6.2-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1sLQ4voAQwiBjO_Zah7DBRN6vKHb0lMNl/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "meca-solide-comp",
+    "niveau": "spe",
+    "titre": "Mécanique du Solide & Astrophysique",
+    "icon": "🪐",
+    "description": "Dynamique du solide en rotation, moments d'inertie, lois de Coulomb (glissement/non-glissement), volants d'inertie et gravitation astrophysique.",
+    "chapitres": [
+      {
+        "id": "meca-solide-ch1",
+        "num": 1,
+        "niveau": "spe",
+        "titre": "Mécanique du Solide Indéformable & Frottement",
+        "badge": "Spé MP / PSI / PC / TSI",
+        "moduleName": "Mécanique du Solide",
+        "description": "Cinématique du solide, centre de masse, moment cinétique axial, moments d'inertie, lois de Coulomb et théorèmes énergétiques.",
+        "cours": [
+          {
+            "id": "sess-meca-solide-poly",
+            "titre": "Polycopié de Cours Complet : Mécanique des Solides Spé",
+            "sous": "Support rédigé officiel par Pr. Hassan EDDAMS (PSI / MP / TSI)",
+            "support": "https://drive.google.com/file/d/10gkllOXDtV2m6U0o37LbpNhAhQgEuu1f/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-meca-solide-1",
+            "titre": "TD · Mécanique du Solide Indéformable",
+            "sous": "Cinématique, lois de Coulomb, moments d'inertie, TRC, TMC et bilans énergétiques",
+            "enonce": "https://drive.google.com/file/d/1trASlbyq8yI8Ak5Vnt_EGfWZpwOc3lW0/preview",
+            "correction": "https://drive.google.com/file/d/13KqBNBunrZ_e8VB6pxFHtNbkWiKAqqtR/preview",
+            "corriges": [
+              {
+                "id": "corr-meca-solide-1",
+                "titre": "Corrigé Détaillé : Mécanique du solide",
+                "url": "https://drive.google.com/file/d/13KqBNBunrZ_e8VB6pxFHtNbkWiKAqqtR/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-13.1",
+            "titre": "Chute d’une barre rigide et condition de non-glissement",
+            "sous": "Mines-Ponts · Exercice 13.1 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1unN3ewBCzjE0qATzPYyOGH168R-c5Y1Z/preview",
+            "correction": "https://drive.google.com/file/d/1VwaxDHXxshBIUC6XfME7Hdv5FM_PaSvW/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-13.1-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1VwaxDHXxshBIUC6XfME7Hdv5FM_PaSvW/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-18.2",
+            "titre": "Fluctuations de vitesse d’un moteur et rôle du volant d’inertie",
+            "sous": "Mines-Ponts · Exercice 18.2 (1p énoncé · 8p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1KFKyqFGFaoj-l_IQTGqoMsqcQdtyO3q6/preview",
+            "correction": "https://drive.google.com/file/d/1_nN4kZYGQd_6zp78PdtIl24848KjCyR-/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-18.2-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1_nN4kZYGQd_6zp78PdtIl24848KjCyR-/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-sup-18.1",
+            "titre": "Oscillations d’une tige mobile à l’intérieur d’un cercle",
+            "sous": "Sup à Spé · Exercice 18.1 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1vaLXZKlH332awR9KPIm-US4Cfou0e85Y/preview",
+            "correction": "https://drive.google.com/file/d/1IzO1BUqucJ6lpcnAcNaIOYHL8AGSiSOa/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-sup-18.1-corr",
+                "titre": "Corrigé (Sup à Spé)",
+                "url": "https://drive.google.com/file/d/1IzO1BUqucJ6lpcnAcNaIOYHL8AGSiSOa/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "astro-ch1",
+        "num": 2,
+        "niveau": "spe",
+        "titre": "Astrophysique & Gravitation Avancée",
+        "badge": "Approfondissement Concours",
+        "moduleName": "Mécanique du Solide",
+        "description": "Énergie gravitationnelle des astres, stabilité des étoiles à neutrons et mécanique céleste.",
+        "cours": [],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "ex-sep-mines-8.2",
+            "titre": "Énergie gravitationnelle d’un astre et stabilité d’une étoile à neutrons",
+            "sous": "Mines-Ponts · Exercice 8.2 (1p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1VJjJ8u-nlkvVPCYaucvTCkktxtOGmjb1/preview",
+            "correction": "https://drive.google.com/file/d/1dxLQWtTbJJy8c4zf6YpQIWdXBPhYRY2i/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-8.2-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1dxLQWtTbJJy8c4zf6YpQIWdXBPhYRY2i/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "thermo-stat-comp",
+    "niveau": "spe",
+    "titre": "Physique Statistique & Diffusion",
+    "icon": "📊",
+    "description": "Facteur de Boltzmann, systèmes à deux niveaux, capacité thermique des solides, entropie statistique et diffusion de particules.",
+    "chapitres": [
+      {
+        "id": "thermo-stat-ch1",
+        "num": 1,
+        "niveau": "spe",
+        "titre": "Physique Statistique & Facteur de Boltzmann",
+        "badge": "Spé MP / PC",
+        "moduleName": "Physique Statistique",
+        "description": "Distribution de Boltzmann, énergie interne moyenne, capacité thermique d'un système à deux niveaux et loi de Fick.",
+        "cours": [
+          {
+            "id": "sess-thermo-stat-poly",
+            "titre": "Polycopié de Cours : Thermodynamique & Physique Statistique Spé",
+            "sous": "Support officiel rédigé par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1GwosJTWJojXQ4g5AE8fWs6t-CdHyqVVn/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-thermo-stat-3",
+            "titre": "TD 3 · Thermodynamique Statistique (Boltzmann & Fonction de Partition)",
+            "sous": "Facteur de Boltzmann, niveaux dégénérés, énergie moyenne et atmosphère adiabatique",
+            "enonce": "https://drive.google.com/file/d/18nLKd7IepU7HsOp3pakBLT4DvOgEPDgx/preview",
+            "correction": "https://drive.google.com/file/d/1AEVTQP_Y8roElKZixBgXxAyARx0HSi8x/preview",
+            "corriges": [
+              {
+                "id": "corr-thermo-stat-3",
+                "titre": "Corrigé Détaillé : Thermodynamique statistique",
+                "url": "https://drive.google.com/file/d/1AEVTQP_Y8roElKZixBgXxAyARx0HSi8x/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-mines-23.2",
+            "titre": "Énergie interne et capacité thermique d’un système à deux niveaux",
+            "sous": "Mines-Ponts · Exercice 23.2 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1-_FPyDuGSyP2OiRvg3e1s-yyexMzJT0q/preview",
+            "correction": "https://drive.google.com/file/d/1HDg8Ol3SI_QBeRQZ3iApE503NLPzXd8F/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-mines-23.2-corr",
+                "titre": "Corrigé (Mines-Ponts)",
+                "url": "https://drive.google.com/file/d/1HDg8Ol3SI_QBeRQZ3iApE503NLPzXd8F/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "chimie-comp",
+    "niveau": "spe",
+    "titre": "Chimie Générale, Solutions & Électrochimie",
+    "icon": "⚗️",
+    "description": "Architecture de la matière & cristallographie, thermochimie & déplacements d'équilibre, cinétique chimique, oxydoréduction, diagrammes potentiel-pH et courbes intensité-potentiel.",
+    "chapitres": [
+      {
+        "id": "chimie-archi-ch1",
+        "num": 1,
+        "niveau": "spe",
+        "titre": "Structure de la Matière & Cristallographie",
+        "badge": "Chimie MP / PSI / PC / TSI",
+        "moduleName": "Chimie CPGE",
+        "description": "Configuration électronique, classification périodique, liaisons chimiques et réseaux cristallins (CFC, CC, sites interstitiels).",
+        "cours": [],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "ex-sep-ccinp-20.1",
+            "titre": "Configuration électronique et chimie de l’argent",
+            "sous": "CCINP PSI · Exercice 20.1 (1p énoncé · 8p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1Gt8MepCschtV75E7s-G7G28uVMmeVKXk/preview",
+            "correction": "https://drive.google.com/file/d/10CJGvrg_Q4DM8D_AUiCFdXi0POd9vZgb/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-20.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/10CJGvrg_Q4DM8D_AUiCFdXi0POd9vZgb/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "chimie-thermo-ch3",
+        "num": 2,
+        "niveau": "spe",
+        "titre": "Thermochimie & Équilibres Chimiques",
+        "badge": "Chimie MP / PSI / PC / TSI",
+        "moduleName": "Chimie CPGE",
+        "description": "Enthalpies/entropies standard, constante d'équilibre, loi de Van't Hoff, déplacements d'équilibre et diagrammes d'Ellingham.",
+        "cours": [],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "ex-sep-ccinp-2.1",
+            "titre": "Synthèse de l’ammoniac et déplacement d’équilibre",
+            "sous": "CCINP PSI · Exercice 2.1 (1p énoncé · 12p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1fJh2M4wBENJu9QMlbGkt95PAkAn4ksNr/preview",
+            "correction": "https://drive.google.com/file/d/1wgE-twlIyX8UFpKdG_oGjlhYc5XKL0Kr/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-2.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1wgE-twlIyX8UFpKdG_oGjlhYc5XKL0Kr/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "chimie-cinetique-ch4",
+        "num": 3,
+        "niveau": "spe",
+        "titre": "Cinétique Chimique & Suivis Expérimentaux",
+        "badge": "Chimie MP / PSI / PC / TSI",
+        "moduleName": "Chimie CPGE",
+        "description": "Ordres de réaction, temps de demi-réaction, loi d'Arrhenius, AEQS et suivis conductimétriques/spectrophotométriques.",
+        "cours": [],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "ex-sep-ccinp-12.1",
+            "titre": "Suivi cinétique de l’hydrolyse du chlorure de tert-butyle",
+            "sous": "CCINP PSI · Exercice 12.1 (2p énoncé · 7p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1mX9kE-hHlqTlM-km5k0SZA1q6mhoXB25/preview",
+            "correction": "https://drive.google.com/file/d/1AI4LawHfPkK9Ug-MHI3HV7ukIUmFs7K2/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-12.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1AI4LawHfPkK9Ug-MHI3HV7ukIUmFs7K2/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "chimie-electrochimie-ch6",
+        "num": 4,
+        "niveau": "spe",
+        "titre": "Électrochimie, Piles & Diagrammes Potentiel-pH",
+        "badge": "Chimie MP / PSI / PC / TSI",
+        "moduleName": "Chimie CPGE",
+        "description": "Formule de Nernst, diagrammes E-pH (Al, Ni, Cu, Fe, Ag), courbes intensité-potentiel, corrosion et piles.",
+        "cours": [],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "ex-sep-ccinp-6.1",
+            "titre": "Diagramme potentiel-pH de l’aluminium",
+            "sous": "CCINP PSI · Exercice 6.1 (1p énoncé · 5p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1YvPTqJlPJoBqLqm99eQgjUlXtAk_IQMh/preview",
+            "correction": "https://drive.google.com/file/d/12aLdom3fuwiB0eh4m3IXh1AYGBC_5bfJ/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-6.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/12aLdom3fuwiB0eh4m3IXh1AYGBC_5bfJ/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-8.1",
+            "titre": "Diagramme potentiel-pH du nickel",
+            "sous": "CCINP PSI · Exercice 8.1 (1p énoncé · 6p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1OzovT4V99NYiUHQYyrrvQvhO-yV0s_LX/preview",
+            "correction": "https://drive.google.com/file/d/1WR5VXnwyJdxeackbsEDwhb9DxO8h8sgD/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-8.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1WR5VXnwyJdxeackbsEDwhb9DxO8h8sgD/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "ex-sep-ccinp-14.1",
+            "titre": "Cristallographie et diagramme potentiel-pH du cuivre",
+            "sous": "CCINP PSI · Exercice 14.1 (1p énoncé · 8p corrigé)",
+            "enonce": "https://drive.google.com/file/d/1MFZIOGhjav1OrJLOExtYx4JrfSy6f-Xb/preview",
+            "correction": "https://drive.google.com/file/d/1F-faTYOvGXJCnvxF36StlPGJ3beNdZKJ/preview",
+            "corriges": [
+              {
+                "id": "ex-sep-ccinp-14.1-corr",
+                "titre": "Corrigé (CCINP PSI)",
+                "url": "https://drive.google.com/file/d/1F-faTYOvGXJCnvxF36StlPGJ3beNdZKJ/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+];

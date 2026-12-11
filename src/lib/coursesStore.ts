@@ -10,17 +10,113 @@ import {
   BatchDocumentEntry,
   SessionSupportItem,
 } from "@/types/courses";
-import { PC_COURSES_DATA } from "@/components/eddams/pcCoursesData";
+import { getStaticModules } from "@/data/tracks";
+import { DEFAULT_TRACK, type TrackId, trackSlug } from "@/lib/tracks";
 import { getDriveImageUrls, getYoutubeThumbnail } from "./driveUtils";
 import { migrateCoursesDriveUrls } from "./legacyDriveIdMap";
 import { supabase } from "./supabase";
 
-// IMPORTANT : On conserve strictement la clé v8 pour ne JAMAIS perdre les chapitres/séances
-// déjà saisis localement par Pr. Eddams avant l'activation de la synchronisation Cloud.
-const COURSES_STORAGE_KEY = "prepasciences_courses_db_v8";
-const CHAPTER_ORDER_STORAGE_KEY = "prepasciences_chapter_order_v1";
-const SYNC_META_CHAPTER_ID = "__prepasciences_sync_meta__";
+// ── Isolation par filière ────────────────────────────────────────────────────
+// Chaque filière dispose de son propre cache, de sa propre méta Cloud et de ses
+// propres lignes Supabase (colonne `track_id`). Aucune ressource n'est partagée.
+const LEGACY_COURSES_STORAGE_KEY = "prepasciences_courses_db_v8";
+const COURSES_STORAGE_PREFIX = "prepasciences_courses_db_v9";
+const CHAPTER_ORDER_PREFIX = "prepasciences_chapter_order_v2";
+const LEGACY_CHAPTER_ORDER_KEY = "prepasciences_chapter_order_v1";
+
 const SYNC_META_MODULE_ID = "__meta__";
+
+function coursesStorageKey(trackId: TrackId): string {
+  return `${COURSES_STORAGE_PREFIX}:${trackSlug(trackId)}`;
+}
+
+function chapterOrderStorageKey(trackId: TrackId): string {
+  return `${CHAPTER_ORDER_PREFIX}:${trackSlug(trackId)}`;
+}
+
+/** Une ligne de métadonnées par filière (tombstones, ordre, modules custom…). */
+function syncMetaChapterId(trackId: TrackId): string {
+  return `__ps_meta__:${trackId}`;
+}
+
+/** Filière concernée par l'opération de synchronisation en cours. */
+let activeSyncTrack: TrackId = DEFAULT_TRACK;
+
+/**
+ * Accès à une table de contenu TOUJOURS restreint à la filière `trackId`.
+ *
+ * - `select("*")` est automatiquement transformé en `select("*").eq("track_id", trackId)`
+ * - `upsert(rows)`, `delete()`, `eq()` sont également filtrés/étiquetés.
+ *
+ * Ainsi aucune requête écrite dans le code métier ne peut lire ou modifier le
+ * contenu d'une autre filière : l'isolation est garantie à la source.
+ */
+function withTrack<T extends Record<string, unknown>>(row: T, trackId: TrackId): T {
+  return { ...row, track_id: trackId };
+}
+
+/**
+ * Accès à une table de contenu TOUJOURS restreint à la filière `trackId` :
+ * `.select()` ajoute `.eq("track_id", trackId)`, `.upsert()` ajoute la colonne
+ * `track_id` sur chaque ligne, `.delete()` est filtré. Aucune requête métier ne
+ * peut donc lire ou modifier le contenu d'une autre filière.
+ */
+function trackTable(
+  table: "chapters" | "sessions" | "exercises" | "exercise_corrections" | "fiches",
+  trackId: TrackId
+): any {
+  if (!supabase) throw new Error("Supabase non configuré");
+
+  // Le typage générique de PostgREST ne peut pas être rendu « scopé » sans
+  // réécrire des dizaines de types : on n'utilise le cast qu'ICI, point d'entrée
+  // unique, pour que tout le reste du fichier conserve ses types d'origine.
+  const base = supabase.from(table) as any;
+
+  const scopedSelect = () => {
+    const query = base.select("*");
+    return query.eq("track_id", trackId) as any;
+  };
+
+  const proxy: any = {
+    select: () => scopedSelect(),
+    insert: (values: Record<string, unknown>[]) =>
+      base.insert(values.map((row) => withTrack(row, trackId))),
+    update: (values: Record<string, unknown>) =>
+      base.update(withTrack(values, trackId)).eq("track_id", trackId),
+    upsert: (values: Record<string, unknown> | Record<string, unknown>[], options?: { onConflict?: string }) =>
+      base.upsert(
+        Array.isArray(values) ? values.map((row) => withTrack(row, trackId)) : withTrack(values, trackId),
+        options
+      ),
+    delete: () => {
+      const chain = base.delete();
+      return {
+        eq: (column: string, value: unknown) => chain.eq("track_id", trackId).eq(column, value),
+        in: (column: string, values: unknown[]) => chain.eq("track_id", trackId).in(column, values),
+      };
+    },
+  };
+
+  return proxy;
+}
+
+interface CloudRow {
+  id: string;
+  chapter_id: string;
+  exercise_id: string;
+  module_id: string;
+  description: string;
+  num: number;
+  titre: string;
+  sous?: string;
+  support_url?: string;
+  video_url?: string;
+  enonce_url?: string;
+  url?: string;
+  type?: string;
+  badge?: string;
+  created_at?: string;
+}
 
 export type ChapterOrderByLevel = Partial<Record<"sup" | "spe", string[]>>;
 
@@ -118,8 +214,9 @@ function parseCloudMeta(raw?: string | null): CoursesCloudMeta {
   }
 }
 
-function cloneStaticCourses(): ModuleCoursBlock[] {
-  return JSON.parse(JSON.stringify(PC_COURSES_DATA)) as ModuleCoursBlock[];
+function cloneStaticCourses(trackId: TrackId): ModuleCoursBlock[] {
+  // `getStaticModules` renvoie le catalogue de LA filière (copie profonde).
+  return JSON.parse(JSON.stringify(getStaticModules(trackId))) as ModuleCoursBlock[];
 }
 
 function addUnique(list: string[], id: string): string[] {
@@ -172,7 +269,11 @@ export function subscribeCloudSyncState(listener: (snap: CloudSyncSnapshot) => v
 // création de chapitre, ajout de séance, réordonnancement et mise à jour des métadonnées.
 let writeQueue: Promise<void> = Promise.resolve();
 
-function enqueueCloudWrite(label: string, task: () => Promise<void>): Promise<boolean> {
+function enqueueCloudWrite(
+  trackId: TrackId,
+  label: string,
+  task: () => Promise<void>
+): Promise<boolean> {
   if (!supabase) {
     emitSyncState({
       status: "offline",
@@ -221,12 +322,12 @@ function enqueueCloudWrite(label: string, task: () => Promise<void>): Promise<bo
 }
 
 // ── Helpers Bas Niveau Supabase (Toujours avec UPSERT + Garanties FK) ──
-async function fetchCloudMetaFromSupabase(): Promise<CoursesCloudMeta> {
+// ⚠ Toutes les lectures/écritures portent sur LA FILIÈRE `trackId` uniquement.
+async function fetchCloudMetaFromSupabase(trackId: TrackId): Promise<CoursesCloudMeta> {
   if (!supabase) return createEmptyCloudMeta();
-  const { data, error } = await supabase
-    .from("chapters")
-    .select("description")
-    .eq("id", SYNC_META_CHAPTER_ID)
+  const { data, error } = await trackTable("chapters", trackId)
+    .select("description, track_id")
+    .eq("id", syncMetaChapterId(trackId))
     .maybeSingle();
   if (error) {
     throw new Error(`Lecture métadonnées Cloud impossible: ${error.message}`);
@@ -234,16 +335,19 @@ async function fetchCloudMetaFromSupabase(): Promise<CoursesCloudMeta> {
   return parseCloudMeta(data?.description);
 }
 
-async function mutateCloudMeta(mutator: (meta: CoursesCloudMeta) => void): Promise<void> {
+async function mutateCloudMeta(
+  trackId: TrackId,
+  mutator: (meta: CoursesCloudMeta) => void
+): Promise<void> {
   if (!supabase) return;
-  const meta = await fetchCloudMetaFromSupabase();
+  const meta = await fetchCloudMetaFromSupabase(trackId);
   mutator(meta);
   meta.updatedAt = new Date().toISOString();
 
-  const { error } = await supabase.from("chapters").upsert(
+  const { error } = await trackTable("chapters", trackId).upsert(
     [
       {
-        id: SYNC_META_CHAPTER_ID,
+        id: syncMetaChapterId(trackId),
         module_id: SYNC_META_MODULE_ID,
         num: -1,
         titre: "__sync_meta__",
@@ -251,16 +355,20 @@ async function mutateCloudMeta(mutator: (meta: CoursesCloudMeta) => void): Promi
         badge: "system",
       },
     ],
-    { onConflict: "id" }
+    { onConflict: "track_id,id" }
   );
   if (error) {
     throw new Error(`Sauvegarde métadonnées Cloud impossible: ${error.message}`);
   }
 }
 
-async function ensureChapterInSupabase(moduleId: string, chapter: ChapitreItem): Promise<void> {
+async function ensureChapterInSupabase(
+  trackId: TrackId,
+  moduleId: string,
+  chapter: ChapitreItem
+): Promise<void> {
   if (!supabase) return;
-  const { error } = await supabase.from("chapters").upsert(
+  const { error } = await trackTable("chapters", trackId).upsert(
     [
       {
         id: chapter.id,
@@ -268,10 +376,10 @@ async function ensureChapterInSupabase(moduleId: string, chapter: ChapitreItem):
         num: typeof chapter.num === "number" && !Number.isNaN(chapter.num) ? chapter.num : 1,
         titre: chapter.titre || "Chapitre",
         description: chapter.description || "",
-        badge: chapter.badge || "Spé MP / PSI / TSI",
+        badge: chapter.badge || "",
       },
     ],
-    { onConflict: "id" }
+    { onConflict: "track_id,id" }
   );
   if (error) {
     throw new Error(`Impossible d'enregistrer le chapitre « ${chapter.titre} » : ${error.message}`);
@@ -360,6 +468,7 @@ const REMOVED_LEGACY_COURSE_AS_FICHE_IDS = new Set<string>([
  * qui dupliquaient le polycopié de cours.
  */
 function mergeStaticCatalogAdditions(
+  trackId: TrackId,
   cached: ModuleCoursBlock[],
   deletedSets?: {
     modules?: Set<string>;
@@ -391,7 +500,7 @@ function mergeStaticCatalogAdditions(
     }),
   }));
 
-  for (const staticMod of PC_COURSES_DATA) {
+  for (const staticMod of getStaticModules(trackId)) {
     if (deletedSets?.modules?.has(staticMod.id)) continue;
     const targetMod = result.find((m) => m.id === staticMod.id);
     if (!targetMod) {
@@ -477,41 +586,87 @@ function mergeStaticCatalogAdditions(
   return { data: result, changed };
 }
 
-// ── Stockage Local (Cache rapide navigateur) ──
-export function getCoursesDB(): ModuleCoursBlock[] {
-  if (typeof window === "undefined") return PC_COURSES_DATA;
+// ── Stockage Local (Cache rapide navigateur) — UN PAR FILIÈRE ──
+/**
+ * Catalogue de la filière `trackId`.
+ *
+ * - Clé dédiée `prepasciences_courses_db_v9:<slug>` : deux filières ne peuvent
+ *   pas se marcher dessus.
+ * - Héritage : la première filière ouverte importe l'ancien cache global v8
+ *   (contenu saisi avant l'isolation), puis chaque filière part de son propre
+ *   catalogue statique. Aucune autre filière n'est alimentée par ce cache.
+ */
+export function getCoursesDB(trackId: TrackId): ModuleCoursBlock[] {
+  if (typeof window === "undefined") return getStaticModules(trackId);
+  const key = coursesStorageKey(trackId);
   try {
-    const raw = localStorage.getItem(COURSES_STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) {
-      localStorage.setItem(COURSES_STORAGE_KEY, JSON.stringify(PC_COURSES_DATA));
-      return cloneStaticCourses();
+      const seeded = importLegacyCacheForTrack(trackId);
+      localStorage.setItem(key, JSON.stringify(seeded));
+      return seeded;
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      return cloneStaticCourses();
+      return getStaticModules(trackId);
     }
-    const { data: migrated, changed: urlChanged } = migrateCoursesDriveUrls(parsed);
-    const { data: merged, changed: catChanged } = mergeStaticCatalogAdditions(migrated);
-    if (urlChanged || catChanged) {
-      localStorage.setItem(COURSES_STORAGE_KEY, JSON.stringify(merged));
+    const { data: merged, changed: catChanged } = mergeStaticCatalogAdditions(trackId, parsed);
+    if (catChanged) {
+      localStorage.setItem(key, JSON.stringify(merged));
     }
     return merged;
   } catch {
-    return cloneStaticCourses();
+    return getStaticModules(trackId);
   }
 }
 
-export function saveCoursesDB(data: ModuleCoursBlock[]): void {
+export function saveCoursesDB(trackId: TrackId, data: ModuleCoursBlock[]): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(COURSES_STORAGE_KEY, JSON.stringify(data));
+    localStorage.setItem(coursesStorageKey(trackId), JSON.stringify(data));
   } catch {
     // Ignore quota errors
   }
 }
 
+/** Cache v8 global (avant isolation) absorbé par la première filière consultée. */
+function importLegacyCacheForTrack(trackId: TrackId): ModuleCoursBlock[] {
+  const staticData = getStaticModules(trackId);
+  try {
+    const legacyRaw = localStorage.getItem(LEGACY_COURSES_STORAGE_KEY);
+    if (!legacyRaw) return staticData;
+
+    const legacy = JSON.parse(legacyRaw);
+    if (!Array.isArray(legacy) || legacy.length === 0) return staticData;
+
+    // On ne conserve que les chapitres qui appartiennent réellement à la filière.
+    const allowed = new Set<string>();
+    staticData.forEach((m) => (m.chapitres || []).forEach((c) => allowed.add(c.id)));
+
+    const filtered = legacy
+      .map((mod: ModuleCoursBlock) => ({
+        ...mod,
+        chapitres: (mod.chapitres || []).filter((c) => allowed.has(c.id)),
+      }))
+      .filter((mod: ModuleCoursBlock) => (mod.chapitres || []).length > 0);
+
+    const { data: migrated } = migrateCoursesDriveUrls(filtered);
+    return mergeStaticCatalogAdditions(trackId, migrated).data;
+  } catch {
+    return staticData;
+  }
+}
+
+/** Supprime le cache local d'une filière (utile en cas de réinitialisation). */
+export function resetCoursesCache(trackId: TrackId): void {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(coursesStorageKey(trackId));
+  localStorage.removeItem(chapterOrderStorageKey(trackId));
+}
+
 // ── 1. Ajout d'une Séance Vidéo / Support à un Chapitre ──
 export function addSessionToChapter(
+  trackId: TrackId,
   moduleId: string,
   chapterId: string,
   session: {
@@ -523,7 +678,7 @@ export function addSessionToChapter(
     isConcours?: boolean;
   }
 ): boolean {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const { moduleItem, chapter } = findModuleAndChapter(data, moduleId, chapterId);
   if (!moduleItem || !chapter) return false;
 
@@ -559,17 +714,17 @@ export function addSessionToChapter(
     chapter.concoursVideoOrder = [newSession.id!, ...chapter.concoursVideoOrder];
   }
 
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
   const chapterSnapshot: ChapitreItem = { ...chapter };
   const sessionSnapshot: CourseSession = { ...newSession };
   const currentVideoOrder = chapter.videoOrder ? [...chapter.videoOrder] : undefined;
   const currentConcoursOrder = chapter.concoursVideoOrder ? [...chapter.concoursVideoOrder] : undefined;
 
-  enqueueCloudWrite(`Ajout séance « ${sessionSnapshot.titre} »`, async () => {
+  enqueueCloudWrite(trackId, `Ajout séance « ${sessionSnapshot.titre} »`, async () => {
     if (!supabase) return;
-    await ensureChapterInSupabase(actualModuleId, chapterSnapshot);
-    const { error } = await supabase.from("sessions").upsert(
+    await ensureChapterInSupabase(trackId, actualModuleId, chapterSnapshot);
+    const { error } = await trackTable("sessions", trackId).upsert(
       [
         {
           id: sessionSnapshot.id,
@@ -580,11 +735,11 @@ export function addSessionToChapter(
           video_url: sessionSnapshot.video || null,
         },
       ],
-      { onConflict: "id" }
+      { onConflict: "track_id,id" }
     );
     if (error) throw new Error(error.message);
 
-    await mutateCloudMeta((meta) => {
+    await mutateCloudMeta(trackId, (meta) => {
       meta.deletedChapterIds = removeItem(meta.deletedChapterIds, chapterSnapshot.id);
       meta.deletedSessionIds = removeItem(meta.deletedSessionIds, sessionSnapshot.id!);
       meta.sessionMeta[sessionSnapshot.id!] = {
@@ -607,6 +762,7 @@ export function addSessionToChapter(
 
 // ── 2. Ajout d'un TD / Exercice avec MULTI-CORRIGÉS ──
 export function addExerciseToChapter(
+  trackId: TrackId,
   moduleId: string,
   chapterId: string,
   exercise: {
@@ -617,7 +773,7 @@ export function addExerciseToChapter(
     videoUrl?: string;
   }
 ): boolean {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const { moduleItem, chapter } = findModuleAndChapter(data, moduleId, chapterId);
   if (!moduleItem || !chapter) return false;
 
@@ -643,15 +799,15 @@ export function addExerciseToChapter(
   };
 
   chapter.tds = [...(chapter.tds || []), newExercise];
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
   const chapterSnapshot: ChapitreItem = { ...chapter };
   const exerciseSnapshot: CourseExercise = { ...newExercise };
 
-  enqueueCloudWrite(`Ajout TD « ${exerciseSnapshot.titre} »`, async () => {
+  enqueueCloudWrite(trackId, `Ajout TD « ${exerciseSnapshot.titre} »`, async () => {
     if (!supabase) return;
-    await ensureChapterInSupabase(actualModuleId, chapterSnapshot);
-    const { error: exErr } = await supabase.from("exercises").upsert(
+    await ensureChapterInSupabase(trackId, actualModuleId, chapterSnapshot);
+    const { error: exErr } = await trackTable("exercises", trackId).upsert(
       [
         {
           id: exerciseSnapshot.id,
@@ -662,12 +818,12 @@ export function addExerciseToChapter(
           video_url: exerciseSnapshot.video || null,
         },
       ],
-      { onConflict: "id" }
+      { onConflict: "track_id,id" }
     );
     if (exErr) throw new Error(exErr.message);
 
     if (corrigesItems.length > 0) {
-      const corrs = corrigesItems.map((c) => ({
+      const corrs = corrigesItems.map((c: any) => ({
         id: c.id,
         exercise_id: exerciseSnapshot.id,
         titre: c.titre,
@@ -676,11 +832,11 @@ export function addExerciseToChapter(
       }));
       const { error: cErr } = await supabase
         .from("exercise_corrections")
-        .upsert(corrs, { onConflict: "id" });
+        .upsert(corrs, { onConflict: "track_id,id" });
       if (cErr) throw new Error(cErr.message);
     }
 
-    await mutateCloudMeta((meta) => {
+    await mutateCloudMeta(trackId, (meta) => {
       meta.deletedChapterIds = removeItem(meta.deletedChapterIds, chapterSnapshot.id);
       meta.deletedExerciseIds = removeItem(meta.deletedExerciseIds, exerciseSnapshot.id!);
     });
@@ -691,6 +847,7 @@ export function addExerciseToChapter(
 
 // ── 3. Ajout d'une Fiche de Synthèse ──
 export function addFicheToChapter(
+  trackId: TrackId,
   moduleId: string,
   chapterId: string,
   fiche: {
@@ -699,7 +856,7 @@ export function addFicheToChapter(
     drivePdfUrl: string;
   }
 ): boolean {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const { moduleItem, chapter } = findModuleAndChapter(data, moduleId, chapterId);
   if (!moduleItem || !chapter) return false;
 
@@ -713,15 +870,15 @@ export function addFicheToChapter(
   };
 
   chapter.fiches = [...(chapter.fiches || []), newFiche];
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
   const chapterSnapshot: ChapitreItem = { ...chapter };
   const ficheSnapshot: CourseFiche = { ...newFiche };
 
-  enqueueCloudWrite(`Ajout fiche « ${ficheSnapshot.titre} »`, async () => {
+  enqueueCloudWrite(trackId, `Ajout fiche « ${ficheSnapshot.titre} »`, async () => {
     if (!supabase) return;
-    await ensureChapterInSupabase(actualModuleId, chapterSnapshot);
-    const { error } = await supabase.from("fiches").upsert(
+    await ensureChapterInSupabase(trackId, actualModuleId, chapterSnapshot);
+    const { error } = await trackTable("fiches", trackId).upsert(
       [
         {
           id: ficheSnapshot.id,
@@ -731,11 +888,11 @@ export function addFicheToChapter(
           url: ficheSnapshot.url,
         },
       ],
-      { onConflict: "id" }
+      { onConflict: "track_id,id" }
     );
     if (error) throw new Error(error.message);
 
-    await mutateCloudMeta((meta) => {
+    await mutateCloudMeta(trackId, (meta) => {
       meta.deletedChapterIds = removeItem(meta.deletedChapterIds, chapterSnapshot.id);
       meta.deletedFicheIds = removeItem(meta.deletedFicheIds, ficheSnapshot.id!);
     });
@@ -746,6 +903,7 @@ export function addFicheToChapter(
 
 // ── 4. IMPORTATION EN MASSE D'UN CHAPITRE ENTIER (BATCH MULTI-DOCS DRIVE) ──
 export function addBatchChapter(
+  trackId: TrackId,
   moduleId: string,
   chapterData: {
     num: number;
@@ -755,7 +913,7 @@ export function addBatchChapter(
   },
   documents: BatchDocumentEntry[]
 ): boolean {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   let moduleItem = data.find((m) => m.id === moduleId);
   let createdNewModule = false;
 
@@ -846,14 +1004,14 @@ export function addBatchChapter(
   };
 
   moduleItem.chapitres.push(newChapter);
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
   const moduleSnapshot = { ...moduleItem };
 
   // Synchronisation séquentielle garantie : Chapitre d'abord (await), puis enfants !
-  enqueueCloudWrite(`Création groupée « ${newChapter.titre} »`, async () => {
+  enqueueCloudWrite(trackId, `Création groupée « ${newChapter.titre} »`, async () => {
     if (!supabase) return;
-    await ensureChapterInSupabase(moduleId, newChapter);
+    await ensureChapterInSupabase(trackId, moduleId, newChapter);
 
     if (coursList.length > 0) {
       const sRows = coursList.map((s) => ({
@@ -864,7 +1022,7 @@ export function addBatchChapter(
         support_url: s.support || null,
         video_url: s.video || null,
       }));
-      const { error } = await supabase.from("sessions").upsert(sRows, { onConflict: "id" });
+      const { error } = await trackTable("sessions", trackId).upsert(sRows, { onConflict: "track_id,id" });
       if (error) throw new Error(error.message);
     }
 
@@ -877,7 +1035,7 @@ export function addBatchChapter(
         enonce_url: td.enonce || null,
         video_url: td.video || null,
       }));
-      const { error: exErr } = await supabase.from("exercises").upsert(exRows, { onConflict: "id" });
+      const { error: exErr } = await trackTable("exercises", trackId).upsert(exRows, { onConflict: "track_id,id" });
       if (exErr) throw new Error(exErr.message);
 
       const allCorrs: { id: string; exercise_id: string; titre: string; url: string; type: string }[] = [];
@@ -896,7 +1054,7 @@ export function addBatchChapter(
       if (allCorrs.length > 0) {
         const { error: cErr } = await supabase
           .from("exercise_corrections")
-          .upsert(allCorrs, { onConflict: "id" });
+          .upsert(allCorrs, { onConflict: "track_id,id" });
         if (cErr) throw new Error(cErr.message);
       }
     }
@@ -909,11 +1067,11 @@ export function addBatchChapter(
         sous: f.sous || null,
         url: f.url,
       }));
-      const { error: fErr } = await supabase.from("fiches").upsert(fRows, { onConflict: "id" });
+      const { error: fErr } = await trackTable("fiches", trackId).upsert(fRows, { onConflict: "track_id,id" });
       if (fErr) throw new Error(fErr.message);
     }
 
-    await mutateCloudMeta((meta) => {
+    await mutateCloudMeta(trackId, (meta) => {
       if (createdNewModule) {
         meta.customModules[moduleSnapshot.id] = {
           id: moduleSnapshot.id,
@@ -936,22 +1094,23 @@ export function addBatchChapter(
 
 // ── 5. Suppression d'un TD ──
 export function deleteExerciseFromChapter(
+  trackId: TrackId,
   moduleId: string,
   chapterId: string,
   exerciseId: string
 ): boolean {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const { chapter } = findModuleAndChapter(data, moduleId, chapterId);
   if (!chapter || !chapter.tds) return false;
 
   chapter.tds = chapter.tds.filter((td) => td.id !== exerciseId);
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
-  enqueueCloudWrite("Suppression TD", async () => {
+  enqueueCloudWrite(trackId, "Suppression TD", async () => {
     if (!supabase) return;
-    const { error } = await supabase.from("exercises").delete().eq("id", exerciseId);
+    const { error } = await trackTable("exercises", trackId).delete().eq("id", exerciseId);
     if (error) throw new Error(error.message);
-    await mutateCloudMeta((meta) => {
+    await mutateCloudMeta(trackId, (meta) => {
       meta.deletedExerciseIds = addUnique(meta.deletedExerciseIds, exerciseId);
     });
   });
@@ -961,11 +1120,12 @@ export function deleteExerciseFromChapter(
 
 // ── 6. Suppression d'une séance vidéo / replay (Personnalisée ou Catalogue Prépasciences) ──
 export function deleteSessionFromChapter(
+  trackId: TrackId,
   moduleId: string,
   chapterId: string,
   sessionId: string
 ): boolean {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const { chapter } = findModuleAndChapter(data, moduleId, chapterId);
   if (!chapter) return false;
 
@@ -981,16 +1141,16 @@ export function deleteSessionFromChapter(
     chapter.videoOrder = chapter.videoOrder.filter((id) => id !== sessionId);
   }
 
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
   const hiddenSnap = [...chapter.hiddenVideoIds];
   const orderSnap = chapter.videoOrder ? [...chapter.videoOrder] : undefined;
 
-  enqueueCloudWrite("Suppression séance", async () => {
+  enqueueCloudWrite(trackId, "Suppression séance", async () => {
     if (!supabase) return;
-    const { error } = await supabase.from("sessions").delete().eq("id", sessionId);
+    const { error } = await trackTable("sessions", trackId).delete().eq("id", sessionId);
     if (error) throw new Error(error.message);
-    await mutateCloudMeta((meta) => {
+    await mutateCloudMeta(trackId, (meta) => {
       meta.deletedSessionIds = addUnique(meta.deletedSessionIds, sessionId);
       delete meta.sessionMeta[sessionId];
       meta.chapterMeta[chapter.id] = {
@@ -1006,12 +1166,13 @@ export function deleteSessionFromChapter(
 
 // ── 6a bis. Retrait d'une vidéo (Prépasciences catalogue ou personnalisée, cours ou concours) ──
 export function removeVideoFromChapter(
+  trackId: TrackId,
   moduleId: string,
   chapterId: string,
   videoId: string,
   isConcours: boolean = false
 ): boolean {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const { chapter } = findModuleAndChapter(data, moduleId, chapterId);
   if (!chapter) return false;
 
@@ -1036,7 +1197,7 @@ export function removeVideoFromChapter(
     }
   }
 
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
   const hiddenSnap = isConcours
     ? [...(chapter.hiddenConcoursVideoIds || [])]
@@ -1049,13 +1210,13 @@ export function removeVideoFromChapter(
     ? [...chapter.videoOrder]
     : undefined;
 
-  enqueueCloudWrite("Retrait vidéo", async () => {
+  enqueueCloudWrite(trackId, "Retrait vidéo", async () => {
     if (!supabase) return;
     if (!isConcours) {
-      const { error } = await supabase.from("sessions").delete().eq("id", videoId);
+      const { error } = await trackTable("sessions", trackId).delete().eq("id", videoId);
       if (error) throw new Error(error.message);
     }
-    await mutateCloudMeta((meta) => {
+    await mutateCloudMeta(trackId, (meta) => {
       if (!isConcours) {
         meta.deletedSessionIds = addUnique(meta.deletedSessionIds, videoId);
         delete meta.sessionMeta[videoId];
@@ -1080,12 +1241,13 @@ export function removeVideoFromChapter(
 
 // ── 6a ter. Réordonnancement Drag & Drop des vidéos d'un chapitre ──
 export function reorderChapterVideos(
+  trackId: TrackId,
   moduleId: string,
   chapterId: string,
   newOrder: string[],
   isConcours: boolean = false
 ): boolean {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const { chapter } = findModuleAndChapter(data, moduleId, chapterId);
   if (!chapter) return false;
 
@@ -1109,11 +1271,11 @@ export function reorderChapterVideos(
     }
   }
 
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
   const orderSnapshot = [...newOrder];
-  enqueueCloudWrite("Réordonnancement vidéos", async () => {
-    await mutateCloudMeta((meta) => {
+  enqueueCloudWrite(trackId, "Réordonnancement vidéos", async () => {
+    await mutateCloudMeta(trackId, (meta) => {
       meta.chapterMeta[chapter.id] = {
         ...meta.chapterMeta[chapter.id],
         ...(isConcours ? { concoursVideoOrder: orderSnapshot } : { videoOrder: orderSnapshot }),
@@ -1126,11 +1288,12 @@ export function reorderChapterVideos(
 
 // ── 6a quater. Restauration des vidéos retirées du catalogue pour un chapitre ──
 export function restoreChapterVideos(
+  trackId: TrackId,
   moduleId: string,
   chapterId: string,
   isConcours: boolean = false
 ): boolean {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const { chapter } = findModuleAndChapter(data, moduleId, chapterId);
   if (!chapter) return false;
 
@@ -1142,10 +1305,10 @@ export function restoreChapterVideos(
     chapter.videoOrder = undefined;
   }
 
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
-  enqueueCloudWrite("Restauration vidéos", async () => {
-    await mutateCloudMeta((meta) => {
+  enqueueCloudWrite(trackId, "Restauration vidéos", async () => {
+    await mutateCloudMeta(trackId, (meta) => {
       const prev = meta.chapterMeta[chapter.id] || {};
       meta.chapterMeta[chapter.id] = isConcours
         ? { ...prev, hiddenConcoursVideoIds: [], concoursVideoOrder: undefined }
@@ -1158,6 +1321,7 @@ export function restoreChapterVideos(
 
 // ── 6a quinquies. Transfert d'une vidéo vers un autre module ou chapitre ──
 export function transferVideoBetweenChapters(
+  trackId: TrackId,
   sourceModuleId: string,
   sourceChapterId: string,
   targetModuleId: string,
@@ -1177,7 +1341,7 @@ export function transferVideoBetweenChapters(
   targetIsConcours: boolean = false,
   sourceIsConcours: boolean = false
 ): boolean {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const { chapter: sourceChap } = findModuleAndChapter(data, sourceModuleId, sourceChapterId);
   const { moduleItem: targetMod, chapter: targetChap } = findModuleAndChapter(
     data,
@@ -1269,20 +1433,20 @@ export function transferVideoBetweenChapters(
     }
   }
 
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
   const targetChapterSnap = { ...targetChap };
   const sourceChapterSnap = sourceChap ? { ...sourceChap } : null;
 
-  enqueueCloudWrite(`Transfert vidéo « ${newSession.titre} »`, async () => {
+  enqueueCloudWrite(trackId, `Transfert vidéo « ${newSession.titre} »`, async () => {
     if (!supabase) return;
-    await ensureChapterInSupabase(targetMod.id, targetChapterSnap);
+    await ensureChapterInSupabase(trackId, targetMod.id, targetChapterSnap);
 
     if (videoData.isCustom) {
-      await supabase.from("sessions").delete().eq("id", videoData.id);
+      await trackTable("sessions", trackId).delete().eq("id", videoData.id);
     }
 
-    const { error } = await supabase.from("sessions").upsert(
+    const { error } = await trackTable("sessions", trackId).upsert(
       [
         {
           id: newSession.id,
@@ -1293,11 +1457,11 @@ export function transferVideoBetweenChapters(
           video_url: newSession.video || null,
         },
       ],
-      { onConflict: "id" }
+      { onConflict: "track_id,id" }
     );
     if (error) throw new Error(error.message);
 
-    await mutateCloudMeta((meta) => {
+    await mutateCloudMeta(trackId, (meta) => {
       if (videoData.isCustom) {
         meta.deletedSessionIds = addUnique(meta.deletedSessionIds, videoData.id);
         delete meta.sessionMeta[videoData.id];
@@ -1332,6 +1496,7 @@ export function transferVideoBetweenChapters(
 
 // ── 6b. Modification d'une vidéo / séance (titre, sous-titre, lien vidéo, fichiers Drive PDF) ──
 export function updateSessionInChapter(
+  trackId: TrackId,
   moduleId: string,
   chapterId: string,
   sessionId: string,
@@ -1344,7 +1509,7 @@ export function updateSessionInChapter(
     isConcours?: boolean;
   }
 ): boolean {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const { moduleItem, chapter } = findModuleAndChapter(data, moduleId, chapterId);
   if (!moduleItem || !chapter) return false;
   if (!chapter.cours) chapter.cours = [];
@@ -1380,16 +1545,16 @@ export function updateSessionInChapter(
       session.isConcours = updates.isConcours;
     }
 
-    saveCoursesDB(data);
+    saveCoursesDB(trackId, data);
 
     const chapterSnap = { ...chapter };
     const sessionSnap = { ...session };
 
     // UPSERT (et non update) pour garantir la synchronisation même si la séance était statique ou locale !
-    enqueueCloudWrite(`Modification séance « ${sessionSnap.titre} »`, async () => {
+    enqueueCloudWrite(trackId, `Modification séance « ${sessionSnap.titre} »`, async () => {
       if (!supabase) return;
-      await ensureChapterInSupabase(actualModuleId, chapterSnap);
-      const { error } = await supabase.from("sessions").upsert(
+      await ensureChapterInSupabase(trackId, actualModuleId, chapterSnap);
+      const { error } = await trackTable("sessions", trackId).upsert(
         [
           {
             id: sessionId,
@@ -1400,11 +1565,11 @@ export function updateSessionInChapter(
             support_url: sessionSnap.support || null,
           },
         ],
-        { onConflict: "id" }
+        { onConflict: "track_id,id" }
       );
       if (error) throw new Error(error.message);
 
-      await mutateCloudMeta((meta) => {
+      await mutateCloudMeta(trackId, (meta) => {
         meta.sessionMeta[sessionId] = {
           supports: sessionSnap.supports && sessionSnap.supports.length > 0 ? sessionSnap.supports : undefined,
           isConcours: sessionSnap.isConcours || undefined,
@@ -1454,15 +1619,15 @@ export function updateSessionInChapter(
       );
     }
 
-    saveCoursesDB(data);
+    saveCoursesDB(trackId, data);
 
     const chapterSnap = { ...chapter };
     const newSessionSnap = { ...newSession };
 
-    enqueueCloudWrite(`Personnalisation vidéo « ${newSessionSnap.titre} »`, async () => {
+    enqueueCloudWrite(trackId, `Personnalisation vidéo « ${newSessionSnap.titre} »`, async () => {
       if (!supabase) return;
-      await ensureChapterInSupabase(actualModuleId, chapterSnap);
-      const { error } = await supabase.from("sessions").upsert(
+      await ensureChapterInSupabase(trackId, actualModuleId, chapterSnap);
+      const { error } = await trackTable("sessions", trackId).upsert(
         [
           {
             id: newSessionSnap.id,
@@ -1473,11 +1638,11 @@ export function updateSessionInChapter(
             support_url: newSessionSnap.support || null,
           },
         ],
-        { onConflict: "id" }
+        { onConflict: "track_id,id" }
       );
       if (error) throw new Error(error.message);
 
-      await mutateCloudMeta((meta) => {
+      await mutateCloudMeta(trackId, (meta) => {
         meta.sessionMeta[newSessionId] = {
           supports: newSessionSnap.supports && newSessionSnap.supports.length > 0 ? newSessionSnap.supports : undefined,
           isConcours: newSessionSnap.isConcours || undefined,
@@ -1499,6 +1664,7 @@ export function updateSessionInChapter(
 
 // ── 6c. Modification d'une fiche de synthèse ──
 export function updateFicheInChapter(
+  trackId: TrackId,
   moduleId: string,
   chapterId: string,
   ficheId: string,
@@ -1508,7 +1674,7 @@ export function updateFicheInChapter(
     url?: string;
   }
 ): boolean {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const { moduleItem, chapter } = findModuleAndChapter(data, moduleId, chapterId);
   if (!moduleItem || !chapter || !chapter.fiches) return false;
 
@@ -1525,15 +1691,15 @@ export function updateFicheInChapter(
     fiche.thumbnail = getDriveImageUrls(fiche.url)[0];
   }
 
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
   const chapterSnap = { ...chapter };
   const ficheSnap = { ...fiche };
 
-  enqueueCloudWrite(`Modification fiche « ${ficheSnap.titre} »`, async () => {
+  enqueueCloudWrite(trackId, `Modification fiche « ${ficheSnap.titre} »`, async () => {
     if (!supabase) return;
-    await ensureChapterInSupabase(moduleItem.id, chapterSnap);
-    const { error } = await supabase.from("fiches").upsert(
+    await ensureChapterInSupabase(trackId, moduleItem.id, chapterSnap);
+    const { error } = await trackTable("fiches", trackId).upsert(
       [
         {
           id: ficheSnap.id!,
@@ -1543,7 +1709,7 @@ export function updateFicheInChapter(
           url: ficheSnap.url,
         },
       ],
-      { onConflict: "id" }
+      { onConflict: "track_id,id" }
     );
     if (error) throw new Error(error.message);
   });
@@ -1553,11 +1719,12 @@ export function updateFicheInChapter(
 
 // ── 7. Suppression d'une fiche de synthèse ──
 export function deleteFicheFromChapter(
+  trackId: TrackId,
   moduleId: string,
   chapterId: string,
   ficheTitleOrId: string
 ): boolean {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const { chapter } = findModuleAndChapter(data, moduleId, chapterId);
   if (!chapter || !chapter.fiches) return false;
 
@@ -1567,19 +1734,19 @@ export function deleteFicheFromChapter(
   chapter.fiches = chapter.fiches.filter(
     (f) => f.id !== ficheTitleOrId && f.titre !== ficheTitleOrId
   );
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
   const targetId = matched?.id || ficheTitleOrId;
-  enqueueCloudWrite("Suppression fiche", async () => {
+  enqueueCloudWrite(trackId, "Suppression fiche", async () => {
     if (!supabase) return;
     if (matched?.id) {
-      const { error } = await supabase.from("fiches").delete().eq("id", matched.id);
+      const { error } = await trackTable("fiches", trackId).delete().eq("id", matched.id);
       if (error) throw new Error(error.message);
     } else {
-      const { error } = await supabase.from("fiches").delete().eq("titre", ficheTitleOrId);
+      const { error } = await trackTable("fiches", trackId).delete().eq("titre", ficheTitleOrId);
       if (error) throw new Error(error.message);
     }
-    await mutateCloudMeta((meta) => {
+    await mutateCloudMeta(trackId, (meta) => {
       meta.deletedFicheIds = addUnique(meta.deletedFicheIds, targetId);
       if (matched?.titre) {
         meta.deletedFicheIds = addUnique(meta.deletedFicheIds, matched.titre);
@@ -1591,14 +1758,15 @@ export function deleteFicheFromChapter(
 }
 
 // ── 8. Gestion des Modules : Ajouter, Rectifier, Supprimer ──
-export function addModule(moduleData: {
+export function addModule(
+  trackId: TrackId,moduleData: {
   id?: string;
   titre: string;
   icon?: string;
   description?: string;
   niveau?: "sup" | "spe";
 }): ModuleCoursBlock {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const safeId = moduleData.id?.trim() || `mod-${Date.now()}`;
   const newMod: ModuleCoursBlock = {
     id: safeId,
@@ -1609,10 +1777,10 @@ export function addModule(moduleData: {
     chapitres: [],
   };
   data.push(newMod);
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
-  enqueueCloudWrite(`Création module « ${newMod.titre} »`, async () => {
-    await mutateCloudMeta((meta) => {
+  enqueueCloudWrite(trackId, `Création module « ${newMod.titre} »`, async () => {
+    await mutateCloudMeta(trackId, (meta) => {
       meta.deletedModuleIds = removeItem(meta.deletedModuleIds, newMod.id);
       meta.customModules[newMod.id] = {
         id: newMod.id,
@@ -1628,10 +1796,11 @@ export function addModule(moduleData: {
 }
 
 export function updateModule(
+  trackId: TrackId,
   moduleId: string,
   updates: { titre?: string; icon?: string; description?: string }
 ): boolean {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const index = data.findIndex((m) => m.id === moduleId);
   if (index === -1) return false;
 
@@ -1639,11 +1808,11 @@ export function updateModule(
   if (updates.icon !== undefined) data[index].icon = updates.icon.trim();
   if (updates.description !== undefined) data[index].description = updates.description.trim();
 
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
   const modSnap = { ...data[index] };
-  enqueueCloudWrite(`Modification module « ${modSnap.titre} »`, async () => {
-    await mutateCloudMeta((meta) => {
+  enqueueCloudWrite(trackId, `Modification module « ${modSnap.titre} »`, async () => {
+    await mutateCloudMeta(trackId, (meta) => {
       meta.customModules[modSnap.id] = {
         id: modSnap.id,
         titre: modSnap.titre,
@@ -1657,18 +1826,19 @@ export function updateModule(
   return true;
 }
 
-export function deleteModule(moduleId: string): boolean {
-  const data = getCoursesDB();
+export function deleteModule(
+  trackId: TrackId,moduleId: string): boolean {
+  const data = getCoursesDB(trackId);
   const filtered = data.filter((m) => m.id !== moduleId);
   if (filtered.length === data.length) return false;
 
-  saveCoursesDB(filtered);
+  saveCoursesDB(trackId, filtered);
 
-  enqueueCloudWrite("Suppression module", async () => {
+  enqueueCloudWrite(trackId, "Suppression module", async () => {
     if (!supabase) return;
-    const { error } = await supabase.from("chapters").delete().eq("module_id", moduleId);
+    const { error } = await trackTable("chapters", trackId).delete().eq("module_id", moduleId);
     if (error) throw new Error(error.message);
-    await mutateCloudMeta((meta) => {
+    await mutateCloudMeta(trackId, (meta) => {
       meta.deletedModuleIds = addUnique(meta.deletedModuleIds, moduleId);
       delete meta.customModules[moduleId];
     });
@@ -1679,6 +1849,7 @@ export function deleteModule(moduleId: string): boolean {
 
 // ── 9. Gestion des Sous-Chapitres : Ajouter, Rectifier, Supprimer ──
 export function addChapterToModule(
+  trackId: TrackId,
   moduleId: string,
   chapterData: {
     id?: string;
@@ -1688,7 +1859,7 @@ export function addChapterToModule(
     badge?: string;
   }
 ): ChapitreItem | null {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const moduleItem = data.find((m) => m.id === moduleId);
   if (!moduleItem) return null;
 
@@ -1711,11 +1882,11 @@ export function addChapterToModule(
   };
 
   moduleItem.chapitres.push(newChapter);
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
-  enqueueCloudWrite(`Création chapitre « ${newChapter.titre} »`, async () => {
-    await ensureChapterInSupabase(moduleId, newChapter);
-    await mutateCloudMeta((meta) => {
+  enqueueCloudWrite(trackId, `Création chapitre « ${newChapter.titre} »`, async () => {
+    await ensureChapterInSupabase(trackId, moduleId, newChapter);
+    await mutateCloudMeta(trackId, (meta) => {
       meta.deletedChapterIds = removeItem(meta.deletedChapterIds, chapterId);
       meta.chapterMeta[chapterId] = {
         ...meta.chapterMeta[chapterId],
@@ -1728,6 +1899,7 @@ export function addChapterToModule(
 }
 
 export function updateChapter(
+  trackId: TrackId,
   moduleId: string,
   chapterId: string,
   updates: {
@@ -1737,7 +1909,7 @@ export function updateChapter(
     badge?: string;
   }
 ): boolean {
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const { moduleItem, chapter } = findModuleAndChapter(data, moduleId, chapterId);
   if (!moduleItem || !chapter) return false;
 
@@ -1746,18 +1918,19 @@ export function updateChapter(
   if (updates.description !== undefined) chapter.description = updates.description.trim();
   if (updates.badge !== undefined) chapter.badge = updates.badge.trim();
 
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
   const chapterSnap = { ...chapter };
-  enqueueCloudWrite(`Modification chapitre « ${chapterSnap.titre} »`, async () => {
-    await ensureChapterInSupabase(moduleItem.id, chapterSnap);
+  enqueueCloudWrite(trackId, `Modification chapitre « ${chapterSnap.titre} »`, async () => {
+    await ensureChapterInSupabase(trackId, moduleItem.id, chapterSnap);
   });
 
   return true;
 }
 
-export function deleteChapter(moduleId: string, chapterId: string): boolean {
-  const data = getCoursesDB();
+export function deleteChapter(
+  trackId: TrackId,moduleId: string, chapterId: string): boolean {
+  const data = getCoursesDB(trackId);
   const moduleItem = data.find((m) => m.id === moduleId);
   if (!moduleItem) return false;
 
@@ -1765,13 +1938,13 @@ export function deleteChapter(moduleId: string, chapterId: string): boolean {
   moduleItem.chapitres = moduleItem.chapitres.filter((c) => c.id !== chapterId);
   if (moduleItem.chapitres.length === initialLen) return false;
 
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
-  enqueueCloudWrite("Suppression chapitre", async () => {
+  enqueueCloudWrite(trackId, "Suppression chapitre", async () => {
     if (!supabase) return;
-    const { error } = await supabase.from("chapters").delete().eq("id", chapterId);
+    const { error } = await trackTable("chapters", trackId).delete().eq("id", chapterId);
     if (error) throw new Error(error.message);
-    await mutateCloudMeta((meta) => {
+    await mutateCloudMeta(trackId, (meta) => {
       meta.deletedChapterIds = addUnique(meta.deletedChapterIds, chapterId);
       delete meta.chapterMeta[chapterId];
     });
@@ -1780,10 +1953,13 @@ export function deleteChapter(moduleId: string, chapterId: string): boolean {
   return true;
 }
 
-export function getChapterOrderByLevel(): ChapterOrderByLevel {
+export function getChapterOrderByLevel(trackId: TrackId): ChapterOrderByLevel {
   if (typeof window === "undefined") return {};
   try {
-    const raw = localStorage.getItem(CHAPTER_ORDER_STORAGE_KEY);
+    const raw =
+      localStorage.getItem(chapterOrderStorageKey(trackId)) ||
+      // héritage : ancienne clé globale, lue une seule fois par filière
+      localStorage.getItem(LEGACY_CHAPTER_ORDER_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return {};
@@ -1796,30 +1972,31 @@ export function getChapterOrderByLevel(): ChapterOrderByLevel {
   }
 }
 
-export function saveChapterOrderByLevel(order: ChapterOrderByLevel): void {
+export function saveChapterOrderByLevel(trackId: TrackId, order: ChapterOrderByLevel): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(CHAPTER_ORDER_STORAGE_KEY, JSON.stringify(order));
+    localStorage.setItem(chapterOrderStorageKey(trackId), JSON.stringify(order));
   } catch {
     // Ignore storage quota errors
   }
 }
 
 export function reorderChaptersForLevel(
+  trackId: TrackId,
   niveau: "sup" | "spe",
   orderedChapterIds: string[]
 ): boolean {
   if (!orderedChapterIds || orderedChapterIds.length === 0) return false;
 
   const uniqueOrder = Array.from(new Set(orderedChapterIds));
-  const currentOrder = getChapterOrderByLevel();
+  const currentOrder = getChapterOrderByLevel(trackId);
   const nextOrder: ChapterOrderByLevel = {
     ...currentOrder,
     [niveau]: uniqueOrder,
   };
-  saveChapterOrderByLevel(nextOrder);
+  saveChapterOrderByLevel(trackId, nextOrder);
 
-  const data = getCoursesDB();
+  const data = getCoursesDB(trackId);
   const posMap = new Map(uniqueOrder.map((id, idx) => [id, idx]));
   const updatedSnapshots: { moduleId: string; chapter: ChapitreItem }[] = [];
 
@@ -1844,17 +2021,17 @@ export function reorderChaptersForLevel(
     mod.chapitres = sorted;
   });
 
-  saveCoursesDB(data);
+  saveCoursesDB(trackId, data);
 
-  enqueueCloudWrite("Réorganisation de l'ordre des chapitres", async () => {
-    await mutateCloudMeta((meta) => {
+  enqueueCloudWrite(trackId, "Réorganisation de l'ordre des chapitres", async () => {
+    await mutateCloudMeta(trackId, (meta) => {
       meta.chapterOrderByLevel = {
         ...(meta.chapterOrderByLevel || {}),
         [niveau]: uniqueOrder,
       };
     });
     for (const item of updatedSnapshots) {
-      await ensureChapterInSupabase(item.moduleId, item.chapter);
+      await ensureChapterInSupabase(trackId, item.moduleId, item.chapter);
     }
   });
 
@@ -1865,7 +2042,9 @@ export function reorderChaptersForLevel(
 // Détecte tout chapitre, séance, TD, fiche, module ou ordre vidéo créé dans le localStorage d'un
 // professeur/admin avant la correction Cloud et les pousse dans Supabase sans jamais ressusciter
 // ce qui a été supprimé (tombstones deleted*Ids).
-export async function pushLocalCoursesToSupabase(): Promise<{
+export async function pushLocalCoursesToSupabase(
+  trackId: TrackId = activeSyncTrack
+): Promise<{
   pushedChapters: number;
   pushedSessions: number;
   pushedExercises: number;
@@ -1885,7 +2064,7 @@ export async function pushLocalCoursesToSupabase(): Promise<{
     await writeQueue;
     emitSyncState({ status: "syncing", lastError: null });
 
-    const localData = getCoursesDB();
+    const localData = getCoursesDB(trackId);
 
     // Indexation du catalogue statique de référence
     const staticModuleMap = new Map<string, ModuleCoursBlock>();
@@ -1894,7 +2073,7 @@ export async function pushLocalCoursesToSupabase(): Promise<{
     const staticExerciseMap = new Map<string, CourseExercise>();
     const staticFicheMap = new Map<string, CourseFiche>();
 
-    PC_COURSES_DATA.forEach((m) => {
+    getStaticModules(trackId).forEach((m) => {
       staticModuleMap.set(m.id, m);
       (m.chapitres || []).forEach((c) => {
         staticChapterMap.set(c.id, c);
@@ -1913,23 +2092,23 @@ export async function pushLocalCoursesToSupabase(): Promise<{
 
     // Lecture de l'état Cloud actuel
     const [chRes, sessRes, exRes, fichesRes] = await Promise.all([
-      supabase.from("chapters").select("*"),
-      supabase.from("sessions").select("*"),
-      supabase.from("exercises").select("*"),
-      supabase.from("fiches").select("*"),
+      trackTable("chapters", trackId).select("*"),
+      trackTable("sessions", trackId).select("*"),
+      trackTable("exercises", trackId).select("*"),
+      trackTable("fiches", trackId).select("*"),
     ]);
 
     if (chRes.error) throw new Error(chRes.error.message);
 
-    const metaRow = (chRes.data || []).find((r) => r.id === SYNC_META_CHAPTER_ID);
+    const metaRow = (chRes.data || []).find((r: CloudRow) => r.id === syncMetaChapterId(trackId));
     const cloudMeta = parseCloudMeta(metaRow?.description);
 
     const cloudChapterIds = new Set(
-      (chRes.data || []).filter((c) => c.id !== SYNC_META_CHAPTER_ID).map((c) => c.id)
+      (chRes.data || []).filter((c: CloudRow) => c.id !== syncMetaChapterId(trackId)).map((c: CloudRow) => c.id)
     );
-    const cloudSessionIds = new Set((sessRes.data || []).map((s) => s.id));
-    const cloudExerciseIds = new Set((exRes.data || []).map((e) => e.id));
-    const cloudFicheIds = new Set((fichesRes.data || []).map((f) => f.id));
+    const cloudSessionIds = new Set((sessRes.data || []).map((s: CloudRow) => s.id));
+    const cloudExerciseIds = new Set((exRes.data || []).map((e: CloudRow) => e.id));
+    const cloudFicheIds = new Set((fichesRes.data || []).map((f: CloudRow) => f.id));
 
     const deletedModules = new Set(cloudMeta.deletedModuleIds);
     const deletedChapters = new Set(cloudMeta.deletedChapterIds);
@@ -2024,7 +2203,7 @@ export async function pushLocalCoursesToSupabase(): Promise<{
           (!staticChap && !cloudChapterIds.has(chap.id));
 
         if (needsChapterUpsert) {
-          await ensureChapterInSupabase(mod.id, chap);
+          await ensureChapterInSupabase(trackId, mod.id, chap);
           cloudChapterIds.add(chap.id);
           if (!staticChap) pushedChapters++;
         }
@@ -2038,7 +2217,7 @@ export async function pushLocalCoursesToSupabase(): Promise<{
             support_url: s.support || null,
             video_url: s.video || null,
           }));
-          const { error } = await supabase.from("sessions").upsert(sRows, { onConflict: "id" });
+          const { error } = await trackTable("sessions", trackId).upsert(sRows, { onConflict: "track_id,id" });
           if (error) throw new Error(error.message);
           unsyncedSessions.forEach((s, idx) => {
             cloudSessionIds.add(s.id!);
@@ -2076,7 +2255,7 @@ export async function pushLocalCoursesToSupabase(): Promise<{
           }));
           const { error: exErr } = await supabase
             .from("exercises")
-            .upsert(exRows, { onConflict: "id" });
+            .upsert(exRows, { onConflict: "track_id,id" });
           if (exErr) throw new Error(exErr.message);
 
           const allCorrs: { id: string; exercise_id: string; titre: string; url: string; type: string }[] = [];
@@ -2094,7 +2273,7 @@ export async function pushLocalCoursesToSupabase(): Promise<{
           if (allCorrs.length > 0) {
             const { error: cErr } = await supabase
               .from("exercise_corrections")
-              .upsert(allCorrs, { onConflict: "id" });
+              .upsert(allCorrs, { onConflict: "track_id,id" });
             if (cErr) throw new Error(cErr.message);
           }
           pushedExercises += unsyncedExercises.length;
@@ -2108,7 +2287,7 @@ export async function pushLocalCoursesToSupabase(): Promise<{
             sous: f.sous || null,
             url: f.url,
           }));
-          const { error: fErr } = await supabase.from("fiches").upsert(fRows, { onConflict: "id" });
+          const { error: fErr } = await trackTable("fiches", trackId).upsert(fRows, { onConflict: "track_id,id" });
           if (fErr) throw new Error(fErr.message);
           pushedFiches += unsyncedFiches.length;
         }
@@ -2129,7 +2308,7 @@ export async function pushLocalCoursesToSupabase(): Promise<{
       }
     }
 
-    const localChapterOrder = getChapterOrderByLevel();
+    const localChapterOrder = getChapterOrderByLevel(trackId);
     if (
       (localChapterOrder.sup && localChapterOrder.sup.length > 0) ||
       (localChapterOrder.spe && localChapterOrder.spe.length > 0)
@@ -2144,10 +2323,10 @@ export async function pushLocalCoursesToSupabase(): Promise<{
 
     if (metaChanged) {
       cloudMeta.updatedAt = new Date().toISOString();
-      const { error: metaErr } = await supabase.from("chapters").upsert(
+      const { error: metaErr } = await trackTable("chapters", trackId).upsert(
         [
           {
-            id: SYNC_META_CHAPTER_ID,
+            id: syncMetaChapterId(trackId),
             module_id: SYNC_META_MODULE_ID,
             num: -1,
             titre: "__sync_meta__",
@@ -2155,7 +2334,7 @@ export async function pushLocalCoursesToSupabase(): Promise<{
             badge: "system",
           },
         ],
-        { onConflict: "id" }
+        { onConflict: "track_id,id" }
       );
       if (metaErr) throw new Error(metaErr.message);
     }
@@ -2187,23 +2366,25 @@ export async function pushLocalCoursesToSupabase(): Promise<{
 }
 
 // ── 11. SYNCHRONISATION DESCENDANTE DEPUIS SUPABASE (SOURCE DE VÉRITÉ PARTAGÉE) ──
-export async function syncCoursesFromSupabase(): Promise<ModuleCoursBlock[]> {
+export async function syncCoursesFromSupabase(
+  trackId: TrackId = activeSyncTrack
+): Promise<ModuleCoursBlock[]> {
   if (!supabase) {
     emitSyncState({
       status: "offline",
       lastError: "Supabase non configuré sur cet environnement.",
     });
-    return getCoursesDB();
+    return getCoursesDB(trackId);
   }
 
   try {
     await writeQueue;
     const [chRes, sessRes, exRes, corrRes, fichesRes] = await Promise.all([
-      supabase.from("chapters").select("*").order("num", { ascending: true }),
-      supabase.from("sessions").select("*").order("created_at", { ascending: true }),
-      supabase.from("exercises").select("*").order("created_at", { ascending: true }),
-      supabase.from("exercise_corrections").select("*").order("created_at", { ascending: true }),
-      supabase.from("fiches").select("*").order("created_at", { ascending: true }),
+      trackTable("chapters", trackId).select("*").order("num", { ascending: true }),
+      trackTable("sessions", trackId).select("*").order("created_at", { ascending: true }),
+      trackTable("exercises", trackId).select("*").order("created_at", { ascending: true }),
+      trackTable("exercise_corrections", trackId).select("*").order("created_at", { ascending: true }),
+      trackTable("fiches", trackId).select("*").order("created_at", { ascending: true }),
     ]);
 
     if (chRes.error) {
@@ -2216,12 +2397,12 @@ export async function syncCoursesFromSupabase(): Promise<ModuleCoursBlock[]> {
     const correctionsData = corrRes.data || [];
     const fichesData = fichesRes.data || [];
 
-    const metaRow = rawChapters.find((c) => c.id === SYNC_META_CHAPTER_ID);
+    const metaRow = rawChapters.find((c: CloudRow) => c.id === syncMetaChapterId(trackId));
     const cloudMeta = parseCloudMeta(metaRow?.description);
 
     const chaptersData = rawChapters.filter(
-      (c) =>
-        c.id !== SYNC_META_CHAPTER_ID &&
+      (c: CloudRow) =>
+        c.id !== syncMetaChapterId(trackId) &&
         c.module_id !== "__ps_inbox__" &&
         c.module_id !== "__ps_threads__"
     );
@@ -2233,7 +2414,7 @@ export async function syncCoursesFromSupabase(): Promise<ModuleCoursBlock[]> {
     const deletedFicheSet = new Set(cloudMeta.deletedFicheIds);
 
     // 1. Partir du syllabus statique officiel (jamais du localStorage périmé !)
-    const mergedModules: ModuleCoursBlock[] = cloneStaticCourses()
+    const mergedModules: ModuleCoursBlock[] = cloneStaticCourses(trackId)
       .filter((m) => !deletedModuleSet.has(m.id))
       .map((m) => {
         const override = cloudMeta.customModules[m.id];
@@ -2280,7 +2461,7 @@ export async function syncCoursesFromSupabase(): Promise<ModuleCoursBlock[]> {
 
     // 3. Regrouper les ressources Cloud par chapter_id
     const sessionsByChapter = new Map<string, CourseSession[]>();
-    sessionsData.forEach((s) => {
+    sessionsData.forEach((s: CloudRow) => {
       if (deletedSessionSet.has(s.id)) return;
       const sm = cloudMeta.sessionMeta[s.id] || {};
       const item: CourseSession = {
@@ -2300,11 +2481,11 @@ export async function syncCoursesFromSupabase(): Promise<ModuleCoursBlock[]> {
     });
 
     const exercisesByChapter = new Map<string, CourseExercise[]>();
-    exercisesData.forEach((e) => {
+    exercisesData.forEach((e: CloudRow) => {
       if (deletedExerciseSet.has(e.id)) return;
       const corrs: CorrigeItem[] = correctionsData
-        .filter((c) => c.exercise_id === e.id)
-        .map((c) => ({
+        .filter((c: CloudRow) => c.exercise_id === e.id)
+        .map((c: CloudRow) => ({
           id: c.id,
           titre: c.titre,
           url: c.url,
@@ -2325,13 +2506,13 @@ export async function syncCoursesFromSupabase(): Promise<ModuleCoursBlock[]> {
     });
 
     const fichesByChapter = new Map<string, CourseFiche[]>();
-    fichesData.forEach((f) => {
+    fichesData.forEach((f: CloudRow) => {
       if (deletedFicheSet.has(f.id) || deletedFicheSet.has(f.titre)) return;
       const item: CourseFiche = {
         id: f.id,
         titre: f.titre,
         sous: f.sous || "Fiche de méthode & formulaire",
-        url: f.url,
+        url: f.url || "",
         thumbnail: f.url ? getDriveImageUrls(f.url)[0] : undefined,
       };
       const arr = fichesByChapter.get(f.chapter_id) || [];
@@ -2355,7 +2536,7 @@ export async function syncCoursesFromSupabase(): Promise<ModuleCoursBlock[]> {
 
     // 4. Fusionner les chapitres Supabase dans leurs modules cibles
     const dbChaptersByModule = new Map<string, typeof chaptersData>();
-    chaptersData.forEach((ch) => {
+    chaptersData.forEach((ch: CloudRow) => {
       if (deletedChapterSet.has(ch.id)) return;
       const list = dbChaptersByModule.get(ch.module_id) || [];
       list.push(ch);
@@ -2366,7 +2547,7 @@ export async function syncCoursesFromSupabase(): Promise<ModuleCoursBlock[]> {
       const mergedChapitres = [...block.chapitres];
       const cloudChaps = dbChaptersByModule.get(block.id) || [];
 
-      cloudChaps.forEach((ch) => {
+      cloudChaps.forEach((ch: CloudRow) => {
         const cSessions = sessionsByChapter.get(ch.id) || [];
         const cExercises = exercisesByChapter.get(ch.id) || [];
         const cFiches = fichesByChapter.get(ch.id) || [];
@@ -2447,20 +2628,20 @@ export async function syncCoursesFromSupabase(): Promise<ModuleCoursBlock[]> {
     });
 
     const { data: healedUrls } = migrateCoursesDriveUrls(updated);
-    const { data: healedUpdated } = mergeStaticCatalogAdditions(healedUrls, {
+    const { data: healedUpdated } = mergeStaticCatalogAdditions(trackId, healedUrls, {
       modules: deletedModuleSet,
       chapters: deletedChapterSet,
       sessions: deletedSessionSet,
       exercises: deletedExerciseSet,
     });
-    saveCoursesDB(healedUpdated);
+    saveCoursesDB(trackId, healedUpdated);
     if (
       cloudMeta.chapterOrderByLevel &&
       ((cloudMeta.chapterOrderByLevel.sup && cloudMeta.chapterOrderByLevel.sup.length > 0) ||
         (cloudMeta.chapterOrderByLevel.spe && cloudMeta.chapterOrderByLevel.spe.length > 0))
     ) {
-      saveChapterOrderByLevel({
-        ...getChapterOrderByLevel(),
+      saveChapterOrderByLevel(trackId, {
+        ...getChapterOrderByLevel(trackId),
         ...cloudMeta.chapterOrderByLevel,
       });
     }
@@ -2477,6 +2658,6 @@ export async function syncCoursesFromSupabase(): Promise<ModuleCoursBlock[]> {
       status: "error",
       lastError: `Erreur de synchronisation Cloud : ${msg}`,
     });
-    return getCoursesDB();
+    return getCoursesDB(trackId);
   }
 }

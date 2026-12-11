@@ -18,6 +18,8 @@ import {
 } from "@/components/video/FreemiumLockModal";
 import { EddamsNavbar } from "@/components/eddams/EddamsNavbar";
 import { useAuth } from "@/context/AuthContext";
+import { useCourses } from "@/context/CoursesContext";
+import { DEFAULT_TRACK, normalizeTrack } from "@/lib/tracks";
 
 function EddamsPortal() {
   const router = useRouter();
@@ -33,16 +35,38 @@ function EddamsPortal() {
   const focusToken =
     searchParams.get("focus") ||
     `${chapitreParam || ""}|${tdParam || ""}|${sousThemeParam || ""}|${livreParam || ""}`;
-  const rawFiliere = searchParams.get("filiere")?.toUpperCase();
-  const filiereParam: FiliereConcours | null =
-    rawFiliere === "MP" ||
-    rawFiliere === "PSI" ||
-    rawFiliere === "PC" ||
-    rawFiliere === "TSI" ||
-    rawFiliere === "PT"
-      ? rawFiliere
-      : null;
+  const rawFiliere = searchParams.get("filiere");
+  const filiereParam: FiliereConcours | null = normalizeTrack(rawFiliere) as FiliereConcours | null;
   const { currentUser } = useAuth();
+  const { trackId, setTrackId } = useCourses();
+
+  // La filière fait partie de l'écran : URL → contexte → catalogue affiché.
+  // Changer de filière remplace TOUT le contenu (aucun mélange entre filières).
+  const changeTrack = (track: string | null) => {
+    const next = normalizeTrack(track);
+    if (!next) return;
+    setTrackId(next);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("filiere", next);
+    // On repart du début du parcours de la filière (chapitre/TD précédents invalides)
+    params.delete("chapitre");
+    params.delete("td");
+    params.delete("sousTheme");
+    params.delete("livre");
+    router.replace(`/eddams?${params.toString()}`, { scroll: false });
+  };
+
+  useEffect(() => {
+    const fromUrl = normalizeTrack(rawFiliere);
+    const fromProfile = normalizeTrack((currentUser as { filiere?: string } | null)?.filiere);
+    if (fromUrl) {
+      setTrackId(fromUrl);
+    } else if (fromProfile) {
+      setTrackId(fromProfile);
+    } else if (!trackId) {
+      setTrackId(DEFAULT_TRACK);
+    }
+  }, [rawFiliere, currentUser, setTrackId, trackId]);
 
   const isMounted = useSyncExternalStore(
     () => () => {},
@@ -300,7 +324,7 @@ function EddamsPortal() {
               initialSousTheme={sousThemeParam}
               focusToken={focusToken}
               onSelectFiliere={(fil) => {
-                router.replace(`/eddams?rubrique=concours&filiere=${fil}`, { scroll: false });
+                changeTrack(fil);
               }}
             />
           )}
