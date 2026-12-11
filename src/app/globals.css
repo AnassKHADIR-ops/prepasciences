@@ -1453,6 +1453,25 @@ dialog.ps-pdf-dialog--night .ps-pdf-secure {
   transition: transform 0.18s ease;
 }
 
+/*
+ * Calque de neutralisation du lecteur Google Drive.
+ * Le lecteur dessine ses propres boutons dans l'iframe (ouvrir dans un
+ * nouvel onglet, barre d'outils). Comme le document est cross-origin, on ne
+ * peut pas les cibler : ce calque transparent les recouvre pour les rendre
+ * incliquables. `pointer-events: auto` bloque les clics ; le calque ne
+ * capte pas le clavier, donc `+` / `−` / `F` / `N` / `Échap` continuent de
+ * fonctionner.
+ */
+.ps-pdf-shield {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: auto;
+  background: transparent;
+  cursor: default;
+  user-select: none;
+}
+
 .ps-pdf-loading {
   position: absolute;
   inset: 0;

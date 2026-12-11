@@ -456,15 +456,26 @@ export function PdfViewerModal({
                 </p>
               </div>
             ) : (
-              <iframe
-                key={`${embedUrl}|${zoom}`}
-                src={embedUrl}
-                className="ps-pdf-frame"
-                style={{ transform: `scale(${zoom})` }}
-                title={displayTitle}
-                allow="autoplay"
-                onLoad={() => setLoadedUrl(embedUrl)}
-              />
+              <>
+                <iframe
+                  key={`${embedUrl}|${zoom}`}
+                  src={embedUrl}
+                  className="ps-pdf-frame"
+                  style={{ transform: `scale(${zoom})` }}
+                  title={displayTitle}
+                  allow="autoplay"
+                  onLoad={() => setLoadedUrl(embedUrl)}
+                />
+
+                {/*
+                  Le lecteur Google Drive dessine lui-même ses propres boutons
+                  (ouvrir dans un nouvel onglet, barre d'outils). On ne peut pas
+                  les retirer depuis notre dom ; ce calque transparent les
+                  recouvre afin qu'ils deviennent incliquables. Le défilement
+                  de la page reste possible (pointer-events partiel).
+                */}
+                <div className="ps-pdf-shield" aria-hidden="true" />
+              </>
             )}
           </div>
         </div>
