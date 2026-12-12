@@ -87,9 +87,34 @@ function platformEntries(): PlatformEntry[] {
   }));
 }
 
+/**
+ * Intention « chimie » explicite de la requête. Bug réel corrigé : interrogé
+ * sur la chimie, l'agent proposait l'électromagnétisme (le cloud ne
+ * contenait alors aucun chapitre de chimie ; et « potentiel »/« cinétique »
+ * sont partagés avec la physique). L'affinité disciplinaire ci-dessous prime
+ * sur les recouvrements lexicaux ambigus.
+ */
+const WANTS_CHIMIE_REGEX =
+  /\b(chimie|chimique|chimiques|electrochimie|thermochimie|acido|acidite|titrage|nernst|cristallographie|maille|precipitation|complexation|complexant|oxydoreduction|redox|organique|organiques|spectroscopie|polymere|polymeres|aqueuse|aqueuses|aqueux|pourbaix|ellingham|corrosion|diagramme e ph|potentiel ph|solutions aqueuses)\b/;
+
+/** Termes de physique SPÉCIFIES : s'ils coexistent, pas de pénalité disciplinaire. */
+const PHYSICS_SPECIFIC_REGEX =
+  /\b(maxwell|electrostatique|magnetostatique|magnetisme|induction|gauss|ampere|biot|savart|kirchhoff|bode|aop|amplificateur|michelson|interference|interferometre|diffraction|kepler|coriolis|bernoulli|navier|mecanique des fluides|schrodinger|electrocinetique|thevenin|norton|dipole|impedance)\b/;
+
+export interface AgentDocTarget {
+  resourceId: string;
+  /** URL Drive — usage SERVEUR uniquement (recherche de pages), jamais renvoyée au client. */
+  pdfUrl: string;
+  docTitle: string;
+  chapterTitle: string;
+  resource: AiResourceRecommendation;
+}
+
 export interface AgentMatchResult {
   resources: AiResourceRecommendation[];
   promptContext: string;
+  /** Documents à fouiller pour trouver les pages contenant la notion demandée. */
+  docTargets: AgentDocTarget[];
 }
 
 /** Intentions documentaires explicites de l'étudiant. */
@@ -125,6 +150,8 @@ export async function matchTrackDocuments(
   const wantsCours = WANTS_COURS_REGEX.test(queryNorm);
   // Question portant sur les mathématiques (matière du pôle Maths, pas de PC)
   const wantsMaths = WANTS_MATHS_REGEX.test(queryNorm);
+  const wantsChimie =
+    WANTS_CHIMIE_REGEX.test(queryNorm) && !PHYSICS_SPECIFIC_REGEX.test(queryNorm);
 
   const docs = await buildDocumentIndex(trackId);
   const scored = docs
@@ -150,6 +177,18 @@ export async function matchTrackDocuments(
       // Discipline : la Physique-Chimie n'est pas la priorité d'un étudiant Maths
       if (wantsMaths && kind !== "rubrique" && kind !== "reference") score -= 8;
 
+      // Affinité disciplinaire CHIMIE : un étudiant qui parle chimie doit
+      // RECEVOIR de la chimie — jamais un chapitre d'électromagnétisme qui
+      // partagerait un mot (« potentiel », « cinétique », « solution »…).
+      if (wantsChimie && !isRef) {
+        if (entry.moduleId.startsWith("chimie")) score += 6;
+        else if (kind === "cours" || kind === "td" || kind === "exercice") score -= 8;
+      }
+
+      // Un chapitre sans AUCUN PDF ouvrable ne doit pas devancer un chapitre
+      // documenté (constat d'audit : chimie orga/matériaux sans document source).
+      if (entry.resource.id.startsWith("ch-") && !entry.hasAnyPdf) score -= 3;
+
       // Les annales vivent dans la bibliothèque de référence
       if (wantsAnnales && isRef && /annale|concours|cnc|corrig/i.test(`${entry.resource.badge} ${entry.resource.title}`)) {
         score += 6;
@@ -161,6 +200,7 @@ export async function matchTrackDocuments(
     .sort((a, b) => b.score - a.score);
 
   const picked: AiResourceRecommendation[] = [];
+  const docTargets: AgentDocTarget[] = [];
   const seen = new Set<string>();
   for (const { entry } of scored) {
     if (picked.length >= maxResults) break;
@@ -169,7 +209,19 @@ export async function matchTrackDocuments(
     seen.add(key);
     // `openDoc` : le PDF s'ouvre dans la page au clic de l'étudiant
     const { resource, openDoc } = entry;
-    picked.push(openDoc ? { ...resource, openDoc } : resource);
+    const finalResource = openDoc ? { ...resource, openDoc } : resource;
+    picked.push(finalResource);
+    // Cible de fouille de pages : premier document PDF de la ressource
+    // retenue (la route cherchera les pages contenant la notion demandée).
+    if (entry.pdfUrl) {
+      docTargets.push({
+        resourceId: entry.resource.id,
+        pdfUrl: entry.pdfUrl,
+        docTitle: entry.docTitle || entry.resource.title,
+        chapterTitle: entry.chapterTitle || entry.resource.title,
+        resource: finalResource,
+      });
+    }
   }
 
   // Aucun document précis : si l'étudiant veut naviguer ou cherche une rubrique,
@@ -201,7 +253,9 @@ export async function matchTrackDocuments(
       .sort((a, b) => b.score - a.score);
     const preferred = wantsMaths
       ? platformEntries().find((e) => e.resource.id === "rubrique-maths")
-      : rubriques[0]?.entry ?? platformEntries().find((e) => e.resource.id === "rubrique-cours");
+      : rubriques[0] && rubriques[0].score > 0
+        ? rubriques[0].entry
+        : platformEntries().find((e) => e.resource.id === "rubrique-cours");
     if (preferred) picked.push(preferred.resource);
   }
 
@@ -209,5 +263,5 @@ export async function matchTrackDocuments(
     .map((r) => `- [${r.badge || r.kind}] ${r.title} — ${r.subtitle} (écran: ${r.href})`)
     .join("\n");
 
-  return { resources: picked.slice(0, maxResults), promptContext };
+  return { resources: picked.slice(0, maxResults), promptContext, docTargets };
 }

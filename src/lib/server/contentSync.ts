@@ -218,6 +218,9 @@ export interface ContentIndexSession {
   hasPdf: boolean;
   hasVideo: boolean;
   corrigesPdf: number;
+  /** URL Drive du document principal (recherche de pages côté serveur, jamais exposée). */
+  url?: string;
+  corrigeUrl?: string;
 }
 
 export interface ContentIndexChapter {
@@ -298,6 +301,7 @@ export async function getTrackContentIndex(trackId: TrackId): Promise<ContentInd
       hasPdf: Boolean(s.support_url),
       hasVideo: Boolean(s.video_url),
       corrigesPdf: 0,
+      url: s.support_url ? String(s.support_url) : undefined,
     });
   }
 
@@ -310,6 +314,8 @@ export async function getTrackContentIndex(trackId: TrackId): Promise<ContentInd
       hasPdf: Boolean(e.enonce_url),
       hasVideo: Boolean(e.video_url),
       corrigesPdf: corriges.filter((c) => c.url).length,
+      url: e.enonce_url ? String(e.enonce_url) : undefined,
+      corrigeUrl: corriges.find((c) => c.url)?.url ? String(corriges.find((c) => c.url)!.url) : undefined,
     });
   }
 
@@ -321,6 +327,7 @@ export async function getTrackContentIndex(trackId: TrackId): Promise<ContentInd
       hasPdf: Boolean(f.url),
       hasVideo: false,
       corrigesPdf: 0,
+      url: f.url ? String(f.url) : undefined,
     });
   }
 

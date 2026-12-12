@@ -53,7 +53,10 @@ const STOP_WORDS = new Set([
   "officiel", "officiels", "principe", "principes", "loi", "lois", "theoreme", "theoremes",
   "propriete", "proprietes", "definition", "relation", "formule", "formules",
   "systeme", "systemes", "etat", "etats", "point", "points", "milieu", "milieux",
-  "physique", "chimie", "maths", "mathematiques", "mathematique", "pc", "mp", "psi", "tsi", "pt",
+  // « physique » / « chimie » NE sont PAS des stop-words : ce sont des
+  // disciplines — les ignorer rendait l'agent aveugle aux demandes
+  // génériques (« je cherche de la chimie » ne matchait aucun chapitre).
+  "maths", "mathematiques", "mathematique", "pc", "mp", "psi", "tsi", "pt",
   "reference", "references", "livre", "livres", "ouvrage", "ouvrages", "manuel", "manuels",
 ]);
 

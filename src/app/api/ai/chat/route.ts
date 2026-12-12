@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { checkRateLimit, getServerSession } from "@/lib/server/authSecurity";
 import { matchPlatformResources } from "@/lib/server/aiCatalogMatcher";
 import { matchTrackDocuments } from "@/lib/server/aiAgent";
+import { findNotionPages, notionPagesContext } from "@/lib/server/aiDocPages";
+import type { AiPageHit } from "@/types/ai";
 import { DEFAULT_TRACK, normalizeTrack, type TrackId } from "@/lib/tracks";
 import { PLATFORM_RUBRIQUES } from "@/lib/server/aiKnowledge";
 import {
@@ -428,7 +430,7 @@ export async function POST(req: Request) {
     // Enrichissement par les DOCUMENTS réels de la filière (PDF ouverts au clic)
     const agentMatch = message
       ? await matchTrackDocuments(trackId, matchQuery || message, 4)
-      : { resources: [], promptContext: "" };
+      : { resources: [], promptContext: "", docTargets: [] };
     if (agentMatch.resources.length > 0) {
       const merged = [...agentMatch.resources];
       for (const r of matched.resources) {
@@ -453,6 +455,32 @@ export async function POST(req: Request) {
       const prevUserText = [...history].reverse().find((m) => m.role === "user")?.text;
       if (prevUserText) {
         matched = matchPlatformResources(`${prevUserText} ${message}`, effectiveSubject, 4, trackId);
+      }
+    }
+
+    // Recherche des PAGES précises contenant la notion demandée dans les
+    // documents retenus (index inversé serveur, budget temps strict,
+    // dégradation silencieuse) : l'étudiant peut ouvrir le document
+    // directement à la bonne page, et le LLM peut citer « page N ».
+    let pageHits: AiPageHit[] = [];
+    if (message && agentMatch.docTargets.length > 0) {
+      try {
+        pageHits = await Promise.race([
+          findNotionPages(agentMatch.docTargets, matchQuery || message),
+          new Promise<AiPageHit[]>((resolve) =>
+            setTimeout(() => resolve([]), 11000)
+          ),
+        ]);
+      } catch {
+        pageHits = [];
+      }
+      if (pageHits.length > 0) {
+        matched = {
+          ...matched,
+          promptContext: [matched.promptContext, notionPagesContext(pageHits)]
+            .filter(Boolean)
+            .join("\n"),
+        };
       }
     }
 
@@ -486,6 +514,7 @@ export async function POST(req: Request) {
             isStaff
           ),
           resources: matched.resources,
+          pageHits: pageHits.length > 0 ? pageHits : undefined,
           escalation: directEscalation || undefined,
           quota: currentQuota,
           fallbackLocalOnly: true,
@@ -536,6 +565,7 @@ export async function POST(req: Request) {
           try {
             sendEvent(controller, "meta", {
               resources: matched.resources,
+              pageHits: pageHits.length > 0 ? pageHits : undefined,
             });
 
             const aiResult = await generateAiResponseStream(
@@ -561,6 +591,7 @@ export async function POST(req: Request) {
               success: true,
               reply: parsed.cleanReply,
               resources: matched.resources,
+              pageHits: pageHits.length > 0 ? pageHits : undefined,
               escalation: finalEscalation,
               quota: updatedQuota,
             });
@@ -576,6 +607,7 @@ export async function POST(req: Request) {
               success: true,
               reply: fallbackReply,
               resources: matched.resources,
+              pageHits: pageHits.length > 0 ? pageHits : undefined,
               escalation: directEscalation || {
                 pole: fallbackPole,
                 reason: "blocage",
@@ -619,6 +651,7 @@ export async function POST(req: Request) {
           success: true,
           reply: parsed.cleanReply,
           resources: matched.resources,
+          pageHits: pageHits.length > 0 ? pageHits : undefined,
           escalation: finalEscalation,
           quota: updatedQuota,
         },
@@ -636,6 +669,7 @@ export async function POST(req: Request) {
             isStaff
           ),
           resources: matched.resources,
+          pageHits: pageHits.length > 0 ? pageHits : undefined,
           escalation: directEscalation || {
             pole: fallbackPole,
             reason: "blocage",

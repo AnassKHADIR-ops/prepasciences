@@ -2835,7 +2835,7 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
       },
       {
         "id": "em-ondes-lignes-ch3",
-        "num": 3,
+        "num": 2,
         "niveau": "spe",
         "titre": "Ondes Électromagnétiques & Lignes de Transmission",
         "badge": "Spé MP / PSI / PC",

@@ -67,7 +67,8 @@ interface ConcoursWidgetProps {
     url: string,
     title: string,
     docs?: PdfDocOption[],
-    initialIndex?: number
+    initialIndex?: number,
+    page?: number
   ) => void;
   onOpenVideo: (url: string, title: string) => void;
   initialFiliere?: FiliereConcours | null;

@@ -127,6 +127,18 @@ export interface DocumentEntry {
   titleTokens: Set<string>;
   openDoc?: AiOpenDocSpec;
   priority: number;
+  /** Module d'appartenance ("chimie-sup", "em-sup"…) — affinité disciplinaire. */
+  moduleId: string;
+  /**
+   * URL Drive du document principal (support de séance, énoncé, corrigé PDF,
+   * fiche) : sert UNIQUEMENT côté serveur à chercher la notion dans le PDF
+   * (aiDocPages). Jamais envoyée au client.
+   */
+  pdfUrl?: string;
+  docTitle?: string;
+  chapterTitle: string;
+  /** Le chapitre contient au moins un PDF ouvrable. */
+  hasAnyPdf: boolean;
 }
 
 function normalize(text: string): string {
@@ -152,10 +164,36 @@ const STOP_WORDS = new Set([
   "faire", "fais", "peut", "peuvent",
 ]);
 
+const STEM_EXCEPTIONS = new Set([
+  "cas", "plus", "tres", "succes", "proces", "acces", "les", "des", "aux",
+]);
+
+/**
+ * Canonicalisation morphologique PARTAGÉE par l'index des chapitres, l'index
+ * inversé des pages PDF (aiDocPages) et les requêtes élèves : « acides » =
+ * « acide », « relatives » = « relatifs » → « relatif »,
+ * « travaux »-type corrigé par règles, et alias disciplinaires
+ * (« chimiques » → « chimie »). Sans cela, « je bloque sur les solutions
+ * acide-base » ne trouvait AUCUN document.
+ */
+export function canonicalKnowledgeToken(token: string): string {
+  let t = token;
+  if (!STEM_EXCEPTIONS.has(t)) {
+    if (/ives$/.test(t)) t = t.replace(/ives$/, "if");
+    else if (/ifs$/.test(t)) t = t.replace(/ifs$/, "if");
+    else if (/aux$/.test(t)) t = t.replace(/aux$/, "al");
+    else if (/eaux$/.test(t)) t = t.replace(/eaux$/, "eau");
+    else if (t.length > 3 && t.endsWith("s")) t = t.slice(0, -1);
+  }
+  if (t.startsWith("chimique")) t = "chimie";
+  return t;
+}
+
 function tokenize(text: string): string[] {
   return normalize(text)
     .split(/\s+/)
-    .filter((t) => t.length >= 3 && !STOP_WORDS.has(t));
+    .filter((t) => t.length >= 3 && !STOP_WORDS.has(t))
+    .map(canonicalKnowledgeToken);
 }
 
 function chapterHref(trackId: TrackId, chapterId: string, badge: string, extra?: string): string {
@@ -177,6 +215,9 @@ interface IndexedChapter {
     hasPdf: boolean;
     hasVideo: boolean;
     corrigesPdf: number;
+    /** URL Drive du document principal de l'item (usage serveur uniquement). */
+    url?: string;
+    corrigeUrl?: string;
   }[];
 }
 
@@ -203,6 +244,7 @@ function chaptersFromModules(modules: ModuleCoursBlock[]): IndexedModule[] {
           hasPdf: Boolean(s.support || s.supports?.length),
           hasVideo: Boolean(s.video),
           corrigesPdf: 0,
+          url: s.support || s.supports?.[0]?.url || undefined,
         })),
         ...(ch.tds || []).map((t, idx) => ({
           id: t.id || `${ch.id}-td-${idx}`,
@@ -211,6 +253,9 @@ function chaptersFromModules(modules: ModuleCoursBlock[]): IndexedModule[] {
           hasPdf: Boolean(t.enonce),
           hasVideo: Boolean(t.video),
           corrigesPdf: (t.corriges || []).filter((c) => c.url && c.type !== "video").length,
+          url: t.enonce || undefined,
+          corrigeUrl:
+            (t.corriges || []).find((c) => c.url && c.type !== "video")?.url || undefined,
         })),
         ...(ch.fiches || []).map((f, idx) => ({
           id: f.id || `${ch.id}-fiche-${idx}`,
@@ -219,6 +264,7 @@ function chaptersFromModules(modules: ModuleCoursBlock[]): IndexedModule[] {
           hasPdf: Boolean(f.url),
           hasVideo: false,
           corrigesPdf: 0,
+          url: f.url || undefined,
         })),
       ],
     })),
@@ -230,22 +276,86 @@ function chaptersFromModules(modules: ModuleCoursBlock[]): IndexedModule[] {
  * quand la migration est en place, sinon les bundles officiels de la filière.
  * L'agent IA ne connaît donc JAMAIS le contenu d'une autre filière.
  */
-async function loadTrackModules(trackId: TrackId): Promise<IndexedModule[]> {
-  const cloud = await getTrackContentIndex(trackId);
-  if (cloud.length > 0) {
-    return cloud.map((m) => ({
-      id: m.id,
-      titre: m.titre,
-      chapitres: m.chapitres.map((c) => ({
-        id: c.id,
-        titre: c.titre,
-        badge: c.badge || "",
-        description: c.description || "",
-        items: c.items,
-      })),
-    }));
+function itemMergeKey(item: IndexedChapter["items"][number]): string {
+  return `${item.kind}:${normalize(item.titre)}`;
+}
+
+/**
+ * UNION cloud + bundles statiques. Le cloud ne contient (à date) qu'un
+ * sous-ensemble des chapitres publiés : l'utiliser SEUL rendait l'agent
+ * aveugle à tout le reste du catalogue (bug réel : 0 chapitre de chimie
+ * dans le cloud → l'agent ne proposait que la rubrique Cours, dont le résumé
+ * commence par « électromagnétisme »). Le cloud fait foi pour les chapitres
+ * qu'il contient (modifs professeur) ; le statique complète les modules,
+ * chapitres et documents manquants (URLs PDF incluses).
+ */
+function mergeIndexedModules(cloud: IndexedModule[], stat: IndexedModule[]): IndexedModule[] {
+  const cloudById = new Map(cloud.map((m) => [m.id, m]));
+  const usedModules = new Set<string>();
+  const out: IndexedModule[] = [];
+
+  for (const sm of stat) {
+    const cm = cloudById.get(sm.id);
+    if (!cm) {
+      out.push(sm);
+      continue;
+    }
+    usedModules.add(sm.id);
+    const cloudChById = new Map(cm.chapitres.map((c) => [c.id, c]));
+    const usedChapters = new Set<string>();
+    const chapters: IndexedChapter[] = [];
+    for (const sc of sm.chapitres) {
+      const cc = cloudChById.get(sc.id);
+      if (!cc) {
+        chapters.push(sc);
+        continue;
+      }
+      usedChapters.add(sc.id);
+      const items: IndexedChapter["items"] = cc.items.map((ci) => {
+        const si =
+          sc.items.find((s) => s.id === ci.id) ||
+          sc.items.find((s) => itemMergeKey(s) === itemMergeKey(ci));
+        return {
+          ...ci,
+          url: ci.url || si?.url,
+          corrigeUrl: ci.corrigeUrl || si?.corrigeUrl,
+          hasPdf: ci.hasPdf || Boolean(si?.url),
+        };
+      });
+      const keys = new Set(cc.items.map(itemMergeKey));
+      for (const si of sc.items) if (!keys.has(itemMergeKey(si))) items.push(si);
+      chapters.push({
+        ...cc,
+        titre: cc.titre || sc.titre,
+        badge: cc.badge || sc.badge,
+        description: cc.description || sc.description,
+        items,
+      });
+    }
+    for (const cc of cm.chapitres) if (!usedChapters.has(cc.id)) chapters.push(cc);
+    // Titre statique = vrai titre du module (le cloud dérive le sien du badge).
+    out.push({ id: cm.id, titre: sm.titre || cm.titre, chapitres: chapters });
   }
-  return chaptersFromModules(getStaticModules(trackId));
+  for (const cm of cloud) if (!usedModules.has(cm.id)) out.push(cm);
+  return out;
+}
+
+async function loadTrackModules(trackId: TrackId): Promise<IndexedModule[]> {
+  const staticModules = chaptersFromModules(getStaticModules(trackId));
+  const cloudRaw = await getTrackContentIndex(trackId).catch(() => []);
+  if (!cloudRaw || cloudRaw.length === 0) return staticModules;
+  const cloud: IndexedModule[] = cloudRaw.map((m) => ({
+    id: m.id,
+    titre: m.titre,
+    chapitres: m.chapitres.map((c) => ({
+      id: c.id,
+      titre: c.titre,
+      badge: c.badge || "",
+      description: c.description || "",
+      items: c.items,
+    })),
+  }));
+  return mergeIndexedModules(cloud, staticModules);
 }
 
 const indexCache = new Map<TrackId, { at: number; entries: DocumentEntry[] }>();
@@ -288,6 +398,11 @@ export async function buildDocumentIndex(trackId: TrackId): Promise<DocumentEntr
           ? { kinds: [firstDoc.kind === "td" ? "enonce" : "session"] }
           : undefined,
         priority: 3.1,
+        moduleId: mod.id,
+        pdfUrl: firstDoc?.url,
+        docTitle: firstDoc?.titre,
+        chapterTitle: ch.titre,
+        hasAnyPdf: ch.items.some((i) => i.hasPdf),
       });
 
       for (const item of ch.items) {
@@ -308,6 +423,11 @@ export async function buildDocumentIndex(trackId: TrackId): Promise<DocumentEntr
             tokens: new Set(tokenize(itemText)),
             openDoc: { kinds: ["enonce", "corrige"] },
             priority: 2.8,
+            moduleId: mod.id,
+            pdfUrl: item.url,
+            docTitle: item.titre,
+            chapterTitle: ch.titre,
+            hasAnyPdf: ch.items.some((i) => i.hasPdf),
           });
 
           if (item.corrigesPdf > 0) {
@@ -326,6 +446,11 @@ export async function buildDocumentIndex(trackId: TrackId): Promise<DocumentEntr
               tokens: new Set(tokenize(`${itemText} corrige correction solution reponse`)),
               openDoc: { kinds: ["corrige", "enonce"] },
               priority: 2.6,
+              moduleId: mod.id,
+              pdfUrl: item.corrigeUrl,
+              docTitle: `Corrigé — ${item.titre}`,
+              chapterTitle: ch.titre,
+              hasAnyPdf: ch.items.some((i) => i.hasPdf),
             });
           }
         } else if (item.kind === "fiche") {
@@ -344,6 +469,11 @@ export async function buildDocumentIndex(trackId: TrackId): Promise<DocumentEntr
             tokens: new Set(tokenize(`${itemText} fiche resume synthese formule`)),
             openDoc: { kinds: ["fiche"], targetId: item.id },
             priority: 2.4,
+            moduleId: mod.id,
+            pdfUrl: item.url,
+            docTitle: item.titre,
+            chapterTitle: ch.titre,
+            hasAnyPdf: ch.items.some((i) => i.hasPdf),
           });
         } else {
           entries.push({
@@ -361,6 +491,11 @@ export async function buildDocumentIndex(trackId: TrackId): Promise<DocumentEntr
             tokens: new Set(tokenize(itemText)),
             openDoc: item.hasPdf ? { kinds: ["session"] } : undefined,
             priority: 2.5,
+            moduleId: mod.id,
+            pdfUrl: item.url,
+            docTitle: item.titre,
+            chapterTitle: ch.titre,
+            hasAnyPdf: ch.items.some((i) => i.hasPdf),
           });
         }
       }
@@ -385,6 +520,9 @@ export async function buildDocumentIndex(trackId: TrackId): Promise<DocumentEntr
       tokens: new Set(tokenize(text)),
       openDoc: { kinds: ["corrige"] },
       priority: 2.7,
+      moduleId: "",
+      chapterTitle: "",
+      hasAnyPdf: Boolean((livre as { url?: string }).url),
     });
   }
 

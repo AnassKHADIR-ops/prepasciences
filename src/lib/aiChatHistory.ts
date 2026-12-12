@@ -2,6 +2,7 @@ import {
   AiEscalationSuggestion,
   AiHistoryMessage,
   AiImageAttachment,
+  AiPageHit,
   AiResourceRecommendation,
 } from "@/types/ai";
 
@@ -16,6 +17,8 @@ export interface ChatMessageItem {
   imageAttachment?: AiImageAttachment;
   hadPhoto?: boolean;
   resources?: AiResourceRecommendation[];
+  /** Pages précises des documents contenant la notion demandée (agent IA). */
+  pageHits?: AiPageHit[];
   escalation?: AiEscalationSuggestion;
   escalationPoleOverride?: "maths" | "pc";
   escalationState?: "idle" | "sending" | "sent" | "error";

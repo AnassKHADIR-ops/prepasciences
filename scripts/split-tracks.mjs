@@ -212,7 +212,12 @@ function main() {
   for (const track of TRACKS) {
     const mods = perTrack[track.id].map((m) => ({
       ...m,
-      chapitres: (m.chapitres || []).sort((a, b) => (a.num || 0) - (b.num || 0)),
+      // Tri par numéro source puis RENUMÉROTATION locale 1..N : une filière qui
+      // ne reçoit pas tous les chapitres d'un module (badge restrictif) ne doit
+      // jamais afficher de trous (« Chapitre 3 » sans chapitre 2).
+      chapitres: (m.chapitres || [])
+        .sort((a, b) => (a.num || 0) - (b.num || 0))
+        .map((c, idx) => ({ ...c, num: idx + 1 })),
     }));
 
     const file = join(outDir, `${track.slug}.ts`);

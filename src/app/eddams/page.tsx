@@ -35,6 +35,10 @@ function EddamsPortal() {
   // Document à ouvrir directement (recommandation de l'agent IA)
   const docParam = searchParams.get("doc");
   const docIdParam = searchParams.get("docId");
+  // Page précise du document (l'agent a localisé la notion dans le PDF)
+  const rawPageParam = Number(searchParams.get("page"));
+  const pageParam =
+    Number.isFinite(rawPageParam) && rawPageParam >= 1 ? Math.floor(rawPageParam) : null;
   const focusToken =
     searchParams.get("focus") ||
     `${chapitreParam || ""}|${tdParam || ""}|${sousThemeParam || ""}|${livreParam || ""}`;
@@ -127,6 +131,7 @@ function EddamsPortal() {
     title: string;
     docs?: PdfDocOption[];
     initialIndex?: number;
+    initialPage?: number;
   }>({
     isOpen: false,
     url: null,
@@ -189,9 +194,10 @@ function EddamsPortal() {
     url: string,
     title: string,
     docs?: PdfDocOption[],
-    initialIndex?: number
+    initialIndex?: number,
+    page?: number
   ) => {
-    setPdfModal({ isOpen: true, url, title, docs, initialIndex });
+    setPdfModal({ isOpen: true, url, title, docs, initialIndex, initialPage: page });
   };
 
   // Ouverture protégée (Cours du prof, Résumés, TDs/DL, Annales & Concours)
@@ -200,10 +206,11 @@ function EddamsPortal() {
     title: string,
     docs?: PdfDocOption[],
     initialIndex?: number,
-    category: LockCategory = "cours"
+    category: LockCategory = "cours",
+    page?: number
   ) => {
     if (hasPcAccess) {
-      setPdfModal({ isOpen: true, url, title, docs, initialIndex });
+      setPdfModal({ isOpen: true, url, title, docs, initialIndex, initialPage: page });
     } else {
       handleRequireAccess(title, category);
     }
@@ -319,8 +326,8 @@ function EddamsPortal() {
             <ConcoursWidget
               hasAccess={hasPcAccess}
               onRequireAccess={handleRequireAccess}
-              onOpenPdf={(url, title, docs, idx) =>
-                handleOpenProtectedPdf(url, title, docs, idx, "concours")
+              onOpenPdf={(url, title, docs, idx, page) =>
+                handleOpenProtectedPdf(url, title, docs, idx, "concours", page)
               }
               onOpenVideo={handleOpenVideo}
               initialFiliere={filiereParam}
@@ -336,8 +343,8 @@ function EddamsPortal() {
             <CoursesWidget
               hasAccess={hasPcAccess}
               onRequireAccess={handleRequireAccess}
-              onOpenPdf={(url, title, docs, idx) =>
-                handleOpenProtectedPdf(url, title, docs, idx, "cours")
+              onOpenPdf={(url, title, docs, idx, page) =>
+                handleOpenProtectedPdf(url, title, docs, idx, "cours", page)
               }
               onOpenFreePdf={handleOpenFreePdf}
               onOpenVideo={handleOpenVideo}
@@ -355,6 +362,7 @@ function EddamsPortal() {
                   : null
               }
               initialDocId={docIdParam}
+              initialDocPage={pageParam}
               focusToken={focusToken}
               onSelectNiveau={(lvl) => {
                 if (lvl) {
@@ -379,11 +387,12 @@ function EddamsPortal() {
       {/* 4. Modales Universelles Drive PDF, YouTube & Verrouillage Abonnés */}
       <PdfViewerModal
         isOpen={pdfModal.isOpen}
-        onClose={() => setPdfModal({ isOpen: false, url: null, title: "", docs: undefined, initialIndex: 0 })}
+        onClose={() => setPdfModal({ isOpen: false, url: null, title: "", docs: undefined, initialIndex: 0, initialPage: undefined })}
         url={pdfModal.url}
         title={pdfModal.title}
         docs={pdfModal.docs}
         initialIndex={pdfModal.initialIndex}
+        initialPage={pdfModal.initialPage}
       />
 
       <VideoPlayerModal

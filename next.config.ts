@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // pdf.js (extraction de texte serveur pour la recherche de pages de l'agent
+  // IA) doit rester externe au bundle : imports dynamiques Node uniquement.
+  serverExternalPackages: ["pdfjs-dist"],
   compress: true,
   poweredByHeader: false,
   reactStrictMode: true,

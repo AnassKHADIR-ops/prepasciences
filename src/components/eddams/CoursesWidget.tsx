@@ -69,7 +69,7 @@ import {
 interface CoursesWidgetProps {
   hasAccess?: boolean;
   onRequireAccess?: (resourceTitle: string, category?: LockCategory) => void;
-  onOpenPdf: (url: string, title: string, docs?: PdfDocOption[], initialIndex?: number) => void;
+  onOpenPdf: (url: string, title: string, docs?: PdfDocOption[], initialIndex?: number, page?: number) => void;
   onOpenFreePdf?: (url: string, title: string) => void;
   onOpenVideo: (url: string, title: string) => void;
   initialNiveau?: "sup" | "spe" | null;
@@ -78,6 +78,8 @@ interface CoursesWidgetProps {
   /** Document ouvert automatiquement (recommandation de l'agent IA). */
   initialDocKind?: "enonce" | "corrige" | "fiche" | "session" | null;
   initialDocId?: string | null;
+  /** Page précise à ouvrir dans le document (notion localisée par l'agent IA). */
+  initialDocPage?: number | null;
   focusToken?: string;
   onSelectNiveau?: (niveau: "sup" | "spe" | null) => void;
 }
@@ -2270,6 +2272,7 @@ export function CoursesWidget({
   initialTdId = null,
   initialDocKind = null,
   initialDocId = null,
+  initialDocPage = null,
   focusToken = "",
   onSelectNiveau,
 }: CoursesWidgetProps) {
@@ -2874,7 +2877,7 @@ export function CoursesWidget({
   const lastDocTokenRef = useRef<string | null>(null);
   useEffect(() => {
     if (!initialChapterId || !initialDocKind) return;
-    const token = `${focusToken || ""}:${initialChapterId}:${initialDocKind}:${initialDocId || ""}`;
+    const token = `${focusToken || ""}:${initialChapterId}:${initialDocKind}:${initialDocId || ""}:${initialDocPage || ""}`;
     if (lastDocTokenRef.current === token) return;
 
     const timer = window.setTimeout(() => {
@@ -2900,10 +2903,14 @@ export function CoursesWidget({
 
       const chapTitre = `${chapter.titre}${moduleTitre ? ` — ${moduleTitre}` : ""}`;
 
+      const pageSuffix = initialDocPage ? ` · p. ${initialDocPage}` : "";
+      const targetPage = initialDocPage ?? undefined;
+
       if (initialDocKind === "fiche") {
         const fiche =
           (chapter.fiches || []).find((f) => f.id === initialDocId) || chapter.fiches?.[0];
-        if (fiche?.url) onOpenPdf(fiche.url, `${fiche.titre} — ${chapTitre}`);
+        if (fiche?.url)
+          onOpenPdf(fiche.url, `${fiche.titre} — ${chapTitre}${pageSuffix}`, undefined, undefined, targetPage);
         return;
       }
 
@@ -2912,7 +2919,7 @@ export function CoursesWidget({
           (chapter.cours || []).find((s) => s.supports?.length || s.support) ||
           (chapter.cours || [])[0];
         const pdfUrl = session?.support || session?.supports?.[0]?.url;
-        if (pdfUrl) onOpenPdf(pdfUrl, `Cours — ${chapTitre}`);
+        if (pdfUrl) onOpenPdf(pdfUrl, `Cours — ${chapTitre}${pageSuffix}`, undefined, undefined, targetPage);
         return;
       }
 
@@ -2922,19 +2929,21 @@ export function CoursesWidget({
       if (!td) return;
 
       if (initialDocKind === "enonce") {
-        if (td.enonce) onOpenPdf(td.enonce, `${td.titre} — ${chapTitre}`);
+        if (td.enonce)
+          onOpenPdf(td.enonce, `${td.titre} — ${chapTitre}${pageSuffix}`, undefined, undefined, targetPage);
         return;
       }
 
       const corrigeUrl =
         td.corriges?.find((c) => c.url && c.type !== "video")?.url ||
         (td.correction && td.correction !== "video" ? td.correction : undefined);
-      if (corrigeUrl) onOpenPdf(corrigeUrl, `Corrigé — ${td.titre} — ${chapTitre}`);
+      if (corrigeUrl)
+        onOpenPdf(corrigeUrl, `Corrigé — ${td.titre} — ${chapTitre}${pageSuffix}`, undefined, undefined, targetPage);
     }, 900);
 
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialChapterId, initialDocKind, initialDocId, focusToken]);
+  }, [initialChapterId, initialDocKind, initialDocId, initialDocPage, focusToken]);
 
   // Compteurs 6 KPI réactifs aux filtres actifs (module, filière, recherche)
   const heroStats = useMemo(() => {

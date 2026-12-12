@@ -18,7 +18,7 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
     "chapitres": [
       {
         "id": "astro-ch1",
-        "num": 2,
+        "num": 1,
         "niveau": "spe",
         "titre": "Astrophysique & Gravitation Avancée",
         "badge": "Approfondissement Concours",

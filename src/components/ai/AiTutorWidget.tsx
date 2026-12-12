@@ -31,6 +31,7 @@ import {
   MessageSquareText,
   FileDown,
   Cloud,
+  FileText,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { MathMarkdown } from "./MathMarkdown";
@@ -56,6 +57,7 @@ import {
   AiEscalationReason,
   AiEscalationSuggestion,
   AiImageAttachment,
+  AiPageHit,
   AiResourceRecommendation,
   AiStudentRepliesResponse,
   ProfessorInboxItem,
@@ -1177,6 +1179,7 @@ export function AiTutorWidget() {
           let accumulatedText = "";
           let finalReply = "";
           let finalResources: AiResourceRecommendation[] | undefined;
+          let finalPageHits: AiPageHit[] | undefined;
           let finalEscalation: AiEscalationSuggestion | undefined;
 
           try {
@@ -1208,6 +1211,9 @@ export function AiTutorWidget() {
                     if (Array.isArray(payload.resources)) {
                       finalResources = payload.resources as AiResourceRecommendation[];
                     }
+                    if (Array.isArray(payload.pageHits)) {
+                      finalPageHits = payload.pageHits as AiPageHit[];
+                    }
                   } else if (eventName === "delta") {
                     const piece = typeof payload.text === "string" ? payload.text : "";
                     if (piece) {
@@ -1225,6 +1231,9 @@ export function AiTutorWidget() {
                     }
                     if (Array.isArray(payload.resources)) {
                       finalResources = payload.resources as AiResourceRecommendation[];
+                    }
+                    if (Array.isArray(payload.pageHits)) {
+                      finalPageHits = payload.pageHits as AiPageHit[];
                     }
                     if (payload.escalation && typeof payload.escalation === "object") {
                       finalEscalation = payload.escalation as AiEscalationSuggestion;
@@ -1247,6 +1256,7 @@ export function AiTutorWidget() {
               resolvedText ||
               "Le Support PrépaSciences est momentanément très sollicité. Réessaie dans quelques secondes.",
             resources: finalResources,
+            pageHits: finalPageHits,
             escalation: finalEscalation,
             escalationState: finalEscalation ? "idle" : undefined,
             isError: !resolvedText,
@@ -1292,6 +1302,7 @@ export function AiTutorWidget() {
           role: "assistant",
           text: data.reply || "",
           resources: data.resources,
+          pageHits: data.pageHits,
           escalation: data.escalation,
           escalationState: data.escalation ? "idle" : undefined,
         };
@@ -1350,12 +1361,13 @@ export function AiTutorWidget() {
    * (TD, corrigé, fiche, séance), le PDF s'ouvre directement dans la page
    * concernée via la visionneuse intégrée (lecture seule).
    */
-  const handleResourceClick = (res: AiResourceRecommendation) => {
+  const handleResourceClick = (res: AiResourceRecommendation, page?: number) => {
     void closeDialog();
     const separator = res.href.includes("?") ? "&" : "?";
-    const docParams = res.openDoc
+    const targetPage = page ?? res.openDoc?.page;
+    const docParams = `${res.openDoc
       ? `&doc=${res.openDoc.kinds[0]}${res.openDoc.targetId ? `&docId=${encodeURIComponent(res.openDoc.targetId)}` : ""}`
-      : "";
+      : ""}${targetPage ? `&page=${targetPage}` : ""}`;
     // Jeton de focus : rejoue la mise en évidence + l'ouverture du document
     const docToken = getDocFocusToken();
     router.push(`${res.href}${separator}focus=${docToken}${docParams}`);
@@ -2602,6 +2614,55 @@ export function AiTutorWidget() {
                                   </button>
                                 );
                               })}
+                            </div>
+                          </div>
+                        )}
+
+                      {/* Pages précises contenant la notion (recherche dans le PDF) */}
+                      {msg.role === "assistant" &&
+                        !isCurrentlyStreaming &&
+                        msg.pageHits &&
+                        msg.pageHits.length > 0 && (
+                          <div className="mt-2 pl-9 w-full max-w-[96%] space-y-1.5">
+                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1 block">
+                              La notion est à ces pages — clic pour ouvrir à la page
+                            </span>
+                            <div className="grid grid-cols-1 gap-1.5">
+                              {msg.pageHits.map((hit: AiPageHit) => (
+                                <button
+                                  key={hit.id}
+                                  type="button"
+                                  onClick={() => {
+                                    if (hit.resource) handleResourceClick(hit.resource, hit.page);
+                                  }}
+                                  className="flex items-start justify-between gap-2.5 p-2.5 rounded-xl bg-white/85 dark:bg-[#11182C]/85 backdrop-blur-sm border border-indigo-200/60 dark:border-slate-800 hover:border-[#5B21B6] dark:hover:border-purple-500/60 transition-colors text-left w-full cursor-pointer"
+                                >
+                                  <div className="flex items-start gap-2.5 min-w-0">
+                                    <span className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 bg-[#F3EEFD] dark:bg-purple-950/60 text-[#5B21B6] dark:text-purple-300">
+                                      <FileText className="w-3.5 h-3.5" />
+                                    </span>
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="text-[12px] font-semibold text-slate-800 dark:text-slate-100 line-clamp-1">
+                                          {hit.docTitle}
+                                        </span>
+                                        <span className="px-1.5 py-0.5 rounded-md bg-[#5B21B6] text-white text-[10px] font-bold shrink-0">
+                                          p. {hit.page}/{hit.totalPages}
+                                        </span>
+                                      </div>
+                                      <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                                        {hit.chapterTitle}
+                                      </p>
+                                      {hit.excerpt && (
+                                        <p className="text-[11px] italic text-slate-500 dark:text-slate-400 line-clamp-3 mt-0.5">
+                                          « {hit.excerpt} »
+                                        </p>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-1" />
+                                </button>
+                              ))}
                             </div>
                           </div>
                         )}

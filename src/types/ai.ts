@@ -14,6 +14,26 @@ export type AiEscalationReason = "essai" | "blocage" | "probleme";
 export interface AiOpenDocSpec {
   kinds: ("enonce" | "corrige" | "fiche" | "session" | "corrige_partie")[];
   targetId?: string;
+  /** Page PDF (1-indexée) à ouvrir directement, si l'agent l'a localisée. */
+  page?: number;
+}
+
+/**
+ * Page précise d'un document contenant la notion demandée par l'étudiant,
+ * localisée par l'agent dans le PDF (index inversé serveur). Au clic, le
+ * document s'ouvre dans la visionneuse intégrée à cette page.
+ */
+export interface AiPageHit {
+  id: string;
+  docTitle: string;
+  chapterTitle: string;
+  /** Numéro de page (1-indexé). */
+  page: number;
+  totalPages: number;
+  /** Extrait de la page autour de la première occurrence. */
+  excerpt?: string;
+  /** Ressource parente à ouvrir (même href/openDoc que la carte document). */
+  resource?: AiResourceRecommendation;
 }
 
 export interface AiResourceRecommendation {
@@ -106,6 +126,8 @@ export interface AiChatResponse {
   success: boolean;
   reply?: string;
   resources?: AiResourceRecommendation[];
+  /** Pages précises des documents contenant la notion demandée. */
+  pageHits?: AiPageHit[];
   escalation?: AiEscalationSuggestion;
   provider?: AiProviderName;
   model?: string;

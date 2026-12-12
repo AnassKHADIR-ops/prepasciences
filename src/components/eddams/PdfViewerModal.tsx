@@ -16,6 +16,8 @@ interface PdfViewerModalProps {
   title: string;
   docs?: PdfDocOption[];
   initialIndex?: number;
+  /** Page PDF (1-indexée) à ouvrir directement (notion localisée par l'agent IA). */
+  initialPage?: number;
 }
 
 /**
@@ -35,6 +37,18 @@ interface PdfViewerModalProps {
 /** Zoom de confort par defaut : 200 % — jamais reductible sous 100 %. */
 const DEFAULT_ZOOM = 2;
 
+/**
+ * Ancre `#page=N` : honorée par les lecteurs PDF natifs ; l'aperçu Google
+ * Drive l'ignore silencieusement (l'étudiant arrive alors sur la page 1 et
+ * l'extrait montré par l'agent reste sa preuve de localisation). Toujours
+ * tentée : les URLs non-Drive ouvrent directement à la bonne page.
+ */
+function withPdfPage(embedUrl: string, page?: number): string {
+  if (!embedUrl || !page || page < 1) return embedUrl;
+  const base = embedUrl.split("#")[0];
+  return `${base}#page=${Math.floor(page)}`;
+}
+
 /** Zoom lu par l'apercu Google Drive (`zoom=w<valeur>`), borne a 100 % min. */
 function withDriveZoom(embedUrl: string, zoom: number): string {
   if (!embedUrl || !embedUrl.includes("drive.google.com/file/")) return embedUrl;
@@ -50,6 +64,7 @@ export function PdfViewerModal({
   title,
   docs,
   initialIndex = 0,
+  initialPage,
 }: PdfViewerModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -73,7 +88,7 @@ export function PdfViewerModal({
 
   const clampedInitial =
     initialIndex >= 0 && initialIndex < normalizedDocs.length ? initialIndex : 0;
-  const docSessionKey = `${isOpen ? "1" : "0"}|${url ?? ""}|${clampedInitial}|${normalizedDocs.length}`;
+  const docSessionKey = `${isOpen ? "1" : "0"}|${url ?? ""}|${clampedInitial}|${normalizedDocs.length}|${initialPage || ""}`;
   const [selection, setSelection] = useState<{ key: string; index: number }>({
     key: docSessionKey,
     index: clampedInitial,
@@ -84,7 +99,9 @@ export function PdfViewerModal({
   const activeDoc = normalizedDocs[safeIndex] ?? (url ? { label: title, url } : null);
   const activeUrl = activeDoc?.url || url || "";
 
-  const embedUrl = activeUrl ? withDriveZoom(getEmbedUrl(activeUrl), DEFAULT_ZOOM) : "";
+  const embedUrlRaw = activeUrl ? withDriveZoom(getEmbedUrl(activeUrl), DEFAULT_ZOOM) : "";
+  const embedUrl =
+    safeIndex === clampedInitial ? withPdfPage(embedUrlRaw, initialPage) : embedUrlRaw;
   const isLoading = Boolean(embedUrl && loadedUrl !== embedUrl);
 
   // Ouverture / fermeture via l'API native <dialog>.showModal()
