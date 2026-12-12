@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { X, ShieldCheck, Loader2, AlertCircle, Lock, ChevronLeft, ChevronRight } from "lucide-react";
+import { X, ShieldCheck, Loader2, AlertCircle, Lock, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
 import { getEmbedUrl } from "@/lib/driveUtils";
 
 export interface PdfDocOption {
@@ -54,6 +54,12 @@ export function PdfViewerModal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  /**
+   * Mode « élargi » : la visionneuse prend tout l'écran et le document est lu
+   * sans marges (ni bandeau, ni onglets, ni navigation). La croix et le bouton
+   * « Réduire » restent en surimpression, et Échap fonctionne toujours.
+   */
+  const [wide, setWide] = useState(false);
 
   const normalizedDocs: PdfDocOption[] = useMemo(
     () =>
@@ -106,6 +112,7 @@ export function PdfViewerModal({
 
     const handleClose = () => {
       setLoadedUrl(null);
+      setWide(false);
       onClose();
     };
     dialog.addEventListener("close", handleClose);
@@ -189,11 +196,11 @@ export function PdfViewerModal({
       ref={dialogRef}
       {...({ closedby: "any" } as Record<string, string>)}
       aria-labelledby={titleId}
-      className="ps-pdf-dialog ps-pdf-dialog--light"
+      className={`ps-pdf-dialog ps-pdf-dialog--light${wide ? " ps-pdf-dialog--wide" : ""}`}
     >
       {isOpen && activeUrl ? (
         <div className="ps-pdf-shell">
-          {/* Bandeau : logo + titre + fermeture */}
+          {/* Bandeau : logo + titre + fermeture (masqué en mode élargi) */}
           <header className="ps-pdf-header">
             <div className="ps-pdf-identity">
               <img className="ps-pdf-logo" src="/logo-icon.png" alt="PrepaSciences" />
@@ -223,6 +230,17 @@ export function PdfViewerModal({
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span className="ps-pdf-hide-sm">Lecture seule</span>
               </span>
+              <button
+                type="button"
+                onClick={() => setWide((w) => !w)}
+                className="ps-pdf-expand"
+                aria-pressed={wide}
+                aria-label={wide ? "Réduire la visionneuse" : "Élargir la visionneuse"}
+                title={wide ? "Réduire (Échap reste disponible)" : "Élargir : lecture sans marges"}
+              >
+                {wide ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                <span className="ps-pdf-hide-sm">{wide ? "Réduire" : "Élargir"}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => dialogRef.current?.close()}
