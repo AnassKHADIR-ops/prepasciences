@@ -39,10 +39,13 @@ import { AiTutorAvatar } from "./AiTutorAvatar";
 import {
   buildCompactedHistoryPayload,
   ChatMessageItem,
+  DeletedThreadRecord,
   detectThreadPole,
   formatThreadDate,
   generateThreadTitle,
+  loadDeletedThreads,
   loadUserThreads,
+  saveDeletedThreads,
   saveUserThreads,
   SupportThread,
   ThreadPole,
@@ -237,22 +240,90 @@ export function AiTutorWidget() {
 
   const allowCalloutOnRoute = pathname === "/" || pathname.startsWith("/eddams");
 
-  const syncThreadToCloud = useCallback((thread: SupportThread) => {
-    void fetch("/api/ai/threads", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ thread }),
-      keepalive: true,
-    })
-      .then((r) => {
-        if (r.ok) setCloudSynced(true);
-      })
-      .catch(() => {});
+  // ── Suppression définitive : marqueurs persistants + file d'opérations ──
+  // deletedThreadsRef est rempli de façon SYNCHRONE dès le clic poubelle :
+  // tout PUT en vol, toute fusion au rechargement et toute réinjection de
+  // réponse professeur voient la conversation supprimée et l'ignorent.
+  const deletedThreadsRef = useRef<Map<string, DeletedThreadRecord>>(new Map());
+  // Chaîne d'opérations PAR conversation : un DELETE ne part jamais avant
+  // les PUT encore en vol pour ce thread (sinon le PUT, plus lent, recrée
+  // la ligne cloud après le DELETE → conversation « réapparue » au login).
+  const threadOpsRef = useRef<Map<string, Promise<boolean>>>(new Map());
+
+  const persistDeletedRecords = useCallback(() => {
+    if (!userEmail) return;
+    saveDeletedThreads(userEmail, [...deletedThreadsRef.current.values()]);
+  }, [userEmail]);
+
+  const deleteThreadFromCloud = useCallback(
+    (threadId: string): Promise<boolean> => {
+      const prior = threadOpsRef.current.get(threadId) || Promise.resolve(true);
+      const next = prior.then(async (): Promise<boolean> => {
+        if (deletedThreadsRef.current.get(threadId)?.cloudDeleted) return true;
+        try {
+          const res = await fetch(
+            `/api/ai/threads?id=${encodeURIComponent(threadId)}`,
+            { method: "DELETE", keepalive: true }
+          );
+          const data = (await res.json().catch(() => null)) as {
+            success?: boolean;
+          } | null;
+          const ok = res.ok && data?.success === true;
+          if (ok) {
+            const current = deletedThreadsRef.current.get(threadId);
+            deletedThreadsRef.current.set(threadId, {
+              id: threadId,
+              deletedAt: current?.deletedAt || new Date().toISOString(),
+              cloudDeleted: true,
+            });
+            persistDeletedRecords();
+            setCloudSynced(true);
+          }
+          return ok;
+        } catch {
+          return false;
+        }
+      });
+      threadOpsRef.current.set(threadId, next);
+      return next;
+    },
+    [persistDeletedRecords]
+  );
+
+  const syncThreadToCloud = useCallback((thread: SupportThread): Promise<boolean> => {
+    if (!thread?.id || deletedThreadsRef.current.has(thread.id)) {
+      return Promise.resolve(false);
+    }
+    const prior = threadOpsRef.current.get(thread.id) || Promise.resolve(true);
+    const next = prior.then(async (): Promise<boolean> => {
+      // La conversation a pu être supprimée pendant que ce PUT attendait.
+      if (deletedThreadsRef.current.has(thread.id)) return false;
+      try {
+        const res = await fetch("/api/ai/threads", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ thread }),
+          keepalive: true,
+        });
+        if (!res.ok) return false;
+        const data = (await res.json().catch(() => null)) as {
+          success?: boolean;
+        } | null;
+        if (data && data.success === false) return false;
+        setCloudSynced(true);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    threadOpsRef.current.set(thread.id, next);
+    return next;
   }, []);
 
   // Hydratation locale instantanée + fusion automatique avec le Cloud Supabase (PC + Mobile)
   useEffect(() => {
     if (!userEmail) {
+      deletedThreadsRef.current = new Map();
       setThreads([]);
       setActiveThreadId(null);
       setMessages([]);
@@ -260,16 +331,38 @@ export function AiTutorWidget() {
       return;
     }
 
-    const localLoaded = loadUserThreads(userEmail);
+    // Marqueurs de suppression définitive (avant tout chargement) : une
+    // conversation supprimée ne doit JAMAIS revenir, même si son DELETE
+    // cloud n'a pas encore été confirmé.
+    const deletedRecords = loadDeletedThreads(userEmail);
+    deletedThreadsRef.current = new Map(deletedRecords.map((r) => [r.id, r]));
+    const isDeleted = (id: string) => deletedThreadsRef.current.has(id);
+
+    const localLoaded = loadUserThreads(userEmail).filter((t) => !isDeleted(t.id));
     setThreads(localLoaded);
+
+    // Retenter les suppressions cloud jamais confirmées (réseau coupé, …) :
+    // la conversation reste invisible localement grâce au marqueur et finit
+    // par disparaître aussi du cloud — une fois pour toutes, sur tous les appareils.
+    deletedRecords
+      .filter((r) => !r.cloudDeleted)
+      .slice(0, 10)
+      .forEach((r) => void deleteThreadFromCloud(r.id));
 
     let cancelled = false;
     fetch("/api/ai/threads", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled || !data?.success || !Array.isArray(data.threads)) return;
-        const cloudThreads = data.threads as SupportThread[];
-        const merged = mergeLocalAndCloudThreads(localLoaded, cloudThreads);
+        const cloudThreads = (data.threads as SupportThread[]).filter(
+          (t) => !isDeleted(t.id)
+        );
+        // isDeleted relit la ref EN DIRECT : une suppression faite pendant
+        // que ce GET était en vol est respectée, jamais « fusionnée » en retour.
+        const merged = mergeLocalAndCloudThreads(
+          localLoaded.filter((t) => !isDeleted(t.id)),
+          cloudThreads
+        );
         setThreads(merged);
         saveUserThreads(userEmail, merged);
         setCloudSynced(true);
@@ -277,16 +370,16 @@ export function AiTutorWidget() {
         // Pousser vers le cloud les discussions locales pas encore synchronisées
         const cloudIds = new Set(cloudThreads.map((t) => t.id));
         localLoaded
-          .filter((t) => !cloudIds.has(t.id))
+          .filter((t) => !cloudIds.has(t.id) && !isDeleted(t.id))
           .slice(0, 5)
-          .forEach((t) => syncThreadToCloud(t));
+          .forEach((t) => void syncThreadToCloud(t));
       })
       .catch(() => {});
 
     return () => {
       cancelled = true;
     };
-  }, [userEmail, syncThreadToCloud]);
+  }, [userEmail, syncThreadToCloud, deleteThreadFromCloud]);
 
   // Écouter le bouton "Question sur ce chapitre" dans /eddams
   useEffect(() => {
@@ -326,6 +419,9 @@ export function AiTutorWidget() {
       if (!userEmail || nextMessages.length === 0) return options?.threadId || activeThreadId;
 
       const targetId = options?.threadId || activeThreadId || `thr-${Date.now()}`;
+      // Une conversation supprimée ne doit jamais être recréée par un flux
+      // encore en vol (réponse en cours de génération au moment du clic).
+      if (deletedThreadsRef.current.has(targetId)) return null;
       const nowIso = new Date().toISOString();
       const hasProf = nextMessages.some((m) => m.role === "professor");
       let threadToSync: SupportThread | null = null;
@@ -405,6 +501,7 @@ export function AiTutorWidget() {
   }, []);
 
   const openSavedThread = useCallback((thread: SupportThread) => {
+    if (deletedThreadsRef.current.has(thread.id)) return;
     setActiveThreadId(thread.id);
     setMessages(thread.messages);
     setActiveChapterContext(null);
@@ -417,20 +514,29 @@ export function AiTutorWidget() {
     (threadId: string, e: React.MouseEvent) => {
       e.stopPropagation();
       if (!userEmail) return;
+      // 1) Marqueur DÉFINITIF synchrone et persistant — AVANT tout le reste.
+      //    Dès cet instant, fusions/rechargements/Put en vol ignorent ce thread.
+      deletedThreadsRef.current.set(threadId, {
+        id: threadId,
+        deletedAt: new Date().toISOString(),
+        cloudDeleted: false,
+      });
+      persistDeletedRecords();
+      // 2) Retrait immédiat de l'écran et du stockage local.
       setThreads((prev) => {
         const next = prev.filter((t) => t.id !== threadId);
         saveUserThreads(userEmail, next);
         return next;
       });
-      void fetch(`/api/ai/threads?id=${encodeURIComponent(threadId)}`, {
-        method: "DELETE",
-      }).catch(() => {});
       if (activeThreadId === threadId) {
         setActiveThreadId(null);
         setMessages([]);
       }
+      // 3) DELETE cloud ordonné après les PUT en vol et VÉRIFIÉ : en cas
+      //    d'échec le marqueur retentera à la prochaine connexion (2).
+      void deleteThreadFromCloud(threadId);
     },
-    [activeThreadId, userEmail]
+    [activeThreadId, deleteThreadFromCloud, persistDeletedRecords, userEmail]
   );
 
   // Export PDF 1 clic d'un message (ou de toute la discussion en cours)
@@ -609,10 +715,14 @@ export function AiTutorWidget() {
           let newlyInjectedThread: SupportThread | null = null;
 
           setThreads((prevThreads) => {
-            const nextThreads = prevThreads.map((t) => ({
-              ...t,
-              messages: [...t.messages],
-            }));
+            // Une conversation supprimée définitivement ne doit jamais être
+            // réinjectée par une réponse professeur encore non lue.
+            const nextThreads = prevThreads
+              .filter((t) => !deletedThreadsRef.current.has(t.id))
+              .map((t) => ({
+                ...t,
+                messages: [...t.messages],
+              }));
             let changed = false;
 
             const allExistingReplyIds = new Set<string>();
@@ -629,7 +739,6 @@ export function AiTutorWidget() {
               );
               if (missingReplies.length === 0) continue;
 
-              changed = true;
               const pole: ThreadPole = inboxItem.pole === "maths" ? "maths" : "pc";
 
               let targetThread =
@@ -640,8 +749,11 @@ export function AiTutorWidget() {
                   ? nextThreads.find((t) => t.id === activeThreadId && t.pole === pole)
                   : undefined);
 
+              if (targetThread && deletedThreadsRef.current.has(targetThread.id)) continue;
+
               if (!targetThread) {
                 const newThreadId = `thr-prof-${inboxItem.id}`;
+                if (deletedThreadsRef.current.has(newThreadId)) continue;
                 targetThread = {
                   id: newThreadId,
                   title: generateThreadTitle(
@@ -683,6 +795,7 @@ export function AiTutorWidget() {
                 allExistingReplyIds.add(msgId);
               }
 
+              changed = true;
               targetThread.hasProfessorReply = true;
               targetThread.updatedAt = new Date().toISOString();
               newlyInjectedThread = targetThread;
@@ -2256,7 +2369,7 @@ export function AiTutorWidget() {
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/80 dark:bg-[#11182C]/85 border border-indigo-200/70 dark:border-slate-700 hover:border-[#5B21B6] text-[10.5px] font-semibold text-[#162A4A] dark:text-slate-200 hover:text-[#5B21B6] dark:hover:text-[#E3C789] transition-colors cursor-pointer shadow-2xs"
                     >
                       <FileDown className="w-3 h-3" />
-                      <span>Exporter la discussion en PDF</span>
+                      <span>PDF journal compact</span>
                     </button>
                   </div>
                 )}
@@ -2401,8 +2514,8 @@ export function AiTutorWidget() {
                                     type="button"
                                     onClick={() => handleExportSingleMessagePdf(msg)}
                                     className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md hover:bg-indigo-50 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-[#5B21B6] dark:hover:text-[#E3C789] transition-colors cursor-pointer"
-                                    title="Enregistrer en fiche PDF"
-                                    aria-label="Enregistrer cette réponse en fiche PDF"
+                                    title="Exporter en PDF journal compact (impression économique)"
+                                    aria-label="Exporter cette réponse en PDF journal compact"
                                   >
                                     <FileDown className="w-3 h-3" />
                                     <span>PDF</span>

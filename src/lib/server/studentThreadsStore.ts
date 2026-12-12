@@ -188,33 +188,43 @@ export async function deleteStudentThreadCloud(
   const cleanEmail = userEmail.trim().toLowerCase();
   if (!cleanEmail || !threadId) return false;
 
+  // Nettoyage mémoire (repli local sans Supabase), dans tous les cas.
+  const list = memoryThreadsByEmail.get(cleanEmail) || [];
+  memoryThreadsByEmail.set(
+    cleanEmail,
+    list.filter((t) => t.id !== threadId)
+  );
+
   const { client } = getServerSupabase();
-  if (!client) {
-    const list = memoryThreadsByEmail.get(cleanEmail) || [];
-    memoryThreadsByEmail.set(
-      cleanEmail,
-      list.filter((t) => t.id !== threadId)
-    );
-    return true;
-  }
+  if (!client) return true;
+
+  // Suppression DÉFINITIVE dans les DEUX stockages — jamais un seul : une
+  // conversation ayant transité par le repli `chapters` (table dédiée
+  // absente à l'époque) peut coexister avec une ligne de la table dédiée.
+  // Ne supprimer qu'un côté la faisait réapparaître à la reconnexion dès
+  // que la liste retombait sur l'autre stockage.
+  let ok = true;
 
   const { error } = await client
     .from(THREADS_TABLE)
     .delete()
     .eq("user_email", cleanEmail)
     .in("id", [threadId, `${cleanEmail}::${threadId}`]);
-
-  if (!error) return true;
-
-  if (isMissingTableError(error)) {
-    const { error: fbErr } = await client
-      .from(FALLBACK_CHAPTERS_TABLE)
-      .delete()
-      .eq("id", makeFallbackRowId(cleanEmail, threadId))
-      .eq("module_id", FALLBACK_MODULE_ID)
-      .eq("badge", cleanEmail);
-    return !fbErr;
+  if (error && !isMissingTableError(error)) {
+    console.warn("[StudentThreadsCloud] delete (table dédiée) échoué:", error.message);
+    ok = false;
   }
 
-  return false;
+  const { error: fbErr } = await client
+    .from(FALLBACK_CHAPTERS_TABLE)
+    .delete()
+    .eq("id", makeFallbackRowId(cleanEmail, threadId))
+    .eq("module_id", FALLBACK_MODULE_ID)
+    .eq("badge", cleanEmail);
+  if (fbErr && !isMissingTableError(fbErr)) {
+    console.warn("[StudentThreadsCloud] delete (repli chapters) échoué:", fbErr.message);
+    ok = false;
+  }
+
+  return ok;
 }

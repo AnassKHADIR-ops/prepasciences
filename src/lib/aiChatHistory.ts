@@ -152,6 +152,63 @@ export function loadUserThreads(userEmail: string): SupportThread[] {
   }
 }
 
+/**
+ * Marquage définitif des conversations supprimées (« tombstones »).
+ *
+ * Bug corrigé : supprimer une conversation la retirait de l'écran, mais au
+ * rechargement la fusion local+cloud la ramenait — le DELETE cloud était
+ * « fire-and-forget » (jamais vérifié) et un PUT encore en vol pouvait
+ * recréer la ligne après le DELETE. Désormais, dès le clic sur la poubelle,
+ * l'identifiant est inscrit ici de façon synchrone et persistante : aucune
+ * fusion, aucun PUT, aucune réinjection professeur ne peut ressusciter la
+ * conversation, sur cet appareil, même si le DELETE cloud a échoué (il est
+ * alors retenté à chaque hydratation jusqu'à confirmation).
+ */
+export interface DeletedThreadRecord {
+  id: string;
+  deletedAt: string;
+  /** true uniquement lorsque le cloud a confirmé la suppression. */
+  cloudDeleted: boolean;
+}
+
+const DELETED_STORAGE_PREFIX = "ps_deleted_threads_v1:";
+const MAX_DELETED_RECORDS = 200;
+
+function getDeletedStorageKey(userEmail: string): string {
+  return `${DELETED_STORAGE_PREFIX}${userEmail.trim().toLowerCase()}`;
+}
+
+export function loadDeletedThreads(userEmail: string): DeletedThreadRecord[] {
+  if (typeof window === "undefined" || !userEmail) return [];
+  try {
+    const raw = localStorage.getItem(getDeletedStorageKey(userEmail));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as DeletedThreadRecord[]).filter(
+      (r) => r && typeof r.id === "string" && r.id.length > 0
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function saveDeletedThreads(
+  userEmail: string,
+  records: DeletedThreadRecord[]
+): void {
+  if (typeof window === "undefined" || !userEmail) return;
+  try {
+    const clean = [...records]
+      .filter((r) => r && typeof r.id === "string" && r.id.length > 0)
+      .sort((a, b) => (b.deletedAt || "").localeCompare(a.deletedAt || ""))
+      .slice(0, MAX_DELETED_RECORDS);
+    localStorage.setItem(getDeletedStorageKey(userEmail), JSON.stringify(clean));
+  } catch {
+    // Stockage indisponible : les marqueurs en mémoire restent actifs le temps de la session.
+  }
+}
+
 export function saveUserThreads(userEmail: string, threads: SupportThread[]): void {
   if (typeof window === "undefined" || !userEmail) return;
   try {

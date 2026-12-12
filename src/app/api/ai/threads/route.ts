@@ -63,5 +63,14 @@ export async function DELETE(req: Request) {
   }
 
   const deleted = await deleteStudentThreadCloud(session.email, id);
-  return NextResponse.json({ success: deleted }, { status: 200 });
+  if (!deleted) {
+    // Échec explicite : le client conserve son marqueur de suppression et
+    // retentera — jamais un faux « succès » qui laisserait croire que la
+    // conversation est bien supprimée dans le cloud.
+    return NextResponse.json(
+      { success: false, error: "La suppression dans le cloud a échoué." },
+      { status: 502 }
+    );
+  }
+  return NextResponse.json({ success: true }, { status: 200 });
 }
