@@ -240,7 +240,7 @@ export function getChapterCourseVideos(
     } else if (modId.includes("elec-spe")) {
       if (vMod === "elec") {
         if (chapNum === 1 && /harmonique|spectre|spectrale|fourier|filtrage/.test(combined)) matched = true;
-        else if (chapNum === 2 && /numérique|numerique|échantillonnage|echantillonnage|shannon|can|cna|modulation/.test(combined)) matched = true;
+        else if (chapNum === 2 && /numérique|numerique|échantillonnage|echantillonnage|shannon|can|cna|modulation|asservissement|oscillateur|wien|astable|relaxation|multivibrateur/.test(combined)) matched = true;
       }
     } else if (modId.includes("thermo-sup")) {
       if (vMod === "thermo" || (vMod === "fluides" && combined.includes("statique"))) {
@@ -299,6 +299,15 @@ export function getChapterCourseVideos(
     } else if (modId.includes("fluides-spe")) {
       if (vMod === "fluides" && vNiv === "spe") {
         matched = true;
+      }
+    } else if (modId.includes("chimie")) {
+      // Chimie Sup (cinétique formelle = chapitre 7) et Chimie Spé (cinétique = ch4) :
+      // les vidéos de cinétique chimique de la banque E-Learning Physique.
+      if (vMod === "chimie") {
+        const cId = (chapter.id || "").toLowerCase();
+        const isCinetique =
+          cId.includes("cinetique") || (modId.includes("chimie-sup") && chapNum === 7);
+        if (isCinetique && /cinétique|cinetique|demi|conductimétrie|spectrophotométrique|ordre/.test(combined)) matched = true;
       }
     }
 

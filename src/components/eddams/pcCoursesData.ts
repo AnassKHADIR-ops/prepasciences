@@ -885,6 +885,388 @@ const PC_COURSES_DATA_SUP_BASE: ModuleCoursBlock[] = [
       },
     ],
   },
+
+  // ── 1.7 CHIMIE SUP : SOLUTIONS AQUEUSES, CINÉTIQUE, STRUCTURE & CRISTALLOGRAPHIE ──
+  // Polycopié officiel « Chimie — Première année (TSI · MPSI · PCSI) » de Pr. Hassan EDDAMS
+  // (140 p.) et ses 10 TDs énoncé+corrigé, déposés dans le Drive « Chimie sup ».
+  {
+    id: "chimie-sup",
+    niveau: "sup",
+    titre: "Chimie Sup : Solutions, Cinétique & Structure de la Matière",
+    icon: "🧪",
+    description: "Chimie des solutions aqueuses (acido-basique, complexation, précipitation, oxydoréduction, diagrammes potentiel-pH), cinétique formelle et mécanismes réactionnels, modèle quantique de l'atome, classification périodique, structure électronique des molécules et cristallographie.",
+    chapitres: [
+      {
+        id: "chimie-sup-ch1",
+        num: 1,
+        niveau: "sup",
+        titre: "Description d'un système chimique",
+        badge: "Sup MPSI/PCSI/TSI",
+        moduleName: "Chimie Sup",
+        description: "Composition d'un système (solution, mélange de gaz parfaits), réaction chimique, avancement, équilibre chimique, activité et quotient de réaction.",
+        cours: [
+          {
+            id: "sess-chimie-sup-ch1",
+            titre: "Polycopié de Cours Complet : Chimie Sup",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview",
+          },
+        ],
+        fiches: [],
+        tds: [
+          {
+            id: "td-chimie-sup-ch1",
+            titre: "TD · Description d'un système chimique",
+            sous: "Gaz parfaits, mélanges gazeux, avancement et état d'équilibre",
+            enonce: "https://drive.google.com/file/d/1MdKV_tn4psXr7xSU11QVaXdhCYS_agwb/preview",
+            correction: "https://drive.google.com/file/d/1i9aMWo6yoXVrg6cYVM0Wzlt7IR89aMEa/preview",
+            corriges: [
+              {
+                id: "corr-chimie-sup-ch1",
+                titre: "Corrigé Détaillé : Description d'un système chimique",
+                url: "https://drive.google.com/file/d/1i9aMWo6yoXVrg6cYVM0Wzlt7IR89aMEa/preview",
+                type: "pdf",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "chimie-sup-ch2",
+        num: 2,
+        niveau: "sup",
+        titre: "Réactions acido-basiques",
+        badge: "Sup MPSI/PCSI/TSI",
+        moduleName: "Chimie Sup",
+        description: "Couples acides-bases, pH d'une solution, forces d'acides et de bases, diagrammes de prédominance et de distribution, réaction prépondérante et titrages acido-basiques.",
+        cours: [
+          {
+            id: "sess-chimie-sup-ch2",
+            titre: "Polycopié de Cours Complet : Chimie Sup",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview",
+          },
+        ],
+        fiches: [],
+        tds: [
+          {
+            id: "td-chimie-sup-ch2",
+            titre: "TD · Réactions acido-basiques",
+            sous: "pH, diagrammes de prédominance/distribution et titrage de l'acide phosphorique",
+            enonce: "https://drive.google.com/file/d/1nMWgPcImscbvfqrkZWP48LrWAhILnhRH/preview",
+            correction: "https://drive.google.com/file/d/1OcCoiPanpjNVs1ADuo4LytTuTPy1A_xi/preview",
+            corriges: [
+              {
+                id: "corr-chimie-sup-ch2",
+                titre: "Corrigé Détaillé : Réactions acido-basiques",
+                url: "https://drive.google.com/file/d/1OcCoiPanpjNVs1ADuo4LytTuTPy1A_xi/preview",
+                type: "pdf",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "chimie-sup-ch3",
+        num: 3,
+        niveau: "sup",
+        titre: "Réactions de complexation",
+        badge: "Sup MPSI/PCSI/TSI",
+        moduleName: "Chimie Sup",
+        description: "Constantes de formation et de dissociation des complexes, diagrammes de prédominance, titrages complexométriques et complexation par les ligands polyacides.",
+        cours: [
+          {
+            id: "sess-chimie-sup-ch3",
+            titre: "Polycopié de Cours Complet : Chimie Sup",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview",
+          },
+        ],
+        fiches: [],
+        tds: [
+          {
+            id: "td-chimie-sup-ch3",
+            titre: "TD · Réactions de complexation",
+            sous: "Complexes du cuivre(II) avec NH3, constantes βn et titrages complexométriques",
+            enonce: "https://drive.google.com/file/d/1i2vlFN3Kx-FZkfRW6AUcVmch-xfxNw4r/preview",
+            correction: "https://drive.google.com/file/d/1X9r1BFIgRmuj1KXql9SB1YW3FsjrOG69/preview",
+            corriges: [
+              {
+                id: "corr-chimie-sup-ch3",
+                titre: "Corrigé Détaillé : Réactions de complexation",
+                url: "https://drive.google.com/file/d/1X9r1BFIgRmuj1KXql9SB1YW3FsjrOG69/preview",
+                type: "pdf",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "chimie-sup-ch4",
+        num: 4,
+        niveau: "sup",
+        titre: "Réactions de précipitation",
+        badge: "Sup MPSI/PCSI/TSI",
+        moduleName: "Chimie Sup",
+        description: "Produit de solubilité, courbes de précipitation, conditions de précipitation sélective et titrages précipimétriques.",
+        cours: [
+          {
+            id: "sess-chimie-sup-ch4",
+            titre: "Polycopié de Cours Complet : Chimie Sup",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview",
+          },
+        ],
+        fiches: [],
+        tds: [
+          {
+            id: "td-chimie-sup-ch4",
+            titre: "TD · Réactions de précipitation",
+            sous: "Hydroxyde de chrome, produit de solubilité et courbes de précipitation",
+            enonce: "https://drive.google.com/file/d/14u32PuVETxZmkc5Tbw56kTtjfj9dz3_6/preview",
+            correction: "https://drive.google.com/file/d/1nGB91lf358iqSdS3u0bimdFc2B-Ab2G5/preview",
+            corriges: [
+              {
+                id: "corr-chimie-sup-ch4",
+                titre: "Corrigé Détaillé : Réactions de précipitation",
+                url: "https://drive.google.com/file/d/1nGB91lf358iqSdS3u0bimdFc2B-Ab2G5/preview",
+                type: "pdf",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "chimie-sup-ch5",
+        num: 5,
+        niveau: "sup",
+        titre: "Réactions d'oxydoréduction",
+        badge: "Sup MPSI/PCSI/TSI",
+        moduleName: "Chimie Sup",
+        description: "Nombres d'oxydation, équilibrage des demi-réactions, potentiels standards, constante d'équilibre d'une réaction redox et titrages d'oxydoréduction.",
+        cours: [
+          {
+            id: "sess-chimie-sup-ch5",
+            titre: "Polycopié de Cours Complet : Chimie Sup",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview",
+          },
+        ],
+        fiches: [],
+        tds: [
+          {
+            id: "td-chimie-sup-ch5",
+            titre: "TD · Réactions d'oxydoréduction",
+            sous: "Équilibrage redox, constantes d'équilibre et dosage de l'eau oxygénée",
+            enonce: "https://drive.google.com/file/d/1DG-K-Uj01hmBg79UfW3eVVHvLBjE0L-O/preview",
+            correction: "https://drive.google.com/file/d/1rGffDE3lQ5AkAa3d-x2GLwA2l1Y3eFSH/preview",
+            corriges: [
+              {
+                id: "corr-chimie-sup-ch5",
+                titre: "Corrigé Détaillé : Réactions d'oxydoréduction",
+                url: "https://drive.google.com/file/d/1rGffDE3lQ5AkAa3d-x2GLwA2l1Y3eFSH/preview",
+                type: "pdf",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "chimie-sup-ch6",
+        num: 6,
+        niveau: "sup",
+        titre: "Diagrammes potentiel-pH (E-pH)",
+        badge: "Sup MPSI/PCSI/TSI",
+        moduleName: "Chimie Sup",
+        description: "Construction des diagrammes potentiel-pH, prédominance des espèces oxydées et réduites, domaines d'immunité, de corrosion et de passivation.",
+        cours: [
+          {
+            id: "sess-chimie-sup-ch6",
+            titre: "Polycopié de Cours Complet : Chimie Sup",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview",
+          },
+        ],
+        fiches: [],
+        tds: [],
+      },
+      {
+        id: "chimie-sup-ch7",
+        num: 7,
+        niveau: "sup",
+        titre: "Cinétique formelle des systèmes chimiques",
+        badge: "Sup MPSI/PCSI/TSI",
+        moduleName: "Chimie Sup",
+        description: "Vitesse de réaction, lois de vitesse intégrées, ordres de réaction, temps de demi-réaction, dégénérescence de l'ordre et activité de catalyse.",
+        cours: [
+          {
+            id: "sess-chimie-sup-ch7",
+            titre: "Polycopié de Cours Complet : Chimie Sup",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview",
+          },
+        ],
+        fiches: [],
+        tds: [
+          {
+            id: "td-chimie-sup-ch7",
+            titre: "TD · Cinétique formelle des systèmes chimiques",
+            sous: "Décomposition de SO2Cl2, ordres de réaction et suivis expérimentaux",
+            enonce: "https://drive.google.com/file/d/1wNpeS0_aQDY9HyhbFg7Ld1bQ0igl7oP3/preview",
+            correction: "https://drive.google.com/file/d/1HzIYnz7y9o5qGHh7qx67MoRgaI8P-HXH/preview",
+            corriges: [
+              {
+                id: "corr-chimie-sup-ch7",
+                titre: "Corrigé Détaillé : Cinétique formelle",
+                url: "https://drive.google.com/file/d/1HzIYnz7y9o5qGHh7qx67MoRgaI8P-HXH/preview",
+                type: "pdf",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "chimie-sup-ch8",
+        num: 8,
+        niveau: "sup",
+        titre: "Mécanismes réactionnels",
+        badge: "Sup MPSI/PCSI/TSI",
+        moduleName: "Chimie Sup",
+        description: "Actes élémentaires, mécanismes réactionnels complexes, approximation de l'état quasi-stationnaire (AEQS) et loi de vitesse globale.",
+        cours: [
+          {
+            id: "sess-chimie-sup-ch8",
+            titre: "Polycopié de Cours Complet : Chimie Sup",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview",
+          },
+        ],
+        fiches: [],
+        tds: [
+          {
+            id: "td-chimie-sup-ch8",
+            titre: "TD · Mécanismes réactionnels",
+            sous: "Reconnaissance d'un processus élémentaire et établissement d'une loi de vitesse",
+            enonce: "https://drive.google.com/file/d/1mc0xfzSFJB1EtXk6NLMxoAC_ae8He4Vr/preview",
+            correction: "https://drive.google.com/file/d/11KkADx2Um4N0JO2LkdDZXcHKkc8Il_g3/preview",
+            corriges: [
+              {
+                id: "corr-chimie-sup-ch8",
+                titre: "Corrigé Détaillé : Mécanismes réactionnels",
+                url: "https://drive.google.com/file/d/11KkADx2Um4N0JO2LkdDZXcHKkc8Il_g3/preview",
+                type: "pdf",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "chimie-sup-ch9",
+        num: 9,
+        niveau: "sup",
+        titre: "Modèle quantique de l'atome & classification périodique",
+        badge: "Sup MPSI/PCSI/TSI",
+        moduleName: "Chimie Sup",
+        description: "Modèle quantique de l'atome d'hydrogène, nombres quantiques, configurations électroniques, classification périodique des éléments et tendances périodiques.",
+        cours: [
+          {
+            id: "sess-chimie-sup-ch9",
+            titre: "Polycopié de Cours Complet : Chimie Sup",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview",
+          },
+        ],
+        fiches: [],
+        tds: [
+          {
+            id: "td-chimie-sup-ch9",
+            titre: "TD · Modèle quantique de l'atome & classification périodique",
+            sous: "Isotopes, masse molaire atomique, nombres quantiques et configurations électroniques",
+            enonce: "https://drive.google.com/file/d/1qJCQznEJlmzssjRgy7_SFLRLSE989WmY/preview",
+            correction: "https://drive.google.com/file/d/1QlEADFDL8m-NOeIztN9EmOIC1n_KKILp/preview",
+            corriges: [
+              {
+                id: "corr-chimie-sup-ch9",
+                titre: "Corrigé Détaillé : Atome quantique & classification périodique",
+                url: "https://drive.google.com/file/d/1QlEADFDL8m-NOeIztN9EmOIC1n_KKILp/preview",
+                type: "pdf",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "chimie-sup-ch10",
+        num: 10,
+        niveau: "sup",
+        titre: "Structure électronique des molécules & géométrie des édifices",
+        badge: "Sup MPSI/PCSI/TSI",
+        moduleName: "Chimie Sup",
+        description: "Structures de Lewis, règle de l'octet et duet, charges formelles, géométrie des molécules (VSEPR) et orbitales moléculaires.",
+        cours: [
+          {
+            id: "sess-chimie-sup-ch10",
+            titre: "Polycopié de Cours Complet : Chimie Sup",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview",
+          },
+        ],
+        fiches: [],
+        tds: [
+          {
+            id: "td-chimie-sup-ch10",
+            titre: "TD · Structure et géométrie des édifices chimiques",
+            sous: "Structures de Lewis, règle de l'octet et synthèse des engrais azotés",
+            enonce: "https://drive.google.com/file/d/1sSJNY0XWrN11nqgH2-wi5YfDc7cCFO8L/preview",
+            correction: "https://drive.google.com/file/d/1ok3kJH2W-Z7jAQk4wh5sdJWcBRM_hsSG/preview",
+            corriges: [
+              {
+                id: "corr-chimie-sup-ch10",
+                titre: "Corrigé Détaillé : Structure et géométrie des édifices chimiques",
+                url: "https://drive.google.com/file/d/1ok3kJH2W-Z7jAQk4wh5sdJWcBRM_hsSG/preview",
+                type: "pdf",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "chimie-sup-ch11",
+        num: 11,
+        niveau: "sup",
+        titre: "Cristallographie",
+        badge: "Sup MPSI/PCSI/TSI",
+        moduleName: "Chimie Sup",
+        description: "Structure microscopique du solide, maille conventionnelle, réseaux cubiques centrés et à faces centrées, coordinence, compacité et sites interstitiels.",
+        cours: [
+          {
+            id: "sess-chimie-sup-ch11",
+            titre: "Polycopié de Cours Complet : Chimie Sup",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview",
+          },
+        ],
+        fiches: [],
+        tds: [
+          {
+            id: "td-chimie-sup-ch11",
+            titre: "TD · Cristallographie",
+            sous: "Niobium (CC) d'après e3a : maille, population, masse volumique et coordinence",
+            enonce: "https://drive.google.com/file/d/1NHjUEyWHET-lfYRcf-cMDuXI9bqufz77/preview",
+            correction: "https://drive.google.com/file/d/1pczBnLY4mh_2COElVFYGy_cVOJLVufV_/preview",
+            corriges: [
+              {
+                id: "corr-chimie-sup-ch11",
+                titre: "Corrigé Détaillé : Cristallographie",
+                url: "https://drive.google.com/file/d/1pczBnLY4mh_2COElVFYGy_cVOJLVufV_/preview",
+                type: "pdf",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
 ];
 
 // =========================================================================
@@ -1605,58 +1987,215 @@ const PC_COURSES_DATA_SPE_BASE: ModuleCoursBlock[] = [
     ],
   },
 
-  // ── 2.11 CHIMIE CPGE : STRUCTURE, THERMOCHIMIE, CINÉTIQUE & ÉLECTROCHIMIE ──
+  // ── 2.11 CHIMIE CPGE SPÉ : LES 8 CHAPITRES DU RÉFÉRENTIEL CONCOURS ──
+  // Les identifiants chimie-*-ch1..ch8 sont ceux référencés par les 750 épreuves
+  // de chimie de la banque d'annales (concoursData.json) : chaque chapitre
+  // affiche ainsi automatiquement ses annales liées (moteur de correspondances).
+  // Polycopié spé « Chimie — Deuxième année (TSI · MP · PSI) » (60 p. : thermo-
+  // chimie, équilibres, électrochimie) déposé dans le Drive « Chimie spé ».
   {
     id: "chimie-comp",
     niveau: "spe",
     titre: "Chimie Générale, Solutions & Électrochimie",
     icon: "⚗️",
-    description: "Architecture de la matière & cristallographie, thermochimie & déplacements d'équilibre, cinétique chimique, oxydoréduction, diagrammes potentiel-pH et courbes intensité-potentiel.",
+    description: "Architecture de la matière, cristallographie, thermochimie & équilibres, cinétique chimique, solutions aqueuses, électrochimie, chimie organique et matériaux : les 8 thèmes des épreuves de chimie des concours, chacun relié à ses annales.",
     chapitres: [
       {
         id: "chimie-archi-ch1",
         num: 1,
         niveau: "spe",
-        titre: "Structure de la Matière & Cristallographie",
+        titre: "Structure de la Matière & Atomistique",
         badge: "Chimie MP / PSI / PC / TSI",
         moduleName: "Chimie CPGE",
-        description: "Configuration électronique, classification périodique, liaisons chimiques et réseaux cristallins (CFC, CC, sites interstitiels).",
-        cours: [],
+        description: "Configuration électronique, classification périodique, liaisons chimiques, structures de Lewis/VSEPR et orbitales moléculaires.",
+        cours: [
+          {
+            id: "sess-chimie-spe-archi",
+            titre: "Polycopié de Cours : Structure de la Matière",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview",
+          },
+        ],
         fiches: [],
         tds: [],
       },
       {
-        id: "chimie-thermo-ch3",
+        id: "chimie-cristallo-ch2",
         num: 2,
+        niveau: "spe",
+        titre: "Cristallographie & Solides",
+        badge: "Chimie MP / PSI / PC / TSI",
+        moduleName: "Chimie CPGE",
+        description: "Mailles conventionnelles (CFC, CC, hexagonale), coordinence, compacité, sites interstitiels, défauts cristallins et masse volumique des solides ioniques et métalliques.",
+        cours: [
+          {
+            id: "sess-chimie-spe-cristallo",
+            titre: "Polycopié de Cours : Cristallographie",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview",
+          },
+        ],
+        fiches: [],
+        tds: [
+          {
+            id: "td-chimie-spe-cristallo",
+            titre: "TD · Cristallographie (révision Sup → Spé)",
+            sous: "Niobium (CC) d'après e3a : maille, population, masse volumique et coordinence",
+            enonce: "https://drive.google.com/file/d/1NHjUEyWHET-lfYRcf-cMDuXI9bqufz77/preview",
+            correction: "https://drive.google.com/file/d/1pczBnLY4mh_2COElVFYGy_cVOJLVufV_/preview",
+            corriges: [
+              {
+                id: "corr-chimie-spe-cristallo",
+                titre: "Corrigé Détaillé : Cristallographie",
+                url: "https://drive.google.com/file/d/1pczBnLY4mh_2COElVFYGy_cVOJLVufV_/preview",
+                type: "pdf",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "chimie-thermo-ch3",
+        num: 3,
         niveau: "spe",
         titre: "Thermochimie & Équilibres Chimiques",
         badge: "Chimie MP / PSI / PC / TSI",
         moduleName: "Chimie CPGE",
-        description: "Enthalpies/entropies standard, constante d'équilibre, loi de Van't Hoff, déplacements d'équilibre et diagrammes d'Ellingham.",
-        cours: [],
+        description: "Enthalpies/entropies standard, constante d'équilibre, loi de Van't Hoff, déplacements d'équilibre, optimisation d'un procédé et diagrammes d'Ellingham.",
+        cours: [
+          {
+            id: "sess-chimie-spe-thermo",
+            titre: "Polycopié de Cours Spé : Thermodynamique Chimique",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/1-zIyMSSR51VNzeYVeUTnRFCvRYaFWQP2/preview",
+          },
+        ],
         fiches: [],
         tds: [],
       },
       {
         id: "chimie-cinetique-ch4",
-        num: 3,
+        num: 4,
         niveau: "spe",
         titre: "Cinétique Chimique & Suivis Expérimentaux",
         badge: "Chimie MP / PSI / PC / TSI",
         moduleName: "Chimie CPGE",
-        description: "Ordres de réaction, temps de demi-réaction, loi d'Arrhenius, AEQS et suivis conductimétriques/spectrophotométriques.",
+        description: "Ordres de réaction, temps de demi-réaction, loi d'Arrhenius, AEQS, mécanismes et suivis conductimétriques/spectrophotométriques ; bilans des procédés continus (RPAC, REP).",
+        cours: [
+          {
+            id: "sess-chimie-spe-cinetique",
+            titre: "Polycopié de Cours Spé : Cinétique & Procédés Continus",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/1-zIyMSSR51VNzeYVeUTnRFCvRYaFWQP2/preview",
+          },
+        ],
+        fiches: [],
+        tds: [],
+      },
+      {
+        id: "chimie-solutions-ch5",
+        num: 5,
+        niveau: "spe",
+        titre: "Solutions Aqueuses : Acides-Bases, Complexation & Précipitation",
+        badge: "Chimie MP / PSI / PC / TSI",
+        moduleName: "Chimie CPGE",
+        description: "Équilibres en solution aqueuse : réactions acido-basiques, complexation et précipitation, diagrammes de prédominance, courbes de titrage et dosages multiples.",
+        cours: [
+          {
+            id: "sess-chimie-spe-solutions",
+            titre: "Polycopié de Cours : Chimie des Solutions Aqueuses",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview",
+          },
+        ],
+        fiches: [],
+        tds: [
+          {
+            id: "td-chimie-spe-sol-acidebase",
+            titre: "TD · Réactions acido-basiques (révision Sup → Spé)",
+            sous: "pH, diagrammes de prédominance/distribution et titrages acido-basiques",
+            enonce: "https://drive.google.com/file/d/1nMWgPcImscbvfqrkZWP48LrWAhILnhRH/preview",
+            correction: "https://drive.google.com/file/d/1OcCoiPanpjNVs1ADuo4LytTuTPy1A_xi/preview",
+            corriges: [
+              {
+                id: "corr-chimie-spe-sol-acidebase",
+                titre: "Corrigé Détaillé : Réactions acido-basiques",
+                url: "https://drive.google.com/file/d/1OcCoiPanpjNVs1ADuo4LytTuTPy1A_xi/preview",
+                type: "pdf",
+              },
+            ],
+          },
+          {
+            id: "td-chimie-spe-sol-complexation",
+            titre: "TD · Réactions de complexation (révision Sup → Spé)",
+            sous: "Constantes βn, complexes du cuivre(II) et titrages complexométriques",
+            enonce: "https://drive.google.com/file/d/1i2vlFN3Kx-FZkfRW6AUcVmch-xfxNw4r/preview",
+            correction: "https://drive.google.com/file/d/1X9r1BFIgRmuj1KXql9SB1YW3FsjrOG69/preview",
+            corriges: [
+              {
+                id: "corr-chimie-spe-sol-complexation",
+                titre: "Corrigé Détaillé : Réactions de complexation",
+                url: "https://drive.google.com/file/d/1X9r1BFIgRmuj1KXql9SB1YW3FsjrOG69/preview",
+                type: "pdf",
+              },
+            ],
+          },
+          {
+            id: "td-chimie-spe-sol-precipitation",
+            titre: "TD · Réactions de précipitation (révision Sup → Spé)",
+            sous: "Produit de solubilité, courbes et titrages de précipitation",
+            enonce: "https://drive.google.com/file/d/14u32PuVETxZmkc5Tbw56kTtjfj9dz3_6/preview",
+            correction: "https://drive.google.com/file/d/1nGB91lf358iqSdS3u0bimdFc2B-Ab2G5/preview",
+            corriges: [
+              {
+                id: "corr-chimie-spe-sol-precipitation",
+                titre: "Corrigé Détaillé : Réactions de précipitation",
+                url: "https://drive.google.com/file/d/1nGB91lf358iqSdS3u0bimdFc2B-Ab2G5/preview",
+                type: "pdf",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "chimie-electrochimie-ch6",
+        num: 6,
+        niveau: "spe",
+        titre: "Électrochimie, Piles & Diagrammes Potentiel-pH",
+        badge: "Chimie MP / PSI / PC / TSI",
+        moduleName: "Chimie CPGE",
+        description: "Formule de Nernst, thermodynamique des réactions d'oxydoréduction, diagrammes E-pH (Al, Ni, Cu, Fe, Ag), courbes intensité-potentiel, corrosion, protection des métaux et stockage d'énergie.",
+        cours: [
+          {
+            id: "sess-chimie-spe-electrochimie",
+            titre: "Polycopié de Cours Spé : Électrochimie",
+            sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
+            support: "https://drive.google.com/file/d/1-zIyMSSR51VNzeYVeUTnRFCvRYaFWQP2/preview",
+          },
+        ],
+        fiches: [],
+        tds: [],
+      },
+      {
+        id: "chimie-orga-ch7",
+        num: 7,
+        niveau: "spe",
+        titre: "Chimie Organique : Mécanismes, Synthèse & Spectroscopies",
+        badge: "Chimie MP / PSI / PC / TSI",
+        moduleName: "Chimie CPGE",
+        description: "Stéréochimie, mécanismes réactionnels (substitutions, éliminations, additions), synthèse organique multi-étapes et identification par spectroscopies IR, RMN et UV-visible.",
         cours: [],
         fiches: [],
         tds: [],
       },
       {
-        id: "chimie-electrochimie-ch6",
-        num: 4,
+        id: "chimie-materiaux-ch8",
+        num: 8,
         niveau: "spe",
-        titre: "Électrochimie, Piles & Diagrammes Potentiel-pH",
+        titre: "Polymères, Matériaux & Chimie Industrielle",
         badge: "Chimie MP / PSI / PC / TSI",
         moduleName: "Chimie CPGE",
-        description: "Formule de Nernst, diagrammes E-pH (Al, Ni, Cu, Fe, Ag), courbes intensité-potentiel, corrosion et piles.",
+        description: "Polymérisation et macromolécules, matériaux et procédés industriels, réacteurs continus et bilans de matière et d'énergie à l'échelle industrielle.",
         cours: [],
         fiches: [],
         tds: [],

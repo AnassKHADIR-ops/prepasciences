@@ -1220,17 +1220,24 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
     "niveau": "spe",
     "titre": "Chimie Générale, Solutions & Électrochimie",
     "icon": "⚗️",
-    "description": "Architecture de la matière & cristallographie, thermochimie & déplacements d'équilibre, cinétique chimique, oxydoréduction, diagrammes potentiel-pH et courbes intensité-potentiel.",
+    "description": "Architecture de la matière, cristallographie, thermochimie & équilibres, cinétique chimique, solutions aqueuses, électrochimie, chimie organique et matériaux : les 8 thèmes des épreuves de chimie des concours, chacun relié à ses annales.",
     "chapitres": [
       {
         "id": "chimie-archi-ch1",
         "num": 1,
         "niveau": "spe",
-        "titre": "Structure de la Matière & Cristallographie",
+        "titre": "Structure de la Matière & Atomistique",
         "badge": "Chimie MP / PSI / PC / TSI",
         "moduleName": "Chimie CPGE",
-        "description": "Configuration électronique, classification périodique, liaisons chimiques et réseaux cristallins (CFC, CC, sites interstitiels).",
-        "cours": [],
+        "description": "Configuration électronique, classification périodique, liaisons chimiques, structures de Lewis/VSEPR et orbitales moléculaires.",
+        "cours": [
+          {
+            "id": "sess-chimie-spe-archi",
+            "titre": "Polycopié de Cours : Structure de la Matière",
+            "sous": "Support rédigé officiel par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
+          }
+        ],
         "fiches": [],
         "tds": [
           {
@@ -1251,14 +1258,56 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
         ]
       },
       {
-        "id": "chimie-thermo-ch3",
+        "id": "chimie-cristallo-ch2",
         "num": 2,
+        "niveau": "spe",
+        "titre": "Cristallographie & Solides",
+        "badge": "Chimie MP / PSI / PC / TSI",
+        "moduleName": "Chimie CPGE",
+        "description": "Mailles conventionnelles (CFC, CC, hexagonale), coordinence, compacité, sites interstitiels, défauts cristallins et masse volumique des solides ioniques et métalliques.",
+        "cours": [
+          {
+            "id": "sess-chimie-spe-cristallo",
+            "titre": "Polycopié de Cours : Cristallographie",
+            "sous": "Support rédigé officiel par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-chimie-spe-cristallo",
+            "titre": "TD · Cristallographie (révision Sup → Spé)",
+            "sous": "Niobium (CC) d'après e3a : maille, population, masse volumique et coordinence",
+            "enonce": "https://drive.google.com/file/d/1NHjUEyWHET-lfYRcf-cMDuXI9bqufz77/preview",
+            "correction": "https://drive.google.com/file/d/1pczBnLY4mh_2COElVFYGy_cVOJLVufV_/preview",
+            "corriges": [
+              {
+                "id": "corr-chimie-spe-cristallo",
+                "titre": "Corrigé Détaillé : Cristallographie",
+                "url": "https://drive.google.com/file/d/1pczBnLY4mh_2COElVFYGy_cVOJLVufV_/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "chimie-thermo-ch3",
+        "num": 3,
         "niveau": "spe",
         "titre": "Thermochimie & Équilibres Chimiques",
         "badge": "Chimie MP / PSI / PC / TSI",
         "moduleName": "Chimie CPGE",
-        "description": "Enthalpies/entropies standard, constante d'équilibre, loi de Van't Hoff, déplacements d'équilibre et diagrammes d'Ellingham.",
-        "cours": [],
+        "description": "Enthalpies/entropies standard, constante d'équilibre, loi de Van't Hoff, déplacements d'équilibre, optimisation d'un procédé et diagrammes d'Ellingham.",
+        "cours": [
+          {
+            "id": "sess-chimie-spe-thermo",
+            "titre": "Polycopié de Cours Spé : Thermodynamique Chimique",
+            "sous": "Support rédigé officiel par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1-zIyMSSR51VNzeYVeUTnRFCvRYaFWQP2/preview"
+          }
+        ],
         "fiches": [],
         "tds": [
           {
@@ -1280,13 +1329,20 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
       },
       {
         "id": "chimie-cinetique-ch4",
-        "num": 3,
+        "num": 4,
         "niveau": "spe",
         "titre": "Cinétique Chimique & Suivis Expérimentaux",
         "badge": "Chimie MP / PSI / PC / TSI",
         "moduleName": "Chimie CPGE",
-        "description": "Ordres de réaction, temps de demi-réaction, loi d'Arrhenius, AEQS et suivis conductimétriques/spectrophotométriques.",
-        "cours": [],
+        "description": "Ordres de réaction, temps de demi-réaction, loi d'Arrhenius, AEQS, mécanismes et suivis conductimétriques/spectrophotométriques ; bilans des procédés continus (RPAC, REP).",
+        "cours": [
+          {
+            "id": "sess-chimie-spe-cinetique",
+            "titre": "Polycopié de Cours Spé : Cinétique & Procédés Continus",
+            "sous": "Support rédigé officiel par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1-zIyMSSR51VNzeYVeUTnRFCvRYaFWQP2/preview"
+          }
+        ],
         "fiches": [],
         "tds": [
           {
@@ -1307,14 +1363,86 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
         ]
       },
       {
+        "id": "chimie-solutions-ch5",
+        "num": 5,
+        "niveau": "spe",
+        "titre": "Solutions Aqueuses : Acides-Bases, Complexation & Précipitation",
+        "badge": "Chimie MP / PSI / PC / TSI",
+        "moduleName": "Chimie CPGE",
+        "description": "Équilibres en solution aqueuse : réactions acido-basiques, complexation et précipitation, diagrammes de prédominance, courbes de titrage et dosages multiples.",
+        "cours": [
+          {
+            "id": "sess-chimie-spe-solutions",
+            "titre": "Polycopié de Cours : Chimie des Solutions Aqueuses",
+            "sous": "Support rédigé officiel par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
+          }
+        ],
+        "fiches": [],
+        "tds": [
+          {
+            "id": "td-chimie-spe-sol-acidebase",
+            "titre": "TD · Réactions acido-basiques (révision Sup → Spé)",
+            "sous": "pH, diagrammes de prédominance/distribution et titrages acido-basiques",
+            "enonce": "https://drive.google.com/file/d/1nMWgPcImscbvfqrkZWP48LrWAhILnhRH/preview",
+            "correction": "https://drive.google.com/file/d/1OcCoiPanpjNVs1ADuo4LytTuTPy1A_xi/preview",
+            "corriges": [
+              {
+                "id": "corr-chimie-spe-sol-acidebase",
+                "titre": "Corrigé Détaillé : Réactions acido-basiques",
+                "url": "https://drive.google.com/file/d/1OcCoiPanpjNVs1ADuo4LytTuTPy1A_xi/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "td-chimie-spe-sol-complexation",
+            "titre": "TD · Réactions de complexation (révision Sup → Spé)",
+            "sous": "Constantes βn, complexes du cuivre(II) et titrages complexométriques",
+            "enonce": "https://drive.google.com/file/d/1i2vlFN3Kx-FZkfRW6AUcVmch-xfxNw4r/preview",
+            "correction": "https://drive.google.com/file/d/1X9r1BFIgRmuj1KXql9SB1YW3FsjrOG69/preview",
+            "corriges": [
+              {
+                "id": "corr-chimie-spe-sol-complexation",
+                "titre": "Corrigé Détaillé : Réactions de complexation",
+                "url": "https://drive.google.com/file/d/1X9r1BFIgRmuj1KXql9SB1YW3FsjrOG69/preview",
+                "type": "pdf"
+              }
+            ]
+          },
+          {
+            "id": "td-chimie-spe-sol-precipitation",
+            "titre": "TD · Réactions de précipitation (révision Sup → Spé)",
+            "sous": "Produit de solubilité, courbes et titrages de précipitation",
+            "enonce": "https://drive.google.com/file/d/14u32PuVETxZmkc5Tbw56kTtjfj9dz3_6/preview",
+            "correction": "https://drive.google.com/file/d/1nGB91lf358iqSdS3u0bimdFc2B-Ab2G5/preview",
+            "corriges": [
+              {
+                "id": "corr-chimie-spe-sol-precipitation",
+                "titre": "Corrigé Détaillé : Réactions de précipitation",
+                "url": "https://drive.google.com/file/d/1nGB91lf358iqSdS3u0bimdFc2B-Ab2G5/preview",
+                "type": "pdf"
+              }
+            ]
+          }
+        ]
+      },
+      {
         "id": "chimie-electrochimie-ch6",
-        "num": 4,
+        "num": 6,
         "niveau": "spe",
         "titre": "Électrochimie, Piles & Diagrammes Potentiel-pH",
         "badge": "Chimie MP / PSI / PC / TSI",
         "moduleName": "Chimie CPGE",
-        "description": "Formule de Nernst, diagrammes E-pH (Al, Ni, Cu, Fe, Ag), courbes intensité-potentiel, corrosion et piles.",
-        "cours": [],
+        "description": "Formule de Nernst, thermodynamique des réactions d'oxydoréduction, diagrammes E-pH (Al, Ni, Cu, Fe, Ag), courbes intensité-potentiel, corrosion, protection des métaux et stockage d'énergie.",
+        "cours": [
+          {
+            "id": "sess-chimie-spe-electrochimie",
+            "titre": "Polycopié de Cours Spé : Électrochimie",
+            "sous": "Support rédigé officiel par Pr. Hassan EDDAMS",
+            "support": "https://drive.google.com/file/d/1-zIyMSSR51VNzeYVeUTnRFCvRYaFWQP2/preview"
+          }
+        ],
         "fiches": [],
         "tds": [
           {
@@ -1363,6 +1491,30 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             ]
           }
         ]
+      },
+      {
+        "id": "chimie-orga-ch7",
+        "num": 7,
+        "niveau": "spe",
+        "titre": "Chimie Organique : Mécanismes, Synthèse & Spectroscopies",
+        "badge": "Chimie MP / PSI / PC / TSI",
+        "moduleName": "Chimie CPGE",
+        "description": "Stéréochimie, mécanismes réactionnels (substitutions, éliminations, additions), synthèse organique multi-étapes et identification par spectroscopies IR, RMN et UV-visible.",
+        "cours": [],
+        "fiches": [],
+        "tds": []
+      },
+      {
+        "id": "chimie-materiaux-ch8",
+        "num": 8,
+        "niveau": "spe",
+        "titre": "Polymères, Matériaux & Chimie Industrielle",
+        "badge": "Chimie MP / PSI / PC / TSI",
+        "moduleName": "Chimie CPGE",
+        "description": "Polymérisation et macromolécules, matériaux et procédés industriels, réacteurs continus et bilans de matière et d'énergie à l'échelle industrielle.",
+        "cours": [],
+        "fiches": [],
+        "tds": []
       }
     ]
   }
