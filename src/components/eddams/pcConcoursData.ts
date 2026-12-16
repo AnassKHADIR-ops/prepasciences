@@ -5,8 +5,6 @@
  * Avec vidéos de correction E-Learning Physique associées exactement par épreuve, session et filière.
  */
 
-import RAW_CONCOURS_DATA from "@/data/concoursData.json";
-
 export type FiliereConcours = "MP" | "PSI" | "PC" | "TSI" | "PT";
 
 export interface FiliereConcoursInfo {
@@ -121,8 +119,6 @@ export const THEMES_MODULES: ThemeModuleItem[] = [
   { id: "chimie_archi", label: "Architecture Matière & Cristallo", icon: "💎" },
   { id: "tp_oraux", label: "TP & Planches d'Oraux", icon: "🔬" },
 ];
-
-export const PC_CONCOURS_DATA: ConcoursBlock[] = RAW_CONCOURS_DATA as ConcoursBlock[];
 
 /**
  * Normalise une chaîne de filière (ex: "MP*", "PSI / PC", "Toutes") en tableau strict de FiliereConcours.

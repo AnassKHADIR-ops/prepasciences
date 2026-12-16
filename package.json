@@ -8,8 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "test:isolation": "node scripts/test-tracks-isolation.mjs",
+    "test:security": "node scripts/test-auth-security.mjs",
     "test:ai": "node scripts/test-ai-agent.mjs",
-    "tracks:split": "node scripts/split-tracks.mjs"
+    "tracks:split": "node scripts/split-tracks.mjs",
+    "data:split": "node scripts/split-heavy-data.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.8.0",

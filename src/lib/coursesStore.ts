@@ -10,7 +10,16 @@ import {
   BatchDocumentEntry,
   SessionSupportItem,
 } from "@/types/courses";
-import { getStaticModules } from "@/data/tracks";
+import {
+  getLoadedStaticModules,
+  loadStaticTrackModules,
+} from "@/data/tracks/loader";
+
+/** Charge à la demande le mini-catalogue statique de LA filière active (code-splitting). */
+export async function ensureTrackCatalogLoaded(trackId: TrackId): Promise<ModuleCoursBlock[]> {
+  await loadStaticTrackModules(trackId);
+  return getCoursesDB(trackId);
+}
 import { DEFAULT_TRACK, type TrackId, trackSlug } from "@/lib/tracks";
 import { postContentMutations } from "@/lib/contentClient";
 import { getDriveImageUrls, getYoutubeThumbnail } from "./driveUtils";
@@ -22,6 +31,7 @@ import { supabase } from "./supabase";
 // propres lignes Supabase (colonne `track_id`). Aucune ressource n'est partagée.
 const LEGACY_COURSES_STORAGE_KEY = "prepasciences_courses_db_v8";
 const COURSES_STORAGE_PREFIX = "prepasciences_courses_db_v9";
+const DELETED_META_PREFIX = "prepasciences_deleted_meta_v1";
 const CHAPTER_ORDER_PREFIX = "prepasciences_chapter_order_v2";
 const LEGACY_CHAPTER_ORDER_KEY = "prepasciences_chapter_order_v1";
 
@@ -31,8 +41,77 @@ function coursesStorageKey(trackId: TrackId): string {
   return `${COURSES_STORAGE_PREFIX}:${trackSlug(trackId)}`;
 }
 
+function deletedMetaStorageKey(trackId: TrackId): string {
+  return `${DELETED_META_PREFIX}:${trackSlug(trackId)}`;
+}
+
 function chapterOrderStorageKey(trackId: TrackId): string {
   return `${CHAPTER_ORDER_PREFIX}:${trackSlug(trackId)}`;
+}
+
+interface LocalTombstones {
+  modules: string[];
+  chapters: string[];
+  sessions: string[];
+  exercises: string[];
+  fiches: string[];
+}
+
+function readLocalTombstones(trackId: TrackId): LocalTombstones {
+  const empty: LocalTombstones = { modules: [], chapters: [], sessions: [], exercises: [], fiches: [] };
+  if (typeof window === "undefined") return empty;
+  try {
+    const raw = localStorage.getItem(deletedMetaStorageKey(trackId));
+    if (!raw) return empty;
+    const p = JSON.parse(raw) as Partial<LocalTombstones>;
+    return {
+      modules: Array.isArray(p.modules) ? p.modules : [],
+      chapters: Array.isArray(p.chapters) ? p.chapters : [],
+      sessions: Array.isArray(p.sessions) ? p.sessions : [],
+      exercises: Array.isArray(p.exercises) ? p.exercises : [],
+      fiches: Array.isArray(p.fiches) ? p.fiches : [],
+    };
+  } catch {
+    return empty;
+  }
+}
+
+function saveLocalTombstones(trackId: TrackId, tombstones: LocalTombstones): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(deletedMetaStorageKey(trackId), JSON.stringify(tombstones));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+function recordLocalTombstone(trackId: TrackId, kind: keyof LocalTombstones, id: string): void {
+  if (!id || typeof window === "undefined") return;
+  const cur = readLocalTombstones(trackId);
+  if (!cur[kind].includes(id)) {
+    cur[kind] = [...cur[kind], id];
+    saveLocalTombstones(trackId, cur);
+  }
+}
+
+function clearLocalTombstone(trackId: TrackId, kind: keyof LocalTombstones, id: string): void {
+  if (!id || typeof window === "undefined") return;
+  const cur = readLocalTombstones(trackId);
+  if (cur[kind].includes(id)) {
+    cur[kind] = cur[kind].filter((x) => x !== id);
+    saveLocalTombstones(trackId, cur);
+  }
+}
+
+function getLocalDeletedSets(trackId: TrackId) {
+  const t = readLocalTombstones(trackId);
+  return {
+    modules: new Set(t.modules),
+    chapters: new Set(t.chapters),
+    sessions: new Set(t.sessions),
+    exercises: new Set(t.exercises),
+    fiches: new Set(t.fiches),
+  };
 }
 
 /** Une ligne de métadonnées par filière (tombstones, ordre, modules custom…). */
@@ -238,8 +317,8 @@ function parseCloudMeta(raw?: string | null): CoursesCloudMeta {
 }
 
 function cloneStaticCourses(trackId: TrackId): ModuleCoursBlock[] {
-  // `getStaticModules` renvoie le catalogue de LA filière (copie profonde).
-  return JSON.parse(JSON.stringify(getStaticModules(trackId))) as ModuleCoursBlock[];
+  // `getLoadedStaticModules` renvoie le catalogue de LA filière (copie profonde).
+  return JSON.parse(JSON.stringify(getLoadedStaticModules(trackId))) as ModuleCoursBlock[];
 }
 
 function addUnique(list: string[], id: string): string[] {
@@ -500,6 +579,7 @@ function mergeStaticCatalogAdditions(
     chapters?: Set<string>;
     sessions?: Set<string>;
     exercises?: Set<string>;
+    fiches?: Set<string>;
   }
 ): {
   data: ModuleCoursBlock[];
@@ -525,7 +605,7 @@ function mergeStaticCatalogAdditions(
     }),
   }));
 
-  for (const staticMod of getStaticModules(trackId)) {
+  for (const staticMod of getLoadedStaticModules(trackId)) {
     if (deletedSets?.modules?.has(staticMod.id)) continue;
     const targetMod = result.find((m) => m.id === staticMod.id);
     if (!targetMod) {
@@ -544,19 +624,48 @@ function mergeStaticCatalogAdditions(
       }
 
       // 1. Injecter les nouveaux polycopiés officiels statiques (supports PDF sans vidéo)
+      // sans jamais ressusciter une séance supprimée dans CETTE filière.
       const existingSessionIds = new Set((targetChap.cours || []).map((s) => s.id));
+      const hiddenInChapter = new Set(targetChap.hiddenVideoIds || []);
       for (const staticSess of staticChap.cours || []) {
         if (
           staticSess.id &&
           !staticSess.video &&
           staticSess.support &&
           !existingSessionIds.has(staticSess.id) &&
-          !deletedSets?.sessions?.has(staticSess.id)
+          !deletedSets?.sessions?.has(staticSess.id) &&
+          !hiddenInChapter.has(staticSess.id)
         ) {
           targetChap.cours.push(JSON.parse(JSON.stringify(staticSess)));
           existingSessionIds.add(staticSess.id);
           changed = true;
         }
+      }
+
+      // 1b. Injecter les fiches de résumé statiques (découpées par chapitre) sans ressusciter
+      // celles supprimées par le professeur dans CETTE filière.
+      if (!targetChap.fiches) targetChap.fiches = [];
+      const existingFicheIds = new Set(
+        targetChap.fiches.flatMap((f) => [f.id || "", f.titre || "", f.url || ""]).filter(Boolean)
+      );
+      for (const staticFiche of staticChap.fiches || []) {
+        const fId = staticFiche.id || "";
+        if (
+          (fId && deletedSets?.fiches?.has(fId)) ||
+          (staticFiche.titre && deletedSets?.fiches?.has(staticFiche.titre))
+        ) {
+          continue;
+        }
+        if (
+          (fId && existingFicheIds.has(fId)) ||
+          (staticFiche.url && existingFicheIds.has(staticFiche.url))
+        ) {
+          continue;
+        }
+        targetChap.fiches.push(JSON.parse(JSON.stringify(staticFiche)));
+        if (fId) existingFicheIds.add(fId);
+        if (staticFiche.url) existingFicheIds.add(staticFiche.url);
+        changed = true;
       }
 
       // 2. Injecter les nouveaux TDs officiels / exercices séparés et compléter les corrigés manquants
@@ -622,26 +731,32 @@ function mergeStaticCatalogAdditions(
  *   catalogue statique. Aucune autre filière n'est alimentée par ce cache.
  */
 export function getCoursesDB(trackId: TrackId): ModuleCoursBlock[] {
-  if (typeof window === "undefined") return getStaticModules(trackId);
+  if (typeof window === "undefined") return getLoadedStaticModules(trackId);
   const key = coursesStorageKey(trackId);
   try {
     const raw = localStorage.getItem(key);
     if (!raw) {
       const seeded = importLegacyCacheForTrack(trackId);
-      localStorage.setItem(key, JSON.stringify(seeded));
+      if (seeded.length > 0) {
+        localStorage.setItem(key, JSON.stringify(seeded));
+      }
       return seeded;
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      return getStaticModules(trackId);
+      return getLoadedStaticModules(trackId);
     }
-    const { data: merged, changed: catChanged } = mergeStaticCatalogAdditions(trackId, parsed);
+    const { data: merged, changed: catChanged } = mergeStaticCatalogAdditions(
+      trackId,
+      parsed,
+      getLocalDeletedSets(trackId)
+    );
     if (catChanged) {
       localStorage.setItem(key, JSON.stringify(merged));
     }
     return merged;
   } catch {
-    return getStaticModules(trackId);
+    return getLoadedStaticModules(trackId);
   }
 }
 
@@ -656,7 +771,8 @@ export function saveCoursesDB(trackId: TrackId, data: ModuleCoursBlock[]): void 
 
 /** Cache v8 global (avant isolation) absorbé par la première filière consultée. */
 function importLegacyCacheForTrack(trackId: TrackId): ModuleCoursBlock[] {
-  const staticData = getStaticModules(trackId);
+  const staticData = getLoadedStaticModules(trackId);
+  if (staticData.length === 0) return [];
   try {
     const legacyRaw = localStorage.getItem(LEGACY_COURSES_STORAGE_KEY);
     if (!legacyRaw) return staticData;
@@ -686,6 +802,7 @@ function importLegacyCacheForTrack(trackId: TrackId): ModuleCoursBlock[] {
 export function resetCoursesCache(trackId: TrackId): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(coursesStorageKey(trackId));
+  localStorage.removeItem(deletedMetaStorageKey(trackId));
   localStorage.removeItem(chapterOrderStorageKey(trackId));
 }
 
@@ -1136,6 +1253,7 @@ export function deleteExerciseFromChapter(
 
   chapter.tds = chapter.tds.filter((td) => td.id !== exerciseId);
   saveCoursesDB(trackId, data);
+  recordLocalTombstone(trackId, "exercises", exerciseId);
 
   enqueueCloudWrite(trackId, "Suppression TD", async () => {
     if (!supabase) return;
@@ -1173,6 +1291,7 @@ export function deleteSessionFromChapter(
   }
 
   saveCoursesDB(trackId, data);
+  recordLocalTombstone(trackId, "sessions", sessionId);
 
   const hiddenSnap = [...chapter.hiddenVideoIds];
   const orderSnap = chapter.videoOrder ? [...chapter.videoOrder] : undefined;
@@ -1566,7 +1685,7 @@ export function updateSessionInChapter(
       session.video = updates.videoUrl.trim() || undefined;
       session.thumbnail = resolveSessionThumbnail(session.video, session.support, session.thumbnail);
     }
-    if (primarySupport !== undefined) {
+    if (updates.supportUrl !== undefined || updates.supports !== undefined) {
       session.support = primarySupport;
     }
     if (updates.supports !== undefined) {
@@ -1766,8 +1885,10 @@ export function deleteFicheFromChapter(
     (f) => f.id !== ficheTitleOrId && f.titre !== ficheTitleOrId
   );
   saveCoursesDB(trackId, data);
-
   const targetId = matched?.id || ficheTitleOrId;
+  recordLocalTombstone(trackId, "fiches", targetId);
+  if (matched?.titre) recordLocalTombstone(trackId, "fiches", matched.titre);
+
   enqueueCloudWrite(trackId, "Suppression fiche", async () => {
     if (!supabase) return;
     if (matched?.id) {
@@ -1809,6 +1930,7 @@ export function addModule(
   };
   data.push(newMod);
   saveCoursesDB(trackId, data);
+  clearLocalTombstone(trackId, "modules", newMod.id);
 
   enqueueCloudWrite(trackId, `Création module « ${newMod.titre} »`, async () => {
     await mutateCloudMeta(trackId, (meta) => {
@@ -1864,6 +1986,7 @@ export function deleteModule(
   if (filtered.length === data.length) return false;
 
   saveCoursesDB(trackId, filtered);
+  recordLocalTombstone(trackId, "modules", moduleId);
 
   enqueueCloudWrite(trackId, "Suppression module", async () => {
     if (!supabase) return;
@@ -1914,6 +2037,7 @@ export function addChapterToModule(
 
   moduleItem.chapitres.push(newChapter);
   saveCoursesDB(trackId, data);
+  clearLocalTombstone(trackId, "chapters", chapterId);
 
   enqueueCloudWrite(trackId, `Création chapitre « ${newChapter.titre} »`, async () => {
     await ensureChapterInSupabase(trackId, moduleId, newChapter);
@@ -1970,6 +2094,7 @@ export function deleteChapter(
   if (moduleItem.chapitres.length === initialLen) return false;
 
   saveCoursesDB(trackId, data);
+  recordLocalTombstone(trackId, "chapters", chapterId);
 
   enqueueCloudWrite(trackId, "Suppression chapitre", async () => {
     if (!supabase) return;
@@ -2093,6 +2218,7 @@ export async function pushLocalCoursesToSupabase(
 
   try {
     await writeQueue;
+    await loadStaticTrackModules(trackId);
     emitSyncState({ status: "syncing", lastError: null });
 
     const localData = getCoursesDB(trackId);
@@ -2104,7 +2230,7 @@ export async function pushLocalCoursesToSupabase(
     const staticExerciseMap = new Map<string, CourseExercise>();
     const staticFicheMap = new Map<string, CourseFiche>();
 
-    getStaticModules(trackId).forEach((m) => {
+    getLoadedStaticModules(trackId).forEach((m) => {
       staticModuleMap.set(m.id, m);
       (m.chapitres || []).forEach((c) => {
         staticChapterMap.set(c.id, c);
@@ -2451,6 +2577,7 @@ export async function syncCoursesFromSupabase(
     const deletedFicheSet = new Set(cloudMeta.deletedFicheIds);
 
     // 1. Partir du syllabus statique officiel (jamais du localStorage périmé !)
+    await loadStaticTrackModules(trackId);
     const mergedModules: ModuleCoursBlock[] = cloneStaticCourses(trackId)
       .filter((m) => !deletedModuleSet.has(m.id))
       .map((m) => {
@@ -2670,6 +2797,14 @@ export async function syncCoursesFromSupabase(
       chapters: deletedChapterSet,
       sessions: deletedSessionSet,
       exercises: deletedExerciseSet,
+      fiches: deletedFicheSet,
+    });
+    saveLocalTombstones(trackId, {
+      modules: [...deletedModuleSet],
+      chapters: [...deletedChapterSet],
+      sessions: [...deletedSessionSet],
+      exercises: [...deletedExerciseSet],
+      fiches: [...deletedFicheSet],
     });
     saveCoursesDB(trackId, healedUpdated);
     if (

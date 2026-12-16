@@ -75,6 +75,11 @@ export function getServerSupabase(): {
   // Ne pas considérer une clé publishable collée par erreur dans SUPABASE_SERVICE_ROLE_KEY comme une clé service_role
   const isValidServiceKey =
     Boolean(rawServiceRoleKey) && !rawServiceRoleKey.startsWith("sb_publishable_");
+  if (!isValidServiceKey && (process.env.VERCEL === "1" || process.env.NODE_ENV === "production")) {
+    console.warn(
+      "[supabaseAdmin] SUPABASE_SERVICE_ROLE_KEY absente ou invalide en production : les tables privées protégées par RLS seront inaccessibles."
+    );
+  }
   const key = isValidServiceKey ? rawServiceRoleKey : anonKey;
 
   if (!supabaseUrl || !key) {

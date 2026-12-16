@@ -1,18 +1,14 @@
 "use client";
 
 import React, { useState, useEffect, Suspense, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Atom, MessageCircle, AlertTriangle } from "lucide-react";
 import { GateCards3D, SectionType } from "@/components/eddams/GateCards3D";
-import { ConcoursWidget } from "@/components/eddams/ConcoursWidget";
-import { FiliereConcours } from "@/components/eddams/pcConcoursData";
-import { CoursesWidget } from "@/components/eddams/CoursesWidget";
-import { ReferencesWidget } from "@/components/eddams/ReferencesWidget";
-import { PdfViewerModal, PdfDocOption } from "@/components/eddams/PdfViewerModal";
-import { VideoPlayerModal } from "@/components/eddams/VideoPlayerModal";
-import {
-  FreemiumLockModal,
+import type { FiliereConcours } from "@/components/eddams/pcConcoursData";
+import type { PdfDocOption } from "@/components/eddams/PdfViewerModal";
+import type {
   LockCategory,
   LockStatus,
 } from "@/components/video/FreemiumLockModal";
@@ -20,6 +16,40 @@ import { EddamsNavbar } from "@/components/eddams/EddamsNavbar";
 import { useAuth } from "@/context/AuthContext";
 import { useCourses } from "@/context/CoursesContext";
 import { DEFAULT_TRACK, normalizeTrack } from "@/lib/tracks";
+
+const SectionSkeleton = () => (
+  <div className="max-w-5xl mx-auto py-16 px-4 text-center space-y-3">
+    <div className="w-8 h-8 mx-auto rounded-full border-2 border-purple-500 border-t-transparent animate-spin" />
+    <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+      Chargement de l&apos;espace…
+    </p>
+  </div>
+);
+
+const ConcoursWidget = dynamic(
+  () => import("@/components/eddams/ConcoursWidget").then((m) => m.ConcoursWidget),
+  { ssr: false, loading: SectionSkeleton }
+);
+const CoursesWidget = dynamic(
+  () => import("@/components/eddams/CoursesWidget").then((m) => m.CoursesWidget),
+  { ssr: false, loading: SectionSkeleton }
+);
+const ReferencesWidget = dynamic(
+  () => import("@/components/eddams/ReferencesWidget").then((m) => m.ReferencesWidget),
+  { ssr: false, loading: SectionSkeleton }
+);
+const PdfViewerModal = dynamic(
+  () => import("@/components/eddams/PdfViewerModal").then((m) => m.PdfViewerModal),
+  { ssr: false }
+);
+const VideoPlayerModal = dynamic(
+  () => import("@/components/eddams/VideoPlayerModal").then((m) => m.VideoPlayerModal),
+  { ssr: false }
+);
+const FreemiumLockModal = dynamic(
+  () => import("@/components/video/FreemiumLockModal").then((m) => m.FreemiumLockModal),
+  { ssr: false }
+);
 
 function EddamsPortal() {
   const router = useRouter();
@@ -384,36 +414,42 @@ function EddamsPortal() {
         </main>
       )}
 
-      {/* 4. Modales Universelles Drive PDF, YouTube & Verrouillage Abonnés */}
-      <PdfViewerModal
-        isOpen={pdfModal.isOpen}
-        onClose={() => setPdfModal({ isOpen: false, url: null, title: "", docs: undefined, initialIndex: 0, initialPage: undefined })}
-        url={pdfModal.url}
-        title={pdfModal.title}
-        docs={pdfModal.docs}
-        initialIndex={pdfModal.initialIndex}
-        initialPage={pdfModal.initialPage}
-      />
+      {/* 4. Modales Universelles Drive PDF, YouTube & Verrouillage Abonnés (chargées à la demande) */}
+      {pdfModal.isOpen && (
+        <PdfViewerModal
+          isOpen={pdfModal.isOpen}
+          onClose={() => setPdfModal({ isOpen: false, url: null, title: "", docs: undefined, initialIndex: 0, initialPage: undefined })}
+          url={pdfModal.url}
+          title={pdfModal.title}
+          docs={pdfModal.docs}
+          initialIndex={pdfModal.initialIndex}
+          initialPage={pdfModal.initialPage}
+        />
+      )}
 
-      <VideoPlayerModal
-        isOpen={videoModal.isOpen}
-        onClose={() => setVideoModal({ isOpen: false, url: null, title: "" })}
-        url={videoModal.url}
-        title={videoModal.title}
-      />
+      {videoModal.isOpen && (
+        <VideoPlayerModal
+          isOpen={videoModal.isOpen}
+          onClose={() => setVideoModal({ isOpen: false, url: null, title: "" })}
+          url={videoModal.url}
+          title={videoModal.title}
+        />
+      )}
 
-      <FreemiumLockModal
-        isOpen={freemiumModal.isOpen}
-        onClose={() =>
-          setFreemiumModal((prev) => ({ ...prev, isOpen: false }))
-        }
-        resourceTitle={freemiumModal.resourceTitle}
-        category={freemiumModal.category}
-        lockStatus={lockStatus}
-        studentName={activeCurrentUser?.fullName || ""}
-        studentEmail={activeCurrentUser?.email || ""}
-        defaultPole="pc"
-      />
+      {freemiumModal.isOpen && (
+        <FreemiumLockModal
+          isOpen={freemiumModal.isOpen}
+          onClose={() =>
+            setFreemiumModal((prev) => ({ ...prev, isOpen: false }))
+          }
+          resourceTitle={freemiumModal.resourceTitle}
+          category={freemiumModal.category}
+          lockStatus={lockStatus}
+          studentName={activeCurrentUser?.fullName || ""}
+          studentEmail={activeCurrentUser?.email || ""}
+          defaultPole="pc"
+        />
+      )}
     </div>
   );
 }

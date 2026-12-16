@@ -1,12 +1,15 @@
 "use client";
 
 import {
-  PC_CONCOURS_DATA,
   ConcoursBlock,
   EpreuveItem,
   CorrigePartieItem,
   parseEpreuveFilieres,
 } from "@/components/eddams/pcConcoursData";
+import {
+  getCachedConcoursTrackData,
+  loadConcoursTrackData,
+} from "@/data/concours/loader";
 import { DEFAULT_TRACK, type TrackId, trackSlug } from "@/lib/tracks";
 
 const CONCOURS_STORAGE_PREFIX = "prepasciences_concours_db_v7";
@@ -89,20 +92,50 @@ function normalizeConcoursData(blocks: ConcoursBlock[]): ConcoursBlock[] {
   }));
 }
 
-let cachedDefaultDB: ConcoursBlock[] | null = null;
-function getDefaultNormalizedDB(): ConcoursBlock[] {
-  if (!cachedDefaultDB) {
-    cachedDefaultDB = normalizeConcoursData(PC_CONCOURS_DATA);
-  }
-  return cachedDefaultDB;
+const normalizedTrackCache = new Map<TrackId, ConcoursBlock[]>();
+
+function getDefaultNormalizedDBForTrack(trackId: TrackId): ConcoursBlock[] {
+  const existing = normalizedTrackCache.get(trackId);
+  if (existing) return existing;
+  const raw = getCachedConcoursTrackData(trackId);
+  if (!raw) return [];
+  const normalized = filterForTrack(normalizeConcoursData(raw), trackId);
+  normalizedTrackCache.set(trackId, normalized);
+  return normalized;
 }
 
 /**
- * Récupère les données des concours (base purgée v4 par défaut, ou surcharge locale si éditée par un professeur)
+ * Charge à la demande le mini-fichier JSON de la filière active (97–461 Ko au lieu de 1,53 Mo),
+ * puis renvoie la banque normalisée (avec surcharge locale professeur si présente).
+ */
+export async function loadConcoursDB(trackId: TrackId = DEFAULT_TRACK): Promise<ConcoursBlock[]> {
+  if (typeof window !== "undefined") {
+    try {
+      const rawLocal = localStorage.getItem(concoursKey(trackId));
+      if (rawLocal) {
+        const parsed = JSON.parse(rawLocal);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return filterForTrack(normalizeConcoursData(parsed), trackId);
+        }
+      }
+    } catch {
+      // Fallback sur le mini-fichier statique de la filière
+    }
+  }
+
+  if (!normalizedTrackCache.has(trackId)) {
+    const rawBlocks = await loadConcoursTrackData(trackId);
+    normalizedTrackCache.set(trackId, filterForTrack(normalizeConcoursData(rawBlocks), trackId));
+  }
+  return getConcoursDB(trackId);
+}
+
+/**
+ * Récupère les données des concours déjà chargées en mémoire ou dans localStorage.
  */
 export function getConcoursDB(trackId: TrackId = DEFAULT_TRACK): ConcoursBlock[] {
   if (typeof window === "undefined") {
-    return filterForTrack(getDefaultNormalizedDB(), trackId);
+    return getDefaultNormalizedDBForTrack(trackId);
   }
   try {
     // Nettoyage des anciennes versions locales (v1/v2/v3 PC-only) pour éviter tout cache périmé
@@ -116,17 +149,17 @@ export function getConcoursDB(trackId: TrackId = DEFAULT_TRACK): ConcoursBlock[]
     const raw = localStorage.getItem(key);
     // Chaque filière démarre sur SA copie du catalogue officiel (aucun partage)
     if (!raw) {
-      return filterForTrack(getDefaultNormalizedDB(), trackId);
+      return getDefaultNormalizedDBForTrack(trackId);
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) {
       localStorage.removeItem(key);
-      return filterForTrack(getDefaultNormalizedDB(), trackId);
+      return getDefaultNormalizedDBForTrack(trackId);
     }
     return filterForTrack(normalizeConcoursData(parsed), trackId);
   } catch (err) {
     console.error("Error reading concours DB from localStorage:", err);
-    return filterForTrack(getDefaultNormalizedDB(), trackId);
+    return getDefaultNormalizedDBForTrack(trackId);
   }
 }
 
@@ -149,7 +182,14 @@ export function resetConcoursDB(trackId: TrackId = DEFAULT_TRACK): ConcoursBlock
   if (typeof window !== "undefined") {
     localStorage.removeItem(concoursKey(trackId));
   }
-  return filterForTrack(getDefaultNormalizedDB(), trackId);
+  return getDefaultNormalizedDBForTrack(trackId);
+}
+
+export async function resetConcoursDBAsync(trackId: TrackId = DEFAULT_TRACK): Promise<ConcoursBlock[]> {
+  if (typeof window !== "undefined") {
+    localStorage.removeItem(concoursKey(trackId));
+  }
+  return loadConcoursDB(trackId);
 }
 
 /**

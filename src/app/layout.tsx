@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Outfit, Inter, Geist_Mono } from "next/font/google";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/siteConfig";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -33,26 +34,51 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://prepasciences.ma"),
-  title: "Prépasciences | Plateforme d'Élite pour Étudiants en CPGE",
-  description:
-    "Accompagnement hebdomadaire d'excellence en Mathématiques et Physique-Chimie avec deux professeurs agrégés d'État en CPGE au Maroc (TSI 2e, MP/MP* 2e, CNC & concours français).",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${SITE_NAME} | Plateforme d'Élite pour Étudiants en CPGE`,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   keywords: [
     "CPGE Maroc",
     "Concours National Commun",
-    "CNC 2026",
+    "CNC",
     "Maths CPGE",
-    "Physique CPGE",
+    "Physique-Chimie CPGE",
     "Professeur Agrégé",
-    "TSI 2",
+    "MPSI",
+    "PCSI",
     "MP MP*",
+    "PSI",
+    "PC",
+    "TSI",
+    "PT",
+    "Annales CNC",
+    "Centrale-Supélec",
+    "Mines-Ponts",
+    "CCINP",
+    "X-ENS",
   ],
-  authors: [{ name: "Prépasciences" }],
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
   openGraph: {
-    title: "Prépasciences | L'Excellence en CPGE Scientifique",
+    title: `${SITE_NAME} | L'Excellence en CPGE Scientifique`,
     description:
       "Encadrement d'élite en Mathématiques et Physique-Chimie pour transformer vos révisions en réussite aux concours CPGE.",
-    url: "https://prepasciences.ma",
+    url: SITE_URL,
     siteName: "Prépasciences CPGE",
     locale: "fr_FR",
     type: "website",
@@ -68,9 +94,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Prépasciences | L'Excellence en CPGE Scientifique",
+    title: `${SITE_NAME} | L'Excellence en CPGE Scientifique`,
     description:
-      "Encadrement d'élite en Mathématiques et Physique-Chimie pour CPGE TSI & MP/MP*.",
+      "Encadrement d'élite en Mathématiques et Physique-Chimie pour CPGE (MP/MP*, PSI, PC, TSI, PT).",
     images: ["/og-image.jpg"],
   },
   icons: {
@@ -83,6 +109,30 @@ export const metadata: Metadata = {
     ],
     shortcut: "/favicon.ico",
   },
+};
+
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "EducationalOrganization",
+      "@id": `${SITE_URL}/#organization`,
+      name: "Prépasciences CPGE",
+      url: SITE_URL,
+      logo: `${SITE_URL}/logo-icon.png`,
+      description: SITE_DESCRIPTION,
+      areaServed: ["MA", "FR"],
+      sameAs: ["https://quiz.anasskhadir.com/"],
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: "Prépasciences",
+      inLanguage: "fr-FR",
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+  ],
 };
 
 import { Providers } from "@/components/Providers";
@@ -110,6 +160,14 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+        {/* Données structurées JSON-LD (EducationalOrganization & WebSite) */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(STRUCTURED_DATA).replace(/</g, "\\u003c"),
+          }}
+        />
 
         {/* Synchronous scroll restoration control (preserves native browser bfcache for instant Back/Forward) */}
         <script

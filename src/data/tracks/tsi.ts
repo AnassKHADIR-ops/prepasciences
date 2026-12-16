@@ -30,15 +30,16 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "titre": "Polycopié de Cours Complet : Électronique Sup",
             "sous": "Support rédigé officiel par Pr. Hassan EDDAMS",
             "support": "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview"
-          },
-          {
-            "id": "sess-elec-sup-resume",
-            "titre": "Cours Résumé Général : Formulaire CPGE",
-            "sous": "Mémento transversal pour les concours",
-            "support": "https://drive.google.com/file/d/1SSGNCrI8dKFy0Pfk6FY3bEgfqtW_1sv_/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-signaux-01-electrocinetique",
+            "titre": "Résumé — Lois de l'électrocinétique (ARQS & Dipôles)",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/signaux-01-electrocinetique.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-elec-arqs",
@@ -73,7 +74,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-signaux-01-electrocinetique",
+            "titre": "Résumé — Lois de l'électrocinétique (ARQS & Dipôles)",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/signaux-01-electrocinetique.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-elec-ponts",
@@ -108,7 +116,20 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-signaux-02-circuits-ordre-1",
+            "titre": "Résumé — Circuits linéaires du 1er ordre (RC, RL)",
+            "sous": "8 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/signaux-02-circuits-ordre-1.pdf"
+          },
+          {
+            "id": "resume-signaux-03-circuits-ordre-2",
+            "titre": "Résumé — Circuits linéaires du 2e ordre (RLC)",
+            "sous": "8 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/signaux-03-circuits-ordre-2.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-elec-transitoires",
@@ -173,7 +194,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-signaux-04-rsf-filtre-ordre-1",
+            "titre": "Résumé — Régime sinusoïdal forcé (RSF) & Filtres d'ordre 1",
+            "sous": "8 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/signaux-04-rsf-filtre-ordre-1.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-elec-rsf",
@@ -253,7 +281,20 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-signaux-04-rsf-filtre-ordre-1",
+            "titre": "Résumé — Régime sinusoïdal forcé (RSF) & Filtres d'ordre 1",
+            "sous": "8 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/signaux-04-rsf-filtre-ordre-1.pdf"
+          },
+          {
+            "id": "resume-signaux-05-filtres-ordre-2-resonance",
+            "titre": "Résumé — Filtres d'ordre 2, Résonance & Signaux périodiques",
+            "sous": "10 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/signaux-05-filtres-ordre-2-resonance.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-elec-filtrage",
@@ -482,7 +523,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-thermo-01-introduction",
+            "titre": "Résumé — Introduction à la thermodynamique",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/thermo-01-introduction.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-thermo-equilibre",
@@ -657,7 +705,20 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-thermo-02-energie-transformations",
+            "titre": "Résumé — Énergies échangées & Transformations",
+            "sous": "8 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/thermo-02-energie-transformations.pdf"
+          },
+          {
+            "id": "resume-thermo-03-premier-principe",
+            "titre": "Résumé — Le premier principe de la thermodynamique",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/thermo-03-premier-principe.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-thermo-1er",
@@ -752,7 +813,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-thermo-04-second-principe",
+            "titre": "Résumé — Le second principe de la thermodynamique",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/thermo-04-second-principe.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-thermo-2nd",
@@ -817,7 +885,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1E55jnO_Uu0JJq5UXSdB_F9kZZuszvxzt/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-thermo-05-machines-thermiques",
+            "titre": "Résumé — Machines thermiques",
+            "sous": "5 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/thermo-05-machines-thermiques.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-thermo-machines",
@@ -1061,7 +1136,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-meca-01-cinematique",
+            "titre": "Résumé — Cinématique du point matériel",
+            "sous": "8 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/meca-01-cinematique.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-meca-cinematique",
@@ -1096,7 +1178,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-meca-02-dynamique",
+            "titre": "Résumé — Dynamique du point matériel & Lois de Newton",
+            "sous": "8 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/meca-02-dynamique.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-meca-dynamique",
@@ -1206,7 +1295,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-meca-04-energie-travail-puissance",
+            "titre": "Résumé — Énergie, travail et puissance",
+            "sous": "8 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/meca-04-energie-travail-puissance.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-meca-energie",
@@ -1330,7 +1426,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-meca-03-oscillateurs",
+            "titre": "Résumé — Oscillateurs mécaniques",
+            "sous": "4 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/meca-03-oscillateurs.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-meca-osc",
@@ -1440,7 +1543,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-meca-06-moment-cinetique",
+            "titre": "Résumé — Loi du moment cinétique",
+            "sous": "4 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/meca-06-moment-cinetique.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-meca-moment",
@@ -1475,7 +1585,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1l6jQpZ1hDkqn9e70R-c876TrAhraWDaL/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-meca-07-forces-centrales",
+            "titre": "Résumé — Champ de force centrale conservatif",
+            "sous": "8 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/meca-07-forces-centrales.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-meca-centrales",
@@ -1704,7 +1821,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1yq-mfP2tWqRHvk4TG7iAYu90kVuQyNXO/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-ondes-01-optique-geometrique",
+            "titre": "Résumé — Lois de l'optique géométrique",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/ondes-01-optique-geometrique.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-optique-lois",
@@ -1784,7 +1908,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1yq-mfP2tWqRHvk4TG7iAYu90kVuQyNXO/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-ondes-02-formation-images",
+            "titre": "Résumé — Formation des images & Instruments",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/ondes-02-formation-images.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-optique-instruments",
@@ -1903,7 +2034,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1IXFL4x4WRXmseqj3QpjGGyigOEgUetfE/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-meca-05-particules-chargees",
+            "titre": "Résumé — Mouvement de particules chargées",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/meca-05-particules-chargees.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-em-sup-electrostatique",
@@ -2013,7 +2151,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1IXFL4x4WRXmseqj3QpjGGyigOEgUetfE/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-signaux-06-champ-magnetique",
+            "titre": "Résumé — Champ magnétique et ses actions",
+            "sous": "4 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/signaux-06-champ-magnetique.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-em-sup-magnetostatique",
@@ -2087,7 +2232,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-02-transformation-matiere",
+            "titre": "Résumé — Transformation de la matière",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-02-transformation-matiere.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-chimie-sup-ch1",
@@ -2122,7 +2274,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-03-acido-basique",
+            "titre": "Résumé — Équilibre acido-basique en solution aqueuse",
+            "sous": "10 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-03-acido-basique.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-chimie-sup-ch2",
@@ -2192,7 +2351,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-06-dissolution-precipitation",
+            "titre": "Résumé — Dissolution et précipitation",
+            "sous": "4 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-06-dissolution-precipitation.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-chimie-sup-ch4",
@@ -2227,7 +2393,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-07-oxydoreduction",
+            "titre": "Résumé — Réactions d'oxydo-réduction",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-07-oxydoreduction.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-chimie-sup-ch5",
@@ -2262,7 +2435,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-08-diagramme-eph",
+            "titre": "Résumé — Diagrammes potentiel-pH (E-pH)",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-08-diagramme-eph.pdf"
+          }
+        ],
         "tds": []
       },
       {
@@ -2281,7 +2461,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-04-cinetique",
+            "titre": "Résumé — Cinétique chimique",
+            "sous": "8 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-04-cinetique.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-chimie-sup-ch7",
@@ -2386,7 +2573,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-01-molecules-solvants",
+            "titre": "Résumé — Molécules et solvants",
+            "sous": "8 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-01-molecules-solvants.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-chimie-sup-ch10",
@@ -2421,7 +2615,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-05-solides-cristallins",
+            "titre": "Résumé — Solides cristallins",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-05-solides-cristallins.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-chimie-sup-ch11",
@@ -2473,7 +2674,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1sTBwycycDc59A8GwTSZs6iw8k1XIUgWo/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-signaux-05-filtres-ordre-2-resonance",
+            "titre": "Résumé — Filtres d'ordre 2, Résonance & Signaux périodiques",
+            "sous": "10 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/signaux-05-filtres-ordre-2-resonance.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-elec-spe-1",
@@ -2993,7 +3201,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1YPJGKYVI6Np_lWabFGxQkLLkVtBzJX0F/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-ondes-03-propagation-signal",
+            "titre": "Résumé — Propagation d'un signal & Ondes",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/ondes-03-propagation-signal.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "ex-sep-ccinp-21.1",
@@ -3082,7 +3297,20 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1ykXxuyiMNxbYMrpsf5E6XmJiDOaYrnAP/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-signaux-07-induction-circuit-fixe",
+            "titre": "Résumé — Induction : circuit fixe dans un champ variable",
+            "sous": "4 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/signaux-07-induction-circuit-fixe.pdf"
+          },
+          {
+            "id": "resume-signaux-08-conversion-electromecanique",
+            "titre": "Résumé — Conversion électromécanique de puissance",
+            "sous": "4 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/signaux-08-conversion-electromecanique.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-em-spe-2",
@@ -3319,7 +3547,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/10gkllOXDtV2m6U0o37LbpNhAhQgEuu1f/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-meca-08-mecanique-solide",
+            "titre": "Résumé — Introduction à la mécanique du solide",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/meca-08-mecanique-solide.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-meca-solide-1",
@@ -3436,7 +3671,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-01-molecules-solvants",
+            "titre": "Résumé — Molécules et solvants",
+            "sous": "8 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-01-molecules-solvants.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "ex-sep-ccinp-20.1",
@@ -3471,7 +3713,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-05-solides-cristallins",
+            "titre": "Résumé — Solides cristallins",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-05-solides-cristallins.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-chimie-spe-cristallo",
@@ -3506,7 +3755,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1-zIyMSSR51VNzeYVeUTnRFCvRYaFWQP2/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-02-transformation-matiere",
+            "titre": "Résumé — Transformation de la matière",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-02-transformation-matiere.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "ex-sep-ccinp-2.1",
@@ -3541,7 +3797,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1-zIyMSSR51VNzeYVeUTnRFCvRYaFWQP2/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-04-cinetique",
+            "titre": "Résumé — Cinétique chimique",
+            "sous": "8 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-04-cinetique.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "ex-sep-ccinp-12.1",
@@ -3576,7 +3839,20 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-03-acido-basique",
+            "titre": "Résumé — Équilibre acido-basique en solution aqueuse",
+            "sous": "10 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-03-acido-basique.pdf"
+          },
+          {
+            "id": "resume-chimie-06-dissolution-precipitation",
+            "titre": "Résumé — Dissolution et précipitation",
+            "sous": "4 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-06-dissolution-precipitation.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-chimie-spe-sol-acidebase",
@@ -3641,7 +3917,20 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1-zIyMSSR51VNzeYVeUTnRFCvRYaFWQP2/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-07-oxydoreduction",
+            "titre": "Résumé — Réactions d'oxydo-réduction",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-07-oxydoreduction.pdf"
+          },
+          {
+            "id": "resume-chimie-08-diagramme-eph",
+            "titre": "Résumé — Diagrammes potentiel-pH (E-pH)",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-08-diagramme-eph.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "ex-sep-ccinp-6.1",

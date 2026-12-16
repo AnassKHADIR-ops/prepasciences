@@ -40,7 +40,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1sTBwycycDc59A8GwTSZs6iw8k1XIUgWo/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-signaux-05-filtres-ordre-2-resonance",
+            "titre": "Résumé — Filtres d'ordre 2, Résonance & Signaux périodiques",
+            "sous": "10 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/signaux-05-filtres-ordre-2-resonance.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-elec-spe-1",
@@ -560,7 +567,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1YPJGKYVI6Np_lWabFGxQkLLkVtBzJX0F/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-ondes-03-propagation-signal",
+            "titre": "Résumé — Propagation d'un signal & Ondes",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/ondes-03-propagation-signal.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "ex-sep-ccinp-21.1",
@@ -774,7 +788,20 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1ykXxuyiMNxbYMrpsf5E6XmJiDOaYrnAP/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-signaux-07-induction-circuit-fixe",
+            "titre": "Résumé — Induction : circuit fixe dans un champ variable",
+            "sous": "4 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/signaux-07-induction-circuit-fixe.pdf"
+          },
+          {
+            "id": "resume-signaux-08-conversion-electromecanique",
+            "titre": "Résumé — Conversion électromécanique de puissance",
+            "sous": "4 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/signaux-08-conversion-electromecanique.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-em-spe-2",
@@ -1121,7 +1148,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/10gkllOXDtV2m6U0o37LbpNhAhQgEuu1f/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-meca-08-mecanique-solide",
+            "titre": "Résumé — Introduction à la mécanique du solide",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/meca-08-mecanique-solide.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-meca-solide-1",
@@ -1238,7 +1272,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-01-molecules-solvants",
+            "titre": "Résumé — Molécules et solvants",
+            "sous": "8 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-01-molecules-solvants.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "ex-sep-ccinp-20.1",
@@ -1273,7 +1314,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-05-solides-cristallins",
+            "titre": "Résumé — Solides cristallins",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-05-solides-cristallins.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-chimie-spe-cristallo",
@@ -1308,7 +1356,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1-zIyMSSR51VNzeYVeUTnRFCvRYaFWQP2/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-02-transformation-matiere",
+            "titre": "Résumé — Transformation de la matière",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-02-transformation-matiere.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "ex-sep-ccinp-2.1",
@@ -1343,7 +1398,14 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1-zIyMSSR51VNzeYVeUTnRFCvRYaFWQP2/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-04-cinetique",
+            "titre": "Résumé — Cinétique chimique",
+            "sous": "8 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-04-cinetique.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "ex-sep-ccinp-12.1",
@@ -1378,7 +1440,20 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/19XJateWZqg2Gngrh0Ux6EEUaxdzqkDse/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-03-acido-basique",
+            "titre": "Résumé — Équilibre acido-basique en solution aqueuse",
+            "sous": "10 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-03-acido-basique.pdf"
+          },
+          {
+            "id": "resume-chimie-06-dissolution-precipitation",
+            "titre": "Résumé — Dissolution et précipitation",
+            "sous": "4 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-06-dissolution-precipitation.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "td-chimie-spe-sol-acidebase",
@@ -1443,7 +1518,20 @@ export const TRACK_MODULES: ModuleCoursBlock[] = [
             "support": "https://drive.google.com/file/d/1-zIyMSSR51VNzeYVeUTnRFCvRYaFWQP2/preview"
           }
         ],
-        "fiches": [],
+        "fiches": [
+          {
+            "id": "resume-chimie-07-oxydoreduction",
+            "titre": "Résumé — Réactions d'oxydo-réduction",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-07-oxydoreduction.pdf"
+          },
+          {
+            "id": "resume-chimie-08-diagramme-eph",
+            "titre": "Résumé — Diagrammes potentiel-pH (E-pH)",
+            "sous": "6 pages · Fiche de révision ciblée · prepasciences.com",
+            "url": "/resumes/chimie-08-diagramme-eph.pdf"
+          }
+        ],
         "tds": [
           {
             "id": "ex-sep-ccinp-6.1",

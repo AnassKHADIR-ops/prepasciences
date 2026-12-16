@@ -41,7 +41,9 @@ function compileToTmp(relPath) {
     return spec;
   };
 
-  const rewritten = out.replace(/from\s+"([^"]+)"/g, (_m, spec) => `from "${mapRel(spec)}"`);
+  const rewritten = out
+    .replace(/from\s+"([^"]+)"/g, (_m, spec) => `from "${mapRel(spec)}"`)
+    .replace(/import\(\s*"([^"]+)"\s*\)/g, (_m, spec) => `import("${mapRel(spec)}")`);
   const dest = path.join(tmpDir, `${path.basename(relPath).replace(/\.tsx?$/, "")}-${hash(relPath)}.mjs`);
   fs.writeFileSync(dest, rewritten, "utf8");
   return pathToFileURL(dest).href;
@@ -80,7 +82,15 @@ globalThis.document = { addEventListener() {}, removeEventListener() {} };
 const storeMod = await import(toModule(path.join(root, "src/lib/coursesStore.ts")));
 const tracksMod = await import(toModule(path.join(root, "src/lib/tracks.ts")));
 
-const { getCoursesDB, addSessionToChapter, deleteSessionFromChapter, addChapterToModule } = storeMod;
+const {
+  getCoursesDB,
+  ensureTrackCatalogLoaded,
+  addSessionToChapter,
+  deleteSessionFromChapter,
+  deleteFicheFromChapter,
+  deleteChapter,
+  addChapterToModule,
+} = storeMod;
 const { TRACKS } = tracksMod;
 
 // ── Utilitaires ────────────────────────────────────────────────────────────
@@ -97,9 +107,10 @@ const snapshotFiles = () => [...store.keys()].sort();
 const TRACK_IDS = TRACKS.map((t) => t.id);
 console.log(`\n▶ Filières testées : ${TRACK_IDS.join(", ")}\n`);
 
-// 1. Aucun état partagé au démarrage
+// 1. Aucun état partagé au démarrage (chaque filière charge son propre mini-catalogue)
 console.log("1. Catalogues statiques indépendants");
 for (const track of TRACK_IDS) {
+  await ensureTrackCatalogLoaded(track);
   const data = getCoursesDB(track);
   check(`${track} : catalogue non vide`, data.length > 0, `${data.length} modules`);
 }
@@ -189,6 +200,53 @@ for (const track of TRACK_IDS) {
   const raw = JSON.stringify(getCoursesDB(track));
   check(`${track} ne contient aucun marqueur d'une autre filière`, !raw.includes("test-iso-") || track === "MP");
 }
+
+// 6. Suppression d'un polycopié PDF statique, d'une fiche résumé et d'un chapitre (non-résurrection + isolation)
+console.log("\n6. Suppression polycopié PDF / résumé / chapitre : persistante et strictement isolée");
+const mpMod0 = getCoursesDB("MP")[0];
+const mpChap0 = mpMod0.chapitres[0];
+const staticPdfSession = (mpChap0.cours || []).find((s) => !s.video && s.support && s.id);
+if (staticPdfSession) {
+  const pcHadBefore = getCoursesDB("PC")
+    .flatMap((m) => m.chapitres)
+    .find((c) => c.id === mpChap0.id)
+    ?.cours?.some((s) => s.id === staticPdfSession.id);
+  deleteSessionFromChapter("MP", mpMod0.id, mpChap0.id, staticPdfSession.id);
+  const mpStillHas = getCoursesDB("MP")
+    .flatMap((m) => m.chapitres)
+    .find((c) => c.id === mpChap0.id)
+    ?.cours?.some((s) => s.id === staticPdfSession.id);
+  const pcStillHas = getCoursesDB("PC")
+    .flatMap((m) => m.chapitres)
+    .find((c) => c.id === mpChap0.id)
+    ?.cours?.some((s) => s.id === staticPdfSession.id);
+  check("Polycopié statique supprimé dans MP (jamais ressuscité par getCoursesDB)", !mpStillHas);
+  check("Même polycopié conservé intact dans PC", Boolean(pcHadBefore) === Boolean(pcStillHas));
+}
+
+const staticFiche = (mpChap0.fiches || [])[0];
+if (staticFiche) {
+  deleteFicheFromChapter("MP", mpMod0.id, mpChap0.id, staticFiche.id || staticFiche.titre);
+  const mpStillHasFiche = getCoursesDB("MP")
+    .flatMap((m) => m.chapitres)
+    .find((c) => c.id === mpChap0.id)
+    ?.fiches?.some((f) => f.id === staticFiche.id);
+  const pcStillHasFiche = getCoursesDB("PC")
+    .flatMap((m) => m.chapitres)
+    .find((c) => c.id === mpChap0.id)
+    ?.fiches?.some((f) => f.id === staticFiche.id);
+  check("Fiche résumé découpée supprimée dans MP (jamais ressuscitée)", !mpStillHasFiche);
+  check("Même fiche résumé conservée intacte dans PC", Boolean(pcStillHasFiche));
+}
+
+const psiMod0 = getCoursesDB("PSI")[0];
+const psiChap0 = psiMod0.chapitres[0];
+const mpHadPsiChap = getCoursesDB("MP").flatMap((m) => m.chapitres).some((c) => c.id === psiChap0.id);
+deleteChapter("PSI", psiMod0.id, psiChap0.id);
+const psiStillHasChap = getCoursesDB("PSI").flatMap((m) => m.chapitres).some((c) => c.id === psiChap0.id);
+const mpStillHasPsiChap = getCoursesDB("MP").flatMap((m) => m.chapitres).some((c) => c.id === psiChap0.id);
+check("Chapitre statique supprimé dans PSI (jamais ressuscité)", !psiStillHasChap);
+check("Même chapitre conservé intact dans MP", mpHadPsiChap === mpStillHasPsiChap);
 
 fs.rmSync(tmpDir, { recursive: true, force: true });
 console.log(

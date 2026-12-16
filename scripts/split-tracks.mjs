@@ -183,8 +183,21 @@ function mergeChapterInto(target, mod, chapter) {
   }
 }
 
+function loadResumesMap() {
+  const mapPath = join(ROOT, "src/data/chapterResumesMap.ts");
+  const code = transpile(mapPath);
+  const mod = { exports: {} };
+  new Function("exports", "require", "module", code)(mod.exports, require, mod);
+  const map = mod.exports.CHAPTER_RESUMES_BY_ID;
+  if (!map || Object.keys(map).length === 0) {
+    throw new Error("CHAPTER_RESUMES_BY_ID introuvable dans src/data/chapterResumesMap.ts");
+  }
+  return map;
+}
+
 function main() {
   const modules = loadCatalog();
+  const resumesByChapter = loadResumesMap();
 
   /** @type {Record<string, any[]>} */
   const perTrack = Object.fromEntries(TRACKS.map((t) => [t.id, []]));
@@ -217,7 +230,18 @@ function main() {
       // jamais afficher de trous (« Chapitre 3 » sans chapitre 2).
       chapitres: (m.chapitres || [])
         .sort((a, b) => (a.num || 0) - (b.num || 0))
-        .map((c, idx) => ({ ...c, num: idx + 1 })),
+        .map((c, idx) => {
+          const existingFiches = Array.isArray(c.fiches) ? [...c.fiches] : [];
+          const existingUrls = new Set(existingFiches.map((f) => f.url));
+          const mappedResumes = resumesByChapter[c.id] || [];
+          for (const res of mappedResumes) {
+            if (!existingUrls.has(res.url)) {
+              existingFiches.push(clone(res));
+              existingUrls.add(res.url);
+            }
+          }
+          return { ...c, num: idx + 1, fiches: existingFiches };
+        }),
     }));
 
     const file = join(outDir, `${track.slug}.ts`);

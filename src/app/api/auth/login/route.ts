@@ -55,6 +55,23 @@ export async function POST(req: Request) {
     // 1. Authentification des professeurs / administrateurs (strictement côté serveur)
     const adminSpec = resolveAdminByIdentifier(identifier);
     if (adminSpec) {
+      if (!adminSpec.password) {
+        const envKey =
+          adminSpec.email === "eddams@prepasciences.ma"
+            ? "ADMIN_EDDAMS_PASSWORD"
+            : "ADMIN_KHADIR_PASSWORD";
+        console.error("[API /api/auth/login] Admin password env missing in production", {
+          account: adminSpec.email,
+          envKey,
+        });
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Connexion administrateur verrouillée : configurez ${envKey} dans les variables d'environnement serveur.`,
+          },
+          { status: 503 }
+        );
+      }
       if (!password) {
         return NextResponse.json(
           { success: false, error: "Veuillez renseigner votre mot de passe." },
@@ -70,8 +87,6 @@ export async function POST(req: Request) {
           account: adminSpec.email,
           envKey,
           customEnvSet: Boolean((process.env[envKey] || "").trim()),
-          expectedLength: adminSpec.password.length,
-          receivedLength: password.length,
         });
         return NextResponse.json(
           {
@@ -191,18 +206,17 @@ export async function POST(req: Request) {
           .update({ notes: JSON.stringify(upgradedMeta) })
           .eq("id", row.id);
       }
-    } else if (password) {
-      if (password.length < 4) {
-        return NextResponse.json(
-          { success: false, error: "Le mot de passe doit comporter au moins 4 caractères." },
-          { status: 400 }
-        );
-      }
-      const upgradedMeta = { ...meta, pwd: hashPassword(password) };
-      await supabase
-        .from("profiles")
-        .update({ notes: JSON.stringify(upgradedMeta) })
-        .eq("id", row.id);
+    } else {
+      // Sécurité : un compte existant sans mot de passe ne doit jamais pouvoir être repris
+      // par un tiers en saisissant un mot de passe arbitraire.
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Aucun mot de passe n'est encore défini pour ce compte. Utilisez « Mot de passe oublié ? » ou contactez votre professeur pour le définir.",
+        },
+        { status: 401 }
+      );
     }
 
     const safeUser = mapRowToSafeProfile(row);

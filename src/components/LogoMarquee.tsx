@@ -4,9 +4,10 @@ import React, { useMemo } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { BookOpen, Atom, ExternalLink, ArrowRight } from "lucide-react";
-import { getActiveMathMarqueeItems, getActivePcCourses } from "@/data/platformCoursesSync";
-import { useCourses } from "@/context/CoursesContext";
-import { DEFAULT_TRACK } from "@/lib/tracks";
+import { getActiveMathCourses } from "@/data/mathCoursesData";
+import { getMarqueePcCoursesForTrack, type MarqueeCourseItem } from "@/data/marqueeSummary";
+import { useAuth } from "@/context/AuthContext";
+import { DEFAULT_TRACK, normalizeTrack } from "@/lib/tracks";
 
 interface LogoMarqueeProps {
   variant?: "dark" | "light";
@@ -14,13 +15,27 @@ interface LogoMarqueeProps {
 
 export default function LogoMarquee({ variant = "light" }: LogoMarqueeProps) {
   const isLight = variant === "light";
-  const { courses, trackId } = useCourses();
+  const { currentUser } = useAuth();
+  const trackId = normalizeTrack((currentUser as { filiere?: string } | null)?.filiere) || DEFAULT_TRACK;
 
-  // Synchronisation dynamique : uniquement le contenu de la filière active
-  const mathCourses = useMemo(() => getActiveMathMarqueeItems(), []);
+  // Synchronisation dynamique : uniquement le contenu de la filière active (résumé léger)
+  const mathCourses = useMemo<MarqueeCourseItem[]>(
+    () =>
+      getActiveMathCourses().map((m) => ({
+        id: m.id,
+        titre: m.titre,
+        pole: "maths",
+        poleLabel: "Mathématiques",
+        badge: m.badge || "Maths MP/TSI",
+        link: "https://quiz.anasskhadir.com/",
+        isExternal: true,
+        resourcesCount: m.coursCount + m.tdsCount,
+      })),
+    []
+  );
   const pcCourses = useMemo(
-    () => getActivePcCourses(trackId || DEFAULT_TRACK, courses),
-    [trackId, courses]
+    () => getMarqueePcCoursesForTrack(trackId),
+    [trackId]
   );
 
   // Défilement continu sans à-coups : duplication équilibrée (4x)

@@ -100,45 +100,37 @@ ALTER TABLE public.exercises ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.exercise_corrections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.fiches ENABLE ROW LEVEL SECURITY;
 
--- Politiques de lecture publique / étudiants actifs
-CREATE POLICY "Public Read Active Profiles" ON public.profiles
-  FOR SELECT USING (true);
+-- Politiques de lecture seule sur le catalogue (les écritures passent par /api/content avec SUPABASE_SERVICE_ROLE_KEY)
+-- Les tables privées (`profiles`, `professor_inbox`, `student_ai_threads`) n'ont AUCUNE politique anon/authenticated.
+REVOKE ALL ON TABLE public.profiles FROM anon, authenticated;
+
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE
+  public.chapters,
+  public.sessions,
+  public.exercises,
+  public.exercise_corrections,
+  public.fiches
+FROM anon, authenticated;
 
 CREATE POLICY "Public Read Chapters" ON public.chapters
-  FOR SELECT USING (true);
+  FOR SELECT TO anon, authenticated
+  USING (module_id IS NULL OR module_id NOT IN ('__ps_inbox__', '__ps_threads__'));
 
 CREATE POLICY "Public Read Sessions" ON public.sessions
-  FOR SELECT USING (true);
+  FOR SELECT TO anon, authenticated
+  USING (true);
 
 CREATE POLICY "Public Read Exercises" ON public.exercises
-  FOR SELECT USING (true);
+  FOR SELECT TO anon, authenticated
+  USING (true);
 
 CREATE POLICY "Public Read Corrections" ON public.exercise_corrections
-  FOR SELECT USING (true);
+  FOR SELECT TO anon, authenticated
+  USING (true);
 
 CREATE POLICY "Public Read Fiches" ON public.fiches
-  FOR SELECT USING (true);
-
--- Politiques d'écriture (la session professeur/admin est gérée applicativement par authStore)
--- IMPORTANT : les politiques basées sur auth.jwt()->>'email' bloqueraient les requêtes client
--- tant que l'authentification n'utilise pas Supabase Auth JWT.
-CREATE POLICY "App Full Access Chapters" ON public.chapters
-  FOR ALL USING (true) WITH CHECK (true);
-
-CREATE POLICY "App Full Access Sessions" ON public.sessions
-  FOR ALL USING (true) WITH CHECK (true);
-
-CREATE POLICY "App Full Access Exercises" ON public.exercises
-  FOR ALL USING (true) WITH CHECK (true);
-
-CREATE POLICY "App Full Access Corrections" ON public.exercise_corrections
-  FOR ALL USING (true) WITH CHECK (true);
-
-CREATE POLICY "App Full Access Fiches" ON public.fiches
-  FOR ALL USING (true) WITH CHECK (true);
-
-CREATE POLICY "App Full Access Profiles" ON public.profiles
-  FOR ALL USING (true) WITH CHECK (true);
+  FOR SELECT TO anon, authenticated
+  USING (true);
 
 -- Activation du Temps Réel (Supabase Realtime) pour la synchronisation instantanée étudiants/profs
 ALTER PUBLICATION supabase_realtime ADD TABLE public.chapters;
@@ -173,9 +165,7 @@ CREATE INDEX IF NOT EXISTS idx_professor_inbox_pole_status ON public.professor_i
 CREATE INDEX IF NOT EXISTS idx_professor_inbox_created ON public.professor_inbox(created_at DESC);
 
 ALTER TABLE public.professor_inbox ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "App Full Access Professor Inbox" ON public.professor_inbox
-  FOR ALL USING (true) WITH CHECK (true);
+REVOKE ALL ON TABLE public.professor_inbox FROM anon, authenticated;
 
 -- ── 9. Synchronisation Cloud des Discussions Support PrépaSciences (PC + Mobile) ──
 CREATE TABLE IF NOT EXISTS public.student_ai_threads (
@@ -193,6 +183,4 @@ CREATE INDEX IF NOT EXISTS idx_student_ai_threads_email_updated
   ON public.student_ai_threads(user_email, updated_at DESC);
 
 ALTER TABLE public.student_ai_threads ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "App Full Access Student AI Threads" ON public.student_ai_threads
-  FOR ALL USING (true) WITH CHECK (true);
+REVOKE ALL ON TABLE public.student_ai_threads FROM anon, authenticated;

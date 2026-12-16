@@ -29,12 +29,6 @@ const PC_COURSES_DATA_SUP_BASE: ModuleCoursBlock[] = [
             sous: "Support rédigé officiel par Pr. Hassan EDDAMS",
             support: "https://drive.google.com/file/d/16tTjBS1Az8HZztX2qliAzAeYtRUg5FkK/preview",
           },
-          {
-            id: "sess-elec-sup-resume",
-            titre: "Cours Résumé Général : Formulaire CPGE",
-            sous: "Mémento transversal pour les concours",
-            support: "https://drive.google.com/file/d/1SSGNCrI8dKFy0Pfk6FY3bEgfqtW_1sv_/preview",
-          },
         ],
         fiches: [],
         tds: [

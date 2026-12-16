@@ -1,6 +1,5 @@
-"use client";
-
 import React from "react";
+import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 
 interface FooterProps {
@@ -11,8 +10,8 @@ export default function Footer({ variant = "light" }: FooterProps) {
   const isLight = variant === "light";
 
   return (
-    <footer 
-      className={`py-16 border-t relative overflow-hidden transition-colors ${
+    <footer
+      className={`pt-14 pb-24 sm:py-16 border-t relative overflow-hidden transition-colors ${
         isLight
           ? "bg-white text-slate-600 border-slate-200/80"
           : "bg-gradient-to-b from-[#0b132b] via-[#091024] to-[#060a18] text-slate-300 border-white/15"
@@ -23,7 +22,7 @@ export default function Footer({ variant = "light" }: FooterProps) {
           
           {/* Brand & Affiliations */}
           <div className="md:col-span-2 space-y-4">
-            <a href="#" className="flex items-center gap-3 group inline-flex">
+            <a href="#hero" className="inline-flex items-center gap-3 group">
               <div 
                 className={`flex h-10 w-10 items-center justify-center rounded-xl p-0.5 shadow-xs ${
                   isLight
@@ -90,7 +89,7 @@ export default function Footer({ variant = "light" }: FooterProps) {
               </li>
               <li>
                 <a href="#tarifs" className={`transition-colors ${isLight ? "hover:text-purple-700" : "hover:text-cyan-400"}`}>
-                  Formules Live (300 – 600 DH/mois)
+                  Formule Live Maths (300 DH/mois)
                 </a>
               </li>
               <li>
@@ -102,6 +101,16 @@ export default function Footer({ variant = "light" }: FooterProps) {
                 <a href="#tarifs" className={`transition-colors ${isLight ? "hover:text-purple-700" : "hover:text-cyan-400"}`}>
                   Pack Double Ressources (600 DH/an)
                 </a>
+              </li>
+              <li>
+                <Link href="/eddams" className={`transition-colors ${isLight ? "hover:text-purple-700" : "hover:text-cyan-400"}`}>
+                  Pôle Physique-Chimie (Cours &amp; Annales)
+                </Link>
+              </li>
+              <li>
+                <Link href="/espace-candidats" className={`transition-colors ${isLight ? "hover:text-purple-700" : "hover:text-cyan-400"}`}>
+                  Espace Candidats
+                </Link>
               </li>
             </ul>
           </div>

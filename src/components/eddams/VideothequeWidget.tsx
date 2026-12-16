@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
 import {
   Search,
@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 import { CrestIcon } from "@/components/ui/AcademicIcons";
 import {
-  ELEARNING_PHYSICS_VIDEOS,
   ElearningVideoItem,
   FiliereCPGE,
   NiveauCPGE,
@@ -28,6 +27,8 @@ import {
   filterVideosByFiliere,
   getFiliereStats,
   OFFICIAL_SYLLABUS_FILES,
+  getCachedElearningVideos,
+  loadAllElearningVideos,
 } from "@/data/elearningPhysiqueData";
 
 interface VideothequeWidgetProps {
@@ -65,18 +66,31 @@ export function VideothequeWidget({
   const [selectedDomaine, setSelectedDomaine] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [syllabusModalOpen, setSyllabusModalOpen] = useState(false);
+  const [allVideos, setAllVideos] = useState<ElearningVideoItem[]>(() => getCachedElearningVideos());
+
+  useEffect(() => {
+    let cancelled = false;
+    loadAllElearningVideos()
+      .then((items) => {
+        if (!cancelled) setAllVideos(items);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Statistiques globales
-  const stats = useMemo(() => getFiliereStats(ELEARNING_PHYSICS_VIDEOS), []);
+  const stats = useMemo(() => getFiliereStats(allVideos), [allVideos]);
 
   // Filtrage ultra-précis selon les règles pédagogiques officielles
   const filteredVideos = useMemo(() => {
-    return filterVideosByFiliere(ELEARNING_PHYSICS_VIDEOS, selectedFiliere, {
+    return filterVideosByFiliere(allVideos, selectedFiliere, {
       niveau: selectedNiveau,
       domaine: selectedDomaine,
       searchQuery: searchQuery,
     });
-  }, [selectedFiliere, selectedNiveau, selectedDomaine, searchQuery]);
+  }, [allVideos, selectedFiliere, selectedNiveau, selectedDomaine, searchQuery]);
 
   // Regroupement par Domaine
   const groupedVideos = useMemo(() => {

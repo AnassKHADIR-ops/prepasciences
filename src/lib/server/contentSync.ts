@@ -136,9 +136,16 @@ export async function applyContentMutation(
 
     if (rows.length === 0) return result;
 
-    const onConflict = mutation.onConflict
-      ? [...mutation.onConflict.split(","), "track_id"].join(",")
-      : "id,track_id";
+    const conflictCols = mutation.onConflict
+      ? mutation.onConflict
+          .split(",")
+          .map((c) => c.trim())
+          .filter(Boolean)
+      : ["id"];
+    if (!conflictCols.includes("track_id")) {
+      conflictCols.push("track_id");
+    }
+    const onConflict = Array.from(new Set(conflictCols)).join(",");
 
     const { error } = await client.from(table).upsert(rows, { onConflict });
     if (error) throw new Error(`${table} : ${error.message}`);

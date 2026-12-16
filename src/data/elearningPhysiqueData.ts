@@ -94,9 +94,11 @@ export const OFFICIAL_SYLLABUS_FILES: OfficialSyllabusFile[] = [
   },
 ];
 
-import RAW_VIDEOS from "./elearningPhysiqueVideos.json";
-
-export const ELEARNING_PHYSICS_VIDEOS: ElearningVideoItem[] = RAW_VIDEOS as ElearningVideoItem[];
+export {
+  loadAllElearningVideos,
+  loadElearningModule,
+  getCachedElearningVideos,
+} from "./elearning/loader";
 
 /**
  * Filtre les vidéos pour une filière donnée (ex: 'PSI').

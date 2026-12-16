@@ -8,6 +8,7 @@ import React, {
   useDeferredValue,
   useSyncExternalStore,
 } from "react";
+import dynamic from "next/dynamic";
 import {
   ConcoursBlock,
   EpreuveItem,
@@ -45,7 +46,8 @@ import { DEFAULT_TRACK, type TrackId } from "@/lib/tracks";
 import type { LockCategory } from "@/components/video/FreemiumLockModal";
 import {
   getConcoursDB,
-  resetConcoursDB,
+  loadConcoursDB,
+  resetConcoursDBAsync,
   addConcoursBlock,
   editConcoursBlock,
   deleteConcoursBlock,
@@ -57,8 +59,12 @@ import {
   SOUS_THEMES_CATALOG,
   SOUS_THEME_MAP,
 } from "@/lib/concoursCorrespondances";
-import { SubjectTrainingModal } from "./SubjectTrainingModal";
 import type { PdfDocOption } from "./PdfViewerModal";
+
+const SubjectTrainingModal = dynamic(
+  () => import("./SubjectTrainingModal").then((m) => m.SubjectTrainingModal),
+  { ssr: false }
+);
 
 interface ConcoursWidgetProps {
   hasAccess?: boolean;
@@ -110,7 +116,23 @@ export function ConcoursWidget({
   // Annales de LA filière active uniquement (aucun mélange entre filières)
   const activeTrack: TrackId = trackId || DEFAULT_TRACK;
 
-  const [concoursData, setConcoursData] = useState<ConcoursBlock[]>(() => getConcoursDB(trackId || DEFAULT_TRACK));
+  const [concoursState, setConcoursState] = useState<{
+    track: FiliereConcours;
+    blocks: ConcoursBlock[];
+    loaded: boolean;
+  }>(() => {
+    const initTrack = (trackId || DEFAULT_TRACK) as FiliereConcours;
+    const initBlocks = getConcoursDB(initTrack);
+    return { track: initTrack, blocks: initBlocks, loaded: initBlocks.length > 0 };
+  });
+  const concoursData = concoursState.blocks;
+  const setConcoursData = useCallback((blocks: ConcoursBlock[], targetTrack?: FiliereConcours) => {
+    setConcoursState((prev) => ({
+      track: targetTrack ?? prev.track,
+      blocks,
+      loaded: true,
+    }));
+  }, []);
   const [localFiliere, setLocalFiliere] = useState<FiliereConcours | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearchQuery = useDeferredValue(searchQuery);
@@ -154,9 +176,30 @@ export function ConcoursWidget({
     [selectedFiliere]
   );
 
+  const isLoadingConcours = !concoursState.loaded || concoursState.track !== selectedFiliere;
+
   const refreshConcours = useCallback(() => {
-    setConcoursData(getConcoursDB(trackId || DEFAULT_TRACK));
-  }, []);
+    setConcoursData(getConcoursDB(selectedFiliere), selectedFiliere);
+  }, [selectedFiliere, setConcoursData]);
+
+  // Chargement à la demande du mini-fichier concours de LA filière active
+  useEffect(() => {
+    let cancelled = false;
+    loadConcoursDB(selectedFiliere)
+      .then((blocks) => {
+        if (!cancelled) {
+          setConcoursData(blocks, selectedFiliere);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setConcoursState((prev) => ({ ...prev, track: selectedFiliere, loaded: true }));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedFiliere, setConcoursData]);
 
   const handleSelectFiliere = useCallback(
     (fil: FiliereConcours) => {
@@ -739,7 +782,7 @@ export function ConcoursWidget({
                   type="button"
                   onClick={() => {
                     if (confirm("Réinitialiser la base locale vers le catalogue officiel purgé ?")) {
-                      setConcoursData(resetConcoursDB(trackId || DEFAULT_TRACK));
+                      void resetConcoursDBAsync(selectedFiliere).then((fresh) => setConcoursData(fresh));
                     }
                   }}
                   className="px-3 py-1.5 text-xs font-bold rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-white/15 flex items-center gap-1.5 transition-colors cursor-pointer"
@@ -1241,7 +1284,14 @@ export function ConcoursWidget({
               </button>
             </div>
           )}
-          {filteredBlocks.length === 0 ? (
+          {isLoadingConcours && concoursData.length === 0 ? (
+            <div className="p-12 text-center bg-white dark:bg-[#0d1322] rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 space-y-3">
+              <div className="w-8 h-8 mx-auto rounded-full border-2 border-purple-500 border-t-transparent animate-spin" />
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                Chargement des annales {activeFiliereInfo.shortLabel}…
+              </p>
+            </div>
+          ) : filteredBlocks.length === 0 ? (
             <div className="p-12 text-center bg-white dark:bg-[#0d1322] rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 text-slate-500 dark:text-slate-400 space-y-3">
               <p className="font-semibold text-slate-700 dark:text-slate-300">
                 Aucune épreuve de concours ({activeFiliereInfo.shortLabel}) ne correspond à ces critères.
@@ -2115,41 +2165,43 @@ export function ConcoursWidget({
         </div>
       )}
       {/* ── MODAL D'ENTRAÎNEMENT INTELLIGENT : CONCOURS CORRESPONDANTS & EXERCICES CIBLÉS ── */}
-      <SubjectTrainingModal
-        isOpen={hasAccess && Boolean(trainingTarget)}
-        block={trainingTarget?.block ?? null}
-        epreuve={trainingTarget?.epreuve ?? null}
-        allBlocks={concoursData}
-        selectedFiliere={selectedFiliere}
-        onClose={() => setTrainingTarget(null)}
-        onOpenPdf={onOpenPdf}
-        onOpenVideo={onOpenVideo}
-        onSelectSubject={(blk, ep) => setTrainingTarget({ block: blk, epreuve: ep })}
-        onFilterByTheme={(thId) => {
-          setActiveFilter("all");
-          setActiveMatiere("all");
-          setActiveTheme(thId);
-          setActiveSousTheme("all");
-          setSearchQuery("");
-          const matchingIds = filiereBlocks
-            .filter((b) => b.sujets.some((s) => (s.themes || []).includes(thId)))
-            .slice(0, 2)
-            .map((b) => b.id);
-          expandBlocksForFiliere(matchingIds);
-        }}
-        onFilterBySousTheme={(stId) => {
-          setActiveFilter("all");
-          setActiveMatiere("all");
-          setActiveTheme("all");
-          setActiveSousTheme(stId);
-          setSearchQuery("");
-          const matchingIds = filiereBlocks
-            .filter((b) => b.sujets.some((s) => (s.sousThemes || []).includes(stId)))
-            .slice(0, 2)
-            .map((b) => b.id);
-          expandBlocksForFiliere(matchingIds);
-        }}
-      />
+      {hasAccess && trainingTarget && (
+        <SubjectTrainingModal
+          isOpen={true}
+          block={trainingTarget.block}
+          epreuve={trainingTarget.epreuve}
+          allBlocks={concoursData}
+          selectedFiliere={selectedFiliere}
+          onClose={() => setTrainingTarget(null)}
+          onOpenPdf={onOpenPdf}
+          onOpenVideo={onOpenVideo}
+          onSelectSubject={(blk, ep) => setTrainingTarget({ block: blk, epreuve: ep })}
+          onFilterByTheme={(thId) => {
+            setActiveFilter("all");
+            setActiveMatiere("all");
+            setActiveTheme(thId);
+            setActiveSousTheme("all");
+            setSearchQuery("");
+            const matchingIds = filiereBlocks
+              .filter((b) => b.sujets.some((s) => (s.themes || []).includes(thId)))
+              .slice(0, 2)
+              .map((b) => b.id);
+            expandBlocksForFiliere(matchingIds);
+          }}
+          onFilterBySousTheme={(stId) => {
+            setActiveFilter("all");
+            setActiveMatiere("all");
+            setActiveTheme("all");
+            setActiveSousTheme(stId);
+            setSearchQuery("");
+            const matchingIds = filiereBlocks
+              .filter((b) => b.sujets.some((s) => (s.sousThemes || []).includes(stId)))
+              .slice(0, 2)
+              .map((b) => b.id);
+            expandBlocksForFiliere(matchingIds);
+          }}
+        />
+      )}
     </div>
   );
 }

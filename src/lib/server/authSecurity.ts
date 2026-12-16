@@ -64,9 +64,17 @@ export function normalizeEnvPassword(raw: string | undefined, envKey: string): s
   return val.normalize("NFC");
 }
 
+export function isProductionRuntime(): boolean {
+  return process.env.VERCEL === "1" || process.env.NODE_ENV === "production";
+}
+
 function getAdminAccounts(): AdminAccountSpec[] {
-  const eddamsPass = normalizeEnvPassword(process.env.ADMIN_EDDAMS_PASSWORD, "ADMIN_EDDAMS_PASSWORD") || "eddams";
-  const khadirPass = normalizeEnvPassword(process.env.ADMIN_KHADIR_PASSWORD, "ADMIN_KHADIR_PASSWORD") || "admin";
+  const rawEddams = normalizeEnvPassword(process.env.ADMIN_EDDAMS_PASSWORD, "ADMIN_EDDAMS_PASSWORD");
+  const rawKhadir = normalizeEnvPassword(process.env.ADMIN_KHADIR_PASSWORD, "ADMIN_KHADIR_PASSWORD");
+  const allowDevDefaults = !isProductionRuntime();
+  // En production, aucun mot de passe par défaut faible ("eddams"/"admin") n'est accepté.
+  const eddamsPass = rawEddams || (allowDevDefaults ? "eddams" : "");
+  const khadirPass = rawKhadir || (allowDevDefaults ? "admin" : "");
   return [
     {
       id: "00000000-0000-0000-0000-000000000000",
@@ -241,17 +249,52 @@ interface SignedSessionPayload {
   exp: number;
 }
 
+let warnedFallbackSessionSecret = false;
+
+function getPrivateServiceKeySeed(): string {
+  const candidates = [
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    process.env.SUPABASE_SECRET_KEY,
+    process.env.SUPABASE_SERVICE_KEY,
+  ];
+  for (const raw of candidates) {
+    const cleaned = (raw || "").trim();
+    if (cleaned.length >= 16 && !cleaned.startsWith("sb_publishable_")) {
+      return cleaned;
+    }
+  }
+  return "";
+}
+
 function getSessionSecret(): string {
   const configured = (process.env.AUTH_SESSION_SECRET || "").trim();
   if (configured.length >= 16) {
     return configured;
   }
-  // Secret dérivé transitoire tant que AUTH_SESSION_SECRET n'est pas configuré dans .env.local / Vercel
-  const seed =
-    (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim() ||
-    (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "").trim() ||
-    "prepasciences-local-dev-secret-change-in-production";
-  return crypto.createHash("sha256").update(`ps-session-v1:${seed}`).digest("hex");
+
+  // Jamais de dérivation depuis NEXT_PUBLIC_SUPABASE_ANON_KEY (clé publique exposée au navigateur).
+  const privateServiceKey = getPrivateServiceKeySeed();
+  if (privateServiceKey) {
+    if (isProductionRuntime() && !warnedFallbackSessionSecret) {
+      warnedFallbackSessionSecret = true;
+      console.warn(
+        "[authSecurity] AUTH_SESSION_SECRET absent : dérivation temporaire depuis la clé serveur privée. Définissez AUTH_SESSION_SECRET (>= 32 caractères) dans Vercel."
+      );
+    }
+    return crypto.createHash("sha256").update(`ps-session-v2:${privateServiceKey}`).digest("hex");
+  }
+
+  if (isProductionRuntime()) {
+    throw new Error(
+      "Configuration sécurité invalide : AUTH_SESSION_SECRET (>= 16 caractères) est obligatoire en production."
+    );
+  }
+
+  // Uniquement en développement local (NODE_ENV !== "production" et hors Vercel)
+  return crypto
+    .createHash("sha256")
+    .update("ps-session-local-dev-only-secret")
+    .digest("hex");
 }
 
 function signPayload(encodedPayload: string): string {
@@ -282,10 +325,17 @@ export function createSessionToken(user: UserProfile): string {
 
 export function verifySessionToken(token?: string | null): UserProfile | null {
   if (!token || !token.includes(".")) return null;
-  const [encoded, sig] = token.split(".");
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
   if (!encoded || !sig) return null;
 
-  const expectedSig = signPayload(encoded);
+  let expectedSig: string;
+  try {
+    expectedSig = signPayload(encoded);
+  } catch {
+    return null;
+  }
   const a = Buffer.from(sig, "utf8");
   const b = Buffer.from(expectedSig, "utf8");
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
@@ -379,19 +429,33 @@ export async function requireAdminSession(): Promise<
 
 export function getSecurityStatus(usingServiceRole: boolean): ServerSecurityStatus {
   const sessionSecret = (process.env.AUTH_SESSION_SECRET || "").trim();
-  const eddamsPass = (process.env.ADMIN_EDDAMS_PASSWORD || "").trim();
-  const khadirPass = (process.env.ADMIN_KHADIR_PASSWORD || "").trim();
+  const eddamsPass = normalizeEnvPassword(process.env.ADMIN_EDDAMS_PASSWORD, "ADMIN_EDDAMS_PASSWORD");
+  const khadirPass = normalizeEnvPassword(process.env.ADMIN_KHADIR_PASSWORD, "ADMIN_KHADIR_PASSWORD");
   return {
     httpOnlyCookie: true,
     scryptHashing: true,
     serviceRoleConfigured: usingServiceRole,
     sessionSecretConfigured: sessionSecret.length >= 16,
-    customAdminPasswordsConfigured: Boolean(eddamsPass || khadirPass),
+    customAdminPasswordsConfigured: Boolean(eddamsPass && khadirPass),
   };
 }
 
-// ── Limitation de débit anti-bruteforce (mémoire par instance Node) ──
+// ── Limitation de débit anti-bruteforce (mémoire bornée par instance Node) ──
+const MAX_RATE_BUCKET_ENTRIES = 2000;
 const rateBucket = new Map<string, { count: number; resetAt: number }>();
+
+function pruneRateBucket(now: number): void {
+  if (rateBucket.size < MAX_RATE_BUCKET_ENTRIES) return;
+  for (const [k, v] of rateBucket) {
+    if (now > v.resetAt) rateBucket.delete(k);
+  }
+  // Si toujours saturé sous attaque distribuée, éviction FIFO des entrées les plus anciennes
+  while (rateBucket.size >= MAX_RATE_BUCKET_ENTRIES) {
+    const oldestKey = rateBucket.keys().next().value;
+    if (!oldestKey) break;
+    rateBucket.delete(oldestKey);
+  }
+}
 
 export function checkRateLimit(
   key: string,
@@ -401,6 +465,7 @@ export function checkRateLimit(
   const now = Date.now();
   const existing = rateBucket.get(key);
   if (!existing || now > existing.resetAt) {
+    pruneRateBucket(now);
     rateBucket.set(key, { count: 1, resetAt: now + windowMs });
     return { allowed: true, retryAfterSec: 0 };
   }

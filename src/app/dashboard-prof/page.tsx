@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useAuth } from "@/context/AuthContext";
 import { useCourses } from "@/context/CoursesContext";
 import { StudentStatus, StudentOffer, UserProfile } from "@/types/auth";
@@ -35,7 +36,11 @@ import {
   Inbox,
 } from "lucide-react";
 import { CrestIcon } from "@/components/ui/AcademicIcons";
-import { ProfessorInboxPanel } from "@/components/dashboard/ProfessorInboxPanel";
+
+const ProfessorInboxPanel = dynamic(
+  () => import("@/components/dashboard/ProfessorInboxPanel").then((m) => m.ProfessorInboxPanel),
+  { ssr: false }
+);
 
 export default function DashboardProfPage() {
   const isMounted = useSyncExternalStore(
@@ -346,7 +351,7 @@ export default function DashboardProfPage() {
         setResetPasswordModal((prev) => ({ ...prev, isOpen: false }));
 
         const cleanPhone = student.phone.replace(/[^0-9]/g, "");
-        const waText = `Bonjour ${student.fullName},\n\nVotre mot de passe pour la plateforme Prépasciences CPGE a été réinitialisé par votre professeur :\n\n🔑 Nouveau mot de passe : ${pass}\n📧 Email : ${student.email}\n🌐 Connexion : https://prepasciences.ma/connexion\n\nBonne continuation dans vos révisions !`;
+        const waText = `Bonjour ${student.fullName},\n\nVotre mot de passe pour la plateforme Prépasciences CPGE a été réinitialisé par votre professeur :\n\n🔑 Nouveau mot de passe : ${pass}\n📧 Email : ${student.email}\n🌐 Connexion : https://www.prepasciences.com/connexion\n\nBonne continuation dans vos révisions !`;
         window.open(`https://wa.me/${cleanPhone || "212600000000"}?text=${encodeURIComponent(waText)}`, "_blank");
       } else {
         showToast("error", res.error || "Erreur lors de la sauvegarde.");

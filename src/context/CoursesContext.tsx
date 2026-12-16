@@ -3,6 +3,7 @@
 import React, {
   createContext,
   useContext,
+  useId,
   useState,
   useEffect,
   useRef,
@@ -16,10 +17,10 @@ import {
   SessionSupportItem,
   ChapitreItem,
 } from "@/types/courses";
-import { getStaticModules } from "@/data/tracks";
 import { DEFAULT_TRACK, TrackId, normalizeTrack } from "@/lib/tracks";
 import {
   getCoursesDB,
+  ensureTrackCatalogLoaded,
   addSessionToChapter,
   updateSessionInChapter,
   deleteSessionFromChapter,
@@ -206,17 +207,21 @@ function readPreferredTrack(user: { filiere?: string } | null): TrackId {
  * de filière, les autres fournisseurs s'alignent sur la même (sans recharger
  * ni mélanger les catalogues).
  */
-function useTrackBinding(loadTrack: (track: TrackId) => void) {
+function useTrackBinding(
+  loadTrack: (track: TrackId, broadcast?: boolean) => void,
+  instanceId: string
+) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const onTrackChange = (event: Event) => {
-      const detail = (event as CustomEvent<{ track?: string }>).detail;
+      const detail = (event as CustomEvent<{ track?: string; source?: string }>).detail;
+      if (detail?.source === instanceId) return;
       const next = normalizeTrack(detail?.track);
-      if (next) loadTrack(next);
+      if (next) loadTrack(next, false);
     };
     window.addEventListener(TRACK_BINDING_EVENT, onTrackChange);
     return () => window.removeEventListener(TRACK_BINDING_EVENT, onTrackChange);
-  }, [loadTrack]);
+  }, [loadTrack, instanceId]);
 }
 
 /** Aligne la filière sur l'URL / le profil, sans setState synchrone dans l'effet. */
@@ -264,38 +269,71 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
   const courses = catalog.courses;
   const chapterOrderByLevel = catalog.order;
 
+  const instanceId = useId();
+
   /**
    * Bascule atomique de filière : catalogue + ordre de la NOUVELLE filière sont
    * installés dans le même état React. Aucune donnée de l'ancienne filière ne
    * survit au changement (isolation stricte à l'écran).
    */
-  const loadTrack = useCallback((track: TrackId) => {
-    setCatalog({
-      track,
-      courses: getCoursesDB(track),
-      order: getChapterOrderByLevel(track),
-    });
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent(TRACK_BINDING_EVENT, { detail: { track } }));
-    }
-  }, []);
+  const loadTrack = useCallback(
+    (track: TrackId, broadcast = true) => {
+      setCatalog((prev) => {
+        if (prev.track === track && prev.courses.length > 0) return prev;
+        return {
+          track,
+          courses: getCoursesDB(track),
+          order: getChapterOrderByLevel(track),
+        };
+      });
+      if (broadcast && typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent(TRACK_BINDING_EVENT, {
+            detail: { track, source: instanceId },
+          })
+        );
+      }
+    },
+    [instanceId]
+  );
 
   const setTrackId = useCallback(
     (track: TrackId) => {
       if (track === trackId) return;
       // Mise à jour immédiate (aucun rendu intermédiaire avec l'ancienne filière)
-      loadTrack(track);
+      loadTrack(track, true);
     },
     [trackId, loadTrack]
   );
 
   // Plusieurs instances de <CoursesProvider> ne doivent pas rester désynchronisées :
-  // toute autre instance écoute cet événement et applique la même filière.
-  useTrackBinding(loadTrack);
+  // toute autre instance écoute cet événement et applique la même filière (sans reboucler).
+  useTrackBinding(loadTrack, instanceId);
 
   // Changement d'URL (?filiere=...) ou de compte connecté : on s'aligne sur la
   // filière demandée, dans une microtâche (jamais pendant le rendu du parent).
   useApplyPreferredTrack(loadTrack, currentUser as { filiere?: string } | null, pathname);
+
+  // Chargement à la demande du mini-catalogue statique de LA filière active
+  useEffect(() => {
+    let cancelled = false;
+    void ensureTrackCatalogLoaded(trackId).then((loaded) => {
+      if (!cancelled && loaded.length > 0) {
+        setCatalog((prev) =>
+          prev.track === trackId
+            ? {
+                ...prev,
+                courses: loaded,
+                order: getChapterOrderByLevel(trackId),
+              }
+            : prev
+        );
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [trackId]);
 
   const setCourses = useCallback((next: ModuleCoursBlock[]) => {
     setCatalog((prev) => ({ ...prev, courses: next }));
@@ -353,7 +391,7 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
         syncInFlightRef.current = false;
       }
     },
-    [canPublishToCloud]
+    [canPublishToCloud, trackId, setCourses, setChapterOrderByLevel]
   );
 
   // 1. Synchronisation initiale & à chaque changement de compte (uniquement sur les routes Cours / Dashboard)

@@ -3,8 +3,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCourses } from "@/context/CoursesContext";
-import { DEFAULT_TRACK } from "@/lib/tracks";
+import { DEFAULT_TRACK, normalizeTrack, type TrackId } from "@/lib/tracks";
 import {
   X,
   Send,
@@ -172,12 +171,42 @@ function mergeLocalAndCloudThreads(
     .slice(0, 30);
 }
 
-export function AiTutorWidget() {
+export interface AiTutorWidgetProps {
+  initialOpen?: boolean;
+  initialSupportPayload?: SupportOpenPayload | null;
+}
+
+export function AiTutorWidget({
+  initialOpen = false,
+  initialSupportPayload = null,
+}: AiTutorWidgetProps = {}) {
   const pathname = usePathname();
-  const { trackId: contextTrackId } = useCourses();
-  const studentTrack = contextTrackId || DEFAULT_TRACK;
   const router = useRouter();
   const { currentUser } = useAuth();
+  const [studentTrack, setStudentTrack] = useState<TrackId>(() => {
+    if (typeof window !== "undefined") {
+      const fromUrl = normalizeTrack(new URLSearchParams(window.location.search).get("filiere"));
+      if (fromUrl) return fromUrl;
+    }
+    return normalizeTrack((currentUser as { filiere?: string } | null)?.filiere) || DEFAULT_TRACK;
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncTrack = () => {
+      const fromUrl = normalizeTrack(new URLSearchParams(window.location.search).get("filiere"));
+      const fromProfile = normalizeTrack((currentUser as { filiere?: string } | null)?.filiere);
+      setStudentTrack(fromUrl || fromProfile || DEFAULT_TRACK);
+    };
+    syncTrack();
+    const onTrackChange = (evt: Event) => {
+      const next = normalizeTrack((evt as CustomEvent<{ track?: string }>).detail?.track);
+      if (next) setStudentTrack(next);
+    };
+    window.addEventListener("prepasciences:track-change", onTrackChange);
+    return () => window.removeEventListener("prepasciences:track-change", onTrackChange);
+  }, [pathname, currentUser]);
+
   const userEmail = currentUser?.email?.trim().toLowerCase() || "";
 
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -190,7 +219,7 @@ export function AiTutorWidget() {
   const titleId = useId();
   const inputId = useId();
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState<boolean>(initialOpen || Boolean(initialSupportPayload));
   const [activeView, setActiveView] = useState<DrawerView>("chat");
   const [historyFilter, setHistoryFilter] = useState<"all" | ThreadPole>("all");
   const [showCallout, setShowCallout] = useState(false);
@@ -202,14 +231,14 @@ export function AiTutorWidget() {
 
   // Contexte de chapitre actif (déclenché par le bouton "Question sur ce chapitre" dans /eddams)
   const [activeChapterContext, setActiveChapterContext] =
-    useState<AiChapterContext | null>(null);
+    useState<AiChapterContext | null>(initialSupportPayload?.chapterContext ?? null);
 
   // Historique persistant + synchronisation Cloud Supabase (PC + Mobile)
   const [threads, setThreads] = useState<SupportThread[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [cloudSynced, setCloudSynced] = useState(false);
 
-  const [inputValue, setInputValue] = useState("");
+  const [inputValue, setInputValue] = useState(initialSupportPayload?.prefillPrompt ?? "");
   const [pendingImage, setPendingImage] = useState<{
     attachment: AiImageAttachment;
     previewUrl: string;

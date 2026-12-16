@@ -105,7 +105,7 @@ export function getEmbedUrl(url: string | null | undefined): string {
   // PDF hébergé ailleurs : le visualiseur natif du navigateur est ouvert sans
   // barre d'outils (`#toolbar=0`), donc sans bouton d'enregistrement.
   if (/\.pdf($|\?)/i.test(str)) {
-    return `${str.split("#")[0]}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`;
+    return `${str.split("#")[0]}#toolbar=0&navpanes=0&view=FitH`;
   }
 
   return str;

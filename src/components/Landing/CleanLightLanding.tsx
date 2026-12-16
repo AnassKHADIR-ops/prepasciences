@@ -300,7 +300,7 @@ export function CleanLightLanding() {
               <div className="lg:col-span-5 flex items-end justify-center lg:justify-start">
                 <div className="relative w-full max-w-[340px] sm:max-w-[400px] lg:max-w-[430px]">
                   <Image
-                    src="/profs/prof-pc-hd.svg"
+                    src="/profs/prof-pc-hd.webp"
                     alt="Pr. Hassan Eddams - Professeur Agrégé de Physique-Chimie CPGE"
                     width={1023}
                     height={1312}
@@ -619,7 +619,7 @@ export function CleanLightLanding() {
               <div className="lg:col-span-5 flex items-end justify-center lg:justify-end order-1 lg:order-2">
                 <div className="relative w-full max-w-[380px] sm:max-w-[460px] lg:max-w-none flex justify-center lg:justify-end items-end">
                   <Image
-                    src="/profs/prof-maths.png"
+                    src="/profs/prof-maths.webp"
                     alt="Pr. Anass Khadir - Professeur Agrégé de Mathématiques CPGE"
                     width={1085}
                     height={1450}
@@ -735,7 +735,7 @@ export function CleanLightLanding() {
             Tarifs &amp; Inscriptions
           </h2>
           <p className="text-slate-600 text-sm sm:text-base font-normal max-w-2xl mx-auto">
-            Choisissez entre l&apos;<strong>accompagnement Live hebdomadaire</strong> (par mois) ou l&apos;<strong>accès annuel aux ressources de la plateforme</strong> sans assister aux Live (400 DH/an par matière, 600 DH/an pour les deux).
+            Choisissez entre l&apos;<strong>accompagnement Live hebdomadaire en Maths</strong> (300 DH/mois) ou l&apos;<strong>accès annuel aux ressources de la plateforme</strong> sans assister aux Live (400 DH/an par matière, 600 DH/an pour les deux).
           </p>
         </motion.div>
 
@@ -761,10 +761,10 @@ export function CleanLightLanding() {
             >
               <span className="inline-flex items-center gap-1.5">
                 <Radio className="h-4 w-4 shrink-0" />
-                <span>Séances Live + Suivi</span>
+                <span>Live Maths + Suivi</span>
               </span>
               <span className="text-[11px] font-mono opacity-90">
-                300–600 DH/mois
+                300 DH/mois
               </span>
             </button>
 
@@ -793,8 +793,8 @@ export function CleanLightLanding() {
           </div>
         </div>
 
-        {/* Sélecteur Mobile : Choix Formule */}
-        <div className="flex md:hidden items-center justify-center p-1 rounded-xl bg-slate-100 border border-slate-200 mb-6 w-full max-w-sm mx-auto shadow-2xs">
+        {/* Sélecteur Mobile : Choix Formule (uniquement pour l'offre annuelle, l'offre mensuelle n'a qu'une carte) */}
+        <div className={`${pricingMode === "ressources" ? "flex" : "hidden"} md:hidden items-center justify-center p-1 rounded-xl bg-slate-100 border border-slate-200 mb-6 w-full max-w-sm mx-auto shadow-2xs`}>
           <button
             type="button"
             onClick={() => setActivePlanMobile("double")}
@@ -804,7 +804,7 @@ export function CleanLightLanding() {
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            {pricingMode === "live" ? "★ Pack Double (600 DH)" : "★ 2 Matières (600 DH/an)"}
+            ★ 2 Matières (600 DH/an)
           </button>
           <button
             type="button"
@@ -815,7 +815,7 @@ export function CleanLightLanding() {
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            {pricingMode === "live" ? "Maths (300 DH)" : "Maths (400 DH/an)"}
+            Maths (400 DH/an)
           </button>
           <button
             type="button"
@@ -826,7 +826,7 @@ export function CleanLightLanding() {
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            {pricingMode === "live" ? "Physique (300 DH)" : "PC (400 DH/an)"}
+            PC (400 DH/an)
           </button>
         </div>
 
@@ -838,8 +838,8 @@ export function CleanLightLanding() {
           hidden={pricingMode !== "live" ? ("until-found" as unknown as boolean) : undefined}
         >
         <div>
-        {/* 3 Cartes Tarifaires Live */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+        {/* Offre mensuelle Live : Maths uniquement */}
+        <div className="grid grid-cols-1 max-w-md mx-auto gap-6 items-stretch">
           
           {/* Card 1 : Maths Seule */}
           <motion.div 
@@ -847,9 +847,7 @@ export function CleanLightLanding() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-40px" }}
             transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-            className={`rounded-3xl border border-slate-200 bg-white p-6 sm:p-7 flex-col justify-between shadow-xs hover:shadow-md hover:border-amber-300 transition-all ${
-              activePlanMobile === "maths" ? "flex" : "hidden md:flex"
-            }`}
+            className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-7 flex flex-col justify-between shadow-xs hover:shadow-md hover:border-amber-300 transition-all"
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between">
@@ -908,153 +906,6 @@ export function CleanLightLanding() {
               >
                 <MessageCircle className="h-4 w-4 text-amber-700" />
                 <span>S&apos;inscrire en Maths (300 DH)</span>
-              </a>
-            </div>
-          </motion.div>
-
-          {/* Card 2 : Pack Double Intégral (Recommandé) */}
-          <motion.div 
-            initial={{ opacity: 0, y: 28, scale: 0.98 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 0.7, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className={`rounded-3xl border-2 border-purple-500 bg-white p-6 sm:p-7 flex-col justify-between relative shadow-lg hover:shadow-xl transition-all ${
-              activePlanMobile === "double" ? "flex" : "hidden md:flex"
-            }`}
-          >
-            {/* Top Floating Badge */}
-            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-gradient-to-r from-purple-700 via-indigo-600 to-purple-700 text-white font-extrabold text-[11px] tracking-wide uppercase shadow-sm flex items-center gap-1.5 whitespace-nowrap">
-              <Star className="h-3.5 w-3.5 fill-white" />
-              <span>Formule Recommandée · 4 Séances / Semaine</span>
-            </div>
-
-            <div className="space-y-4 pt-2">
-              <div className="flex items-center justify-between">
-                <span className="inline-block px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900 text-xs font-mono font-bold uppercase border border-purple-200">
-                  Pack Double Intégral (Maths + PC)
-                </span>
-              </div>
-
-              <div>
-                <h3 className="text-xl font-black text-slate-900">Pack Double Excellence</h3>
-                <p className="text-xs text-purple-800 font-semibold mt-0.5">
-                  Préparation simultanée aux 2 matières clés des écrits et oraux.
-                </p>
-              </div>
-
-              <div className="pt-2">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-4xl font-black text-purple-800 font-mono">
-                    600 DH
-                  </span>
-                  <span className="text-slate-500 text-xs font-mono font-bold">/ mois</span>
-                </div>
-              </div>
-
-              <ul className="space-y-2.5 pt-4 text-xs text-slate-700 border-t border-slate-100">
-                <li className="flex items-center gap-2 font-bold text-purple-900">
-                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
-                  <span>4 Séances Live interactives / semaine</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
-                  <span>Accompagnement direct par les 2 professeurs agrégés</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
-                  <span>Maths (Khadir) + Physique-Chimie (Eddams)</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
-                  <span>Préparation écrits CNC + Mines-Ponts + CCINP + Centrale</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
-                  <span>2 Groupes WhatsApp d&apos;entraide 7j/7</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="pt-6">
-              <a
-                href="https://wa.me/212716314673?text=Bonjour,%20je%20souhaite%20m'inscrire%20au%20Pack%20Double%20Int%C3%A9gral%20(Maths%20%2B%20PC%20%C3%A0%20600%20DH)"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 w-full py-3.5 px-4 rounded-xl font-bold text-xs bg-purple-700 hover:bg-purple-800 text-white shadow-xs transition-all"
-              >
-                <MessageCircle className="h-4 w-4 text-white" />
-                <span>Rejoindre le Pack Double (600 DH)</span>
-              </a>
-            </div>
-          </motion.div>
-
-          {/* Card 3 : Physique Seule */}
-          <motion.div 
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 0.6, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className={`rounded-3xl border border-slate-200 bg-white p-6 sm:p-7 flex-col justify-between shadow-xs hover:shadow-md hover:border-purple-300 transition-all ${
-              activePlanMobile === "pc" ? "flex" : "hidden md:flex"
-            }`}
-          >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="inline-block px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-800 text-xs font-mono font-bold uppercase border border-purple-200">
-                  Pôle PC · Hassan Eddams
-                </span>
-                <span className="text-[10px] font-mono text-slate-500 font-semibold">Sans engagement</span>
-              </div>
-
-              <div>
-                <h3 className="text-xl font-bold text-slate-900">Formule Physique Seule</h3>
-                <p className="text-xs text-slate-600 mt-0.5">
-                  Toutes les filières CPGE (MP, PC, PSI, TSI...).
-                </p>
-              </div>
-
-              <div className="pt-2">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-4xl font-black text-slate-900 font-mono">
-                    300 DH
-                  </span>
-                  <span className="text-slate-500 text-xs font-mono font-bold">/ mois</span>
-                </div>
-              </div>
-
-              <ul className="space-y-2.5 pt-4 text-xs text-slate-700 border-t border-slate-100">
-                <li className="flex items-center gap-2 font-semibold text-slate-900">
-                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
-                  <span>2 Séances Live / sem (Lundi &amp; Samedi 20h)</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
-                  <span>Ondes, Quantique, Électromagnétisme, Thermodynamique</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
-                  <span>Polycopiés officiels rédigés par Hassan Eddams</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
-                  <span>Correction des devoirs surveillés et sessions CNC</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-purple-600 shrink-0" />
-                  <span>Groupe WhatsApp 7j/7 avec Hassan Eddams</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="pt-6">
-              <a
-                href="https://wa.me/212721729799?text=Bonjour%20Professeur%20Hassan%20Eddams,%20je%20souhaite%20m'inscrire%20%C3%A0%20la%20Formule%20Physique%20(300%20DH)"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl font-bold text-xs bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 transition-all shadow-2xs"
-              >
-                <MessageCircle className="h-4 w-4 text-purple-700" />
-                <span>S&apos;inscrire en Physique (300 DH)</span>
               </a>
             </div>
           </motion.div>
@@ -1321,7 +1172,7 @@ export function CleanLightLanding() {
               Envie d&apos;assister aux séances Live interactives + suivi WhatsApp 7j/7 ?
             </p>
             <p className="text-xs text-slate-600">
-              Nos formules avec Live hebdomadaires sont disponibles à <strong className="text-[#162A4A]">300 DH / mois</strong> par matière ou <strong className="text-[#162A4A]">600 DH / mois</strong> (Pack Double).
+              Notre formule Live hebdomadaire en Maths est disponible à <strong className="text-[#162A4A]">300 DH / mois</strong>.
             </p>
           </div>
           <button
@@ -1329,7 +1180,7 @@ export function CleanLightLanding() {
             onClick={() => setPricingMode("live")}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#162A4A] hover:bg-purple-800 text-white text-xs font-bold whitespace-nowrap transition-colors shadow-xs cursor-pointer"
           >
-            <span>Voir les formules Live</span>
+            <span>Voir la formule Live Maths</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
