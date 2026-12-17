@@ -2358,6 +2358,153 @@ dialog.ps-prog-dialog::backdrop {
   }
 }
 
+/* ==========================================================================
+   ESPACE PERSONNEL ÉTUDIANT & AIGUILLE DE MAÎTRISE (SÉPARÉ DU PROGRAMME)
+   ========================================================================== */
+
+.ps-ws-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  color: #1e2a5a;
+  background: linear-gradient(135deg, #f3f1ff 0%, #ebe8ff 100%);
+  border: 1px solid rgba(91, 33, 182, 0.22);
+  box-shadow: 0 1px 2px rgba(91, 33, 182, 0.06);
+  transition:
+    background-color 0.22s var(--ps-ease),
+    border-color 0.22s var(--ps-ease),
+    box-shadow 0.22s var(--ps-ease),
+    transform 0.22s var(--ps-ease);
+}
+
+.ps-ws-btn:hover {
+  color: #3b1482;
+  background: linear-gradient(135deg, #eae4ff 0%, #dfd6ff 100%);
+  border-color: rgba(91, 33, 182, 0.42);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(91, 33, 182, 0.14);
+}
+
+.ps-ws-btn:active {
+  transform: translateY(0);
+}
+
+.ps-ws-btn:focus-visible {
+  outline: 2px solid #5b21b6;
+  outline-offset: 2px;
+}
+
+.dark .ps-ws-btn {
+  color: #ddd6fe;
+  background: linear-gradient(135deg, rgba(91, 33, 182, 0.24) 0%, rgba(59, 31, 122, 0.34) 100%);
+  border-color: rgba(167, 139, 250, 0.28);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.dark .ps-ws-btn:hover {
+  color: #ede9fe;
+  background: linear-gradient(135deg, rgba(109, 40, 217, 0.32) 0%, rgba(76, 29, 149, 0.42) 100%);
+  border-color: rgba(196, 181, 253, 0.5);
+  box-shadow: 0 6px 16px rgba(109, 40, 217, 0.22);
+}
+
+/* Animation fluide de l'aiguille de maîtrise (respecte prefers-reduced-motion) */
+.ps-mastery-needle {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-mastery-needle {
+    transition: none;
+  }
+}
+
+/* Curseur natif accessible pour l'aiguille de maîtrise (Modern Web Guidance) */
+input[type="range"].ps-mastery-range {
+  --slider-track-size: 0.45rem;
+  --slider-thumb-size: 1.25rem;
+  --slider-track-radius: 999px;
+  --slider-thumb-radius: 50%;
+  --slider-track-color: #cbd5e1;
+  --slider-fill-color: #5b21b6;
+  --slider-thumb-color: var(--slider-fill-color);
+  --slider-direction: to right;
+  --attr-min: 0;
+  --attr-max: 5;
+  --control-value: 0;
+  --slider-progress: calc(
+    (var(--control-value) - var(--attr-min)) /
+    (var(--attr-max) - var(--attr-min)) * 100%
+  );
+
+  appearance: none;
+  -webkit-appearance: none;
+  inline-size: 100%;
+  block-size: 2.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.dark input[type="range"].ps-mastery-range {
+  --slider-track-color: #334155;
+}
+
+input[type="range"].ps-mastery-range::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: linear-gradient(
+    var(--slider-direction),
+    var(--slider-fill-color) var(--slider-progress),
+    var(--slider-track-color) var(--slider-progress)
+  );
+}
+
+input[type="range"].ps-mastery-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  border: 2.5px solid #ffffff;
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+}
+
+input[type="range"].ps-mastery-range::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-track-color);
+}
+
+input[type="range"].ps-mastery-range::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-fill-color);
+}
+
+input[type="range"].ps-mastery-range::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 2.5px solid #ffffff;
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+}
+
+input[type="range"].ps-mastery-range:focus-visible {
+  outline: 2px solid var(--slider-fill-color);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   dialog.ps-prog-dialog,
   dialog.ps-prog-dialog::backdrop {

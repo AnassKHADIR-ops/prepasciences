@@ -184,3 +184,27 @@ CREATE INDEX IF NOT EXISTS idx_student_ai_threads_email_updated
 
 ALTER TABLE public.student_ai_threads ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.student_ai_threads FROM anon, authenticated;
+
+-- ── 10. Espace Personnel Étudiant par Chapitre (Maîtrise + Exercices à traiter + Notes) ──
+CREATE TABLE IF NOT EXISTS public.student_chapter_workspace (
+  id TEXT PRIMARY KEY,
+  user_id TEXT,
+  user_email TEXT NOT NULL,
+  track_id TEXT NOT NULL DEFAULT 'MP',
+  chapter_id TEXT NOT NULL,
+  mastery_level SMALLINT NOT NULL DEFAULT 0 CHECK (mastery_level >= 0 AND mastery_level <= 5),
+  items JSONB NOT NULL DEFAULT '[]'::jsonb,
+  free_notes TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT uq_student_chapter_workspace UNIQUE (user_email, track_id, chapter_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_scw_user_track
+  ON public.student_chapter_workspace(user_email, track_id);
+
+CREATE INDEX IF NOT EXISTS idx_scw_user_id
+  ON public.student_chapter_workspace(user_id);
+
+ALTER TABLE public.student_chapter_workspace ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.student_chapter_workspace FROM anon, authenticated;

@@ -32,6 +32,7 @@ BEGIN
     'profiles',
     'professor_inbox',
     'student_ai_threads',
+    'student_chapter_workspace',
     'teacher_tracks',
     '_backup_chapters_2026',
     '_backup_sessions_2026',

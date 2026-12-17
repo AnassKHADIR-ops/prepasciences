@@ -45,6 +45,10 @@ import {
   type TrackProgrammeMap,
 } from "@/data/programmes";
 import { ProgrammeOfficielDrawer } from "./ProgrammeOfficielDrawer";
+import { StudentChapterWorkspaceDrawer } from "./StudentChapterWorkspaceDrawer";
+import { MasteryNeedleMini } from "./MasteryGauge";
+import { useStudentWorkspace } from "@/hooks/useStudentWorkspace";
+import { getMasteryMeta } from "@/types/studentWorkspace";
 import { openSupportWithChapter } from "@/lib/supportEvents";
 import {
   CrestIcon,
@@ -2358,6 +2362,17 @@ export function CoursesWidget({
     moduleTitle?: string;
   } | null>(null);
 
+  // Espace personnel étudiant par chapitre (aiguille de maîtrise + exercices/notes structurés)
+  // Volontairement séparé du Programme Officiel et sauvegardé par étudiant sur Supabase.
+  const [workspaceModal, setWorkspaceModal] = useState<{
+    chapterId: string;
+    chapterTitle: string;
+    moduleTitle?: string;
+  } | null>(null);
+  const [masteryFilter, setMasteryFilter] = useState<
+    "all" | "weak" | "medium" | "strong" | "has_notes"
+  >("all");
+
   useEffect(() => {
     let cancelled = false;
     loadTrackProgrammes(activeTrackId)
@@ -2380,6 +2395,8 @@ export function CoursesWidget({
   const router = useRouter();
   const goToTrack = (next: TrackId) => {
     setProgrammeModal(null);
+    setWorkspaceModal(null);
+    setMasteryFilter("all");
     setTrackId(next);
     const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
     params.set("filiere", next);
@@ -2393,10 +2410,20 @@ export function CoursesWidget({
     () => true,
     () => false
   );
-  const { isTeacher, isAdmin, teacherViewMode, toggleTeacherViewMode } = useAuth();
+  const { currentUser, isTeacher, isAdmin, teacherViewMode, toggleTeacherViewMode } = useAuth();
+  const activeCurrentUser = isMounted ? currentUser : null;
   const activeIsTeacher = isMounted && isTeacher;
   const activeIsAdmin = isMounted && isAdmin;
   const isTeacherView = (activeIsTeacher || activeIsAdmin) && teacherViewMode === "teacher";
+
+  const {
+    workspaces: studentWorkspaces,
+    syncState: workspaceSyncState,
+    storageBackend: workspaceStorageBackend,
+    isAuthenticatedForWorkspace,
+    getChapterWorkspace,
+    updateChapterWorkspace,
+  } = useStudentWorkspace(activeTrackId, activeCurrentUser?.email ?? null);
 
   const [localNiveau, setLocalNiveau] = useState<"sup" | "spe" | null>(() => {
     if (initialNiveau) return initialNiveau;
@@ -2786,7 +2813,42 @@ export function CoursesWidget({
 
   const deferredSearchQuery = useDeferredValue(searchQuery);
 
-  // Filtrage par module et recherche textuelle
+  // Synthèse globale de la maîtrise et du carnet personnel sur les chapitres affichés
+  const masterySummary = useMemo(() => {
+    let rated = 0;
+    let weak = 0;
+    let medium = 0;
+    let strong = 0;
+    let pendingItems = 0;
+    let chaptersWithNotes = 0;
+
+    for (const ch of allChapters) {
+      const ws = studentWorkspaces[ch.id];
+      if (!ws) continue;
+      if (ws.masteryLevel > 0) rated += 1;
+      if (ws.masteryLevel === 1 || ws.masteryLevel === 2) weak += 1;
+      else if (ws.masteryLevel === 3) medium += 1;
+      else if (ws.masteryLevel >= 4) strong += 1;
+
+      const openCount = ws.items.filter((it) => it.status !== "done").length;
+      pendingItems += openCount;
+      if (ws.items.length > 0 || ws.freeNotes.trim().length > 0) {
+        chaptersWithNotes += 1;
+      }
+    }
+
+    return {
+      total: allChapters.length,
+      rated,
+      weak,
+      medium,
+      strong,
+      pendingItems,
+      chaptersWithNotes,
+    };
+  }, [allChapters, studentWorkspaces]);
+
+  // Filtrage par module, recherche textuelle et niveau de maîtrise personnel
   const filteredChapters = useMemo(() => {
     const q = deferredSearchQuery.trim().toLowerCase();
     return allChapters.filter((ch) => {
@@ -2797,9 +2859,20 @@ export function CoursesWidget({
         (ch.description ? ch.description.toLowerCase().includes(q) : false) ||
         (ch.moduleTitre ? ch.moduleTitre.toLowerCase().includes(q) : false) ||
         String(ch.num).includes(q);
-      return matchesMod && matchesSearch;
+      if (!matchesMod || !matchesSearch) return false;
+      if (masteryFilter === "all") return true;
+
+      const ws = studentWorkspaces[ch.id];
+      const level = ws?.masteryLevel ?? 0;
+      if (masteryFilter === "weak") return level === 1 || level === 2;
+      if (masteryFilter === "medium") return level === 3;
+      if (masteryFilter === "strong") return level >= 4;
+      if (masteryFilter === "has_notes") {
+        return Boolean(ws && (ws.items.length > 0 || ws.freeNotes.trim().length > 0));
+      }
+      return true;
     });
-  }, [allChapters, activeModule, deferredSearchQuery]);
+  }, [allChapters, activeModule, deferredSearchQuery, masteryFilter, studentWorkspaces]);
 
   // Glisser-déposer (Drag & Drop) des chapitres pour réorganisation libre par le professeur
   const [draggedChapterId, setDraggedChapterId] = useState<string | null>(null);
@@ -3814,6 +3887,92 @@ export function CoursesWidget({
                     </div>
                   </div>
                 </div>
+                {/* Barre compacte de suivi personnel & filtres d'auto-évaluation (séparée du programme) */}
+                {allChapters.length > 0 && (
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#F5F3FF]/90 via-white to-[#F8FAFC] dark:from-[#131830] dark:via-[#0E1525] dark:to-[#0E1525] border border-indigo-200/75 dark:border-purple-500/25">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#3B1F7A] dark:text-purple-200">
+                        <MasteryNeedleMini
+                          level={
+                            masterySummary.rated === 0
+                              ? 0
+                              : masterySummary.strong >= masterySummary.weak
+                              ? 4
+                              : 2
+                          }
+                          className="w-6 h-[15px]"
+                        />
+                        <span>Mon suivi &amp; Maîtrise</span>
+                      </span>
+
+                      <span className="text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                        <strong className="text-slate-900 dark:text-white font-bold">
+                          {masterySummary.rated}/{masterySummary.total}
+                        </strong>{" "}
+                        évalués
+                        {masterySummary.pendingItems > 0 && (
+                          <>
+                            {" · "}
+                            <strong className="text-[#5B21B6] dark:text-purple-300 font-bold">
+                              {masterySummary.pendingItems}
+                            </strong>{" "}
+                            à traiter
+                          </>
+                        )}
+                      </span>
+
+                      {isAuthenticatedForWorkspace && (
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                            workspaceSyncState === "synced"
+                              ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-500/30"
+                              : "bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                          }`}
+                          title="Votre base de maîtrise et vos notes sont isolées par compte étudiant sur Supabase"
+                        >
+                          <Cloud className="w-3 h-3" />
+                          <span>
+                            {workspaceSyncState === "saving"
+                              ? "Enregistrement…"
+                              : workspaceSyncState === "synced"
+                              ? "Supabase"
+                              : "Perso"}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+
+                    <div
+                      role="group"
+                      aria-label="Filtrer par niveau de maîtrise personnel"
+                      className="flex items-center gap-1.5 flex-wrap"
+                    >
+                      {(
+                        [
+                          { id: "all", label: "Tous" },
+                          { id: "weak", label: `À renforcer (${masterySummary.weak})` },
+                          { id: "medium", label: `Moyen (${masterySummary.medium})` },
+                          { id: "strong", label: `Maîtrisés (${masterySummary.strong})` },
+                          { id: "has_notes", label: `Carnet (${masterySummary.chaptersWithNotes})` },
+                        ] as const
+                      ).map((pill) => (
+                        <button
+                          key={pill.id}
+                          type="button"
+                          aria-pressed={masteryFilter === pill.id}
+                          onClick={() => setMasteryFilter(pill.id)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                            masteryFilter === pill.id
+                              ? "bg-[#5B21B6] dark:bg-purple-600 text-white border-transparent shadow-2xs"
+                              : "bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border-slate-200/90 dark:border-slate-700 hover:border-purple-300 dark:hover:border-purple-500/50"
+                          }`}
+                        >
+                          {pill.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* 4. LISTE DES CHAPITRES ACCORDÉON MINIMALISTE + DRAG & DROP ENSEIGNANT */}
@@ -3857,6 +4016,11 @@ export function CoursesWidget({
                     aiSpotlight.chapterId === chapter.id && !aiSpotlight.tdId;
                   const chapterProgramme = trackProgrammes?.[chapter.id] ?? null;
                   const isHorsProgramme = chapterProgramme?.status === "hors_programme";
+                  const chapterWorkspace = getChapterWorkspace(chapter.id);
+                  const chapterMasteryMeta = getMasteryMeta(chapterWorkspace.masteryLevel);
+                  const chapterPendingCount = chapterWorkspace.items.filter(
+                    (it) => it.status !== "done"
+                  ).length;
 
                   return (
                     <article
@@ -4009,8 +4173,41 @@ export function CoursesWidget({
                           </button>
                         </h3>
 
-                        {/* Actions droite : Bouton Programme Officiel + Chevron accordéon à l'extrémité droite */}
-                        <div className="flex items-center gap-2 shrink-0">
+                        {/* Actions droite : Aiguille Maîtrise & Carnet (séparé) + Programme Officiel + Chevron */}
+                        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setWorkspaceModal({
+                                chapterId: chapter.id,
+                                chapterTitle: chapter.titre,
+                                moduleTitle: chapter.moduleName || chapter.moduleTitre,
+                              })
+                            }
+                            aria-label={`Ouvrir mon carnet et mon aiguille de maîtrise pour ${chapter.titre} (${chapterMasteryMeta.label})`}
+                            title={`Mon carnet & maîtrise (${chapterMasteryMeta.label}${chapterPendingCount > 0 ? ` · ${chapterPendingCount} à traiter` : ""}) — espace personnel séparé du programme`}
+                            className="ps-ws-btn shrink-0 px-2 sm:px-2.5 py-1.5 text-[11px] cursor-pointer"
+                          >
+                            <MasteryNeedleMini level={chapterWorkspace.masteryLevel} />
+                            <span
+                              className="hidden md:inline font-bold"
+                              style={
+                                chapterWorkspace.masteryLevel > 0
+                                  ? { color: chapterMasteryMeta.color }
+                                  : undefined
+                              }
+                            >
+                              {chapterWorkspace.masteryLevel > 0
+                                ? chapterMasteryMeta.shortLabel
+                                : "Maîtrise"}
+                            </span>
+                            {chapterPendingCount > 0 && (
+                              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#5B21B6] dark:bg-purple-500 text-white text-[10px] font-bold tabular-nums">
+                                {chapterPendingCount}
+                              </span>
+                            )}
+                          </button>
+
                           <button
                             type="button"
                             onClick={() =>
@@ -4230,8 +4427,32 @@ export function CoursesWidget({
                                 </span>
                               </button>
 
-                              {/* Actions contextuelles de chapitre : Programme officiel + Question IA */}
+                              {/* Actions contextuelles de chapitre : Mon carnet (séparé) + Programme officiel + Question IA */}
                               <div className="ml-auto my-1.5 flex items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setWorkspaceModal({
+                                      chapterId: chapter.id,
+                                      chapterTitle: chapter.titre,
+                                      moduleTitle: chapter.moduleName || chapter.moduleTitre,
+                                    })
+                                  }
+                                  className="ps-ws-btn px-2.5 sm:px-3 py-1.5 text-[11.5px] cursor-pointer"
+                                  title={`Ouvrir mon carnet de travail & aiguille de maîtrise — ${chapter.titre}`}
+                                >
+                                  <MasteryNeedleMini
+                                    level={chapterWorkspace.masteryLevel}
+                                    className="w-6 h-[15px]"
+                                  />
+                                  <span className="hidden md:inline">Mon carnet</span>
+                                  {chapterPendingCount > 0 && (
+                                    <span className="inline-flex items-center justify-center min-w-[17px] h-[17px] px-1 rounded-full bg-[#5B21B6] dark:bg-purple-500 text-white text-[10px] font-bold tabular-nums">
+                                      {chapterPendingCount}
+                                    </span>
+                                  )}
+                                </button>
+
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -5092,6 +5313,7 @@ export function CoursesWidget({
                       onClick={() => {
                         setSearchQuery("");
                         setActiveModule("all");
+                        setMasteryFilter("all");
                       }}
                       className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-[#162A4A] text-white hover:bg-[#5B21B6] transition-colors cursor-pointer"
                     >
@@ -5120,6 +5342,22 @@ export function CoursesWidget({
         />
       )}
 
+
+      {/* Tiroir Espace Personnel Étudiant par chapitre (séparé du Programme Officiel) */}
+      <StudentChapterWorkspaceDrawer
+        isOpen={Boolean(workspaceModal)}
+        onClose={() => setWorkspaceModal(null)}
+        trackId={activeTrackId}
+        chapterId={workspaceModal?.chapterId || ""}
+        chapterTitle={workspaceModal?.chapterTitle || ""}
+        moduleTitle={workspaceModal?.moduleTitle}
+        workspace={getChapterWorkspace(workspaceModal?.chapterId || "")}
+        isAuthenticated={isAuthenticatedForWorkspace}
+        studentName={activeCurrentUser?.fullName}
+        syncState={workspaceSyncState}
+        storageBackend={workspaceStorageBackend}
+        onUpdateWorkspace={updateChapterWorkspace}
+      />
 
       {/* Tiroir Programme Officiel CPGE par chapitre et par filière */}
       <ProgrammeOfficielDrawer
