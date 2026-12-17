@@ -393,7 +393,7 @@ export function StudentChapterWorkspaceDrawer({
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-white/15 border border-white/20 text-[#F6E2B3]">
                   <NotebookPen className="w-3 h-3" />
-                  <span>Mon espace personnel · Hors programme</span>
+                  <span>Mon espace personnel</span>
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold bg-white/10 text-white/90 border border-white/15">
                   {trackId}
