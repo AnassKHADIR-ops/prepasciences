@@ -37,7 +37,14 @@ import {
   Film,
   Award,
   Sparkles,
+  BookOpenCheck,
 } from "lucide-react";
+import {
+  loadTrackProgrammes,
+  getLoadedTrackProgrammes,
+  type TrackProgrammeMap,
+} from "@/data/programmes";
+import { ProgrammeOfficielDrawer } from "./ProgrammeOfficielDrawer";
 import { openSupportWithChapter } from "@/lib/supportEvents";
 import {
   CrestIcon,
@@ -84,7 +91,7 @@ interface CoursesWidgetProps {
   hasAccess?: boolean;
   onRequireAccess?: (resourceTitle: string, category?: LockCategory) => void;
   onOpenPdf: (url: string, title: string, docs?: PdfDocOption[], initialIndex?: number, page?: number) => void;
-  onOpenFreePdf?: (url: string, title: string) => void;
+  onOpenFreePdf?: (url: string, title: string, docs?: PdfDocOption[], initialIndex?: number, page?: number) => void;
   onOpenVideo: (url: string, title: string) => void;
   initialNiveau?: "sup" | "spe" | null;
   initialChapterId?: string | null;
@@ -2338,9 +2345,41 @@ export function CoursesWidget({
   // jamais un repli sur un catalogue global (isolation stricte par filière).
   const activeTrackId: TrackId = trackId || DEFAULT_TRACK;
 
+  // Programme officiel isolé par filière (chargement dynamique de la seule filière active)
+  const [programmesByTrack, setProgrammesByTrack] = useState<
+    Partial<Record<TrackId, TrackProgrammeMap>>
+  >({});
+  const trackProgrammes =
+    programmesByTrack[activeTrackId] ?? getLoadedTrackProgrammes(activeTrackId);
+
+  const [programmeModal, setProgrammeModal] = useState<{
+    chapterId: string;
+    chapterTitle: string;
+    moduleTitle?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadTrackProgrammes(activeTrackId)
+      .then((map) => {
+        if (!cancelled) {
+          setProgrammesByTrack((prev) =>
+            prev[activeTrackId] === map ? prev : { ...prev, [activeTrackId]: map }
+          );
+        }
+      })
+      .catch(() => {
+        // Fallback silencieux si échec réseau
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTrackId]);
+
   // Changer de filière = bascule atomique du contexte + URL (aucun mélange entre filières).
   const router = useRouter();
   const goToTrack = (next: TrackId) => {
+    setProgrammeModal(null);
     setTrackId(next);
     const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
     params.set("filiere", next);
@@ -3816,6 +3855,8 @@ export function CoursesWidget({
                   const displayOrderNum = String(chIdx + 1).padStart(2, "0");
                   const isChapterSpotlight =
                     aiSpotlight.chapterId === chapter.id && !aiSpotlight.tdId;
+                  const chapterProgramme = trackProgrammes?.[chapter.id] ?? null;
+                  const isHorsProgramme = chapterProgramme?.status === "hors_programme";
 
                   return (
                     <article
@@ -3957,25 +3998,59 @@ export function CoursesWidget({
                               </span>
                             </span>
 
-                            {/* Étiquette module + chevron */}
-                            <span className="flex items-center gap-2.5 shrink-0">
+                            {/* Étiquette module */}
+                            <span className="hidden xl:flex items-center shrink-0">
                               <span
-                                className={`hidden md:inline-block text-[11px] font-semibold px-2.5 py-1 rounded-full border ${accent.pillLight} ${accent.pillDark}`}
+                                className={`inline-block text-[11px] font-semibold px-2.5 py-1 rounded-full border ${accent.pillLight} ${accent.pillDark}`}
                               >
                                 {chapter.moduleName || chapter.moduleTitre || chapter.badge}
-                              </span>
-                              <span
-                                className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-200 ${
-                                  isOpen
-                                    ? "rotate-180 bg-[#162A4A] dark:bg-purple-600 text-white"
-                                    : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
-                                }`}
-                              >
-                                <ChevronDown className="w-4 h-4" />
                               </span>
                             </span>
                           </button>
                         </h3>
+
+                        {/* Actions droite : Bouton Programme Officiel + Chevron accordéon à l'extrémité droite */}
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setProgrammeModal({
+                                chapterId: chapter.id,
+                                chapterTitle: chapter.titre,
+                                moduleTitle: chapter.moduleName || chapter.moduleTitre,
+                              })
+                            }
+                            aria-label={`Voir le programme officiel ${activeTrackId} du chapitre ${chapter.titre}`}
+                            title={`Consulter les éléments du programme officiel (${activeTrackId}) pour ce chapitre`}
+                            className={`shrink-0 px-2.5 sm:px-3 py-1.5 text-[11.5px] cursor-pointer ${
+                              isHorsProgramme
+                                ? "inline-flex items-center gap-1.5 rounded-full font-semibold bg-[#FDF6EA] dark:bg-amber-950/40 text-[#8A5A12] dark:text-amber-200 border border-[#D9A13A]/35 dark:border-amber-500/30 hover:border-[#D9A13A]/60 transition-all"
+                                : "ps-prog-btn"
+                            }`}
+                          >
+                            <BookOpenCheck className="w-3.5 h-3.5 shrink-0" />
+                            <span className="hidden sm:inline">
+                              {isHorsProgramme ? `Hors prog. ${activeTrackId}` : "Programme officiel"}
+                            </span>
+                            <span className="sm:hidden">
+                              {isHorsProgramme ? "Hors prog." : "Programme"}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => toggleChapter(chapter.id)}
+                            aria-expanded={isOpen}
+                            aria-label={isOpen ? `Replier le chapitre ${chapter.titre}` : `Déplier le chapitre ${chapter.titre}`}
+                            className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer ${
+                              isOpen
+                                ? "rotate-180 bg-[#162A4A] dark:bg-purple-600 text-white"
+                                : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200/80 dark:hover:bg-slate-700"
+                            }`}
+                          >
+                            <ChevronDown className="w-4 h-4" />
+                          </button>
+                        </div>
 
                         {/* Contrôles enseignant : Monter / Descendre + Suppression (hors <button> accordéon) */}
                         {isTeacherView && (
@@ -4155,27 +4230,46 @@ export function CoursesWidget({
                                 </span>
                               </button>
 
-                              {/* Bouton contextuel : ouvrir Support PrépaSciences pré-ciblé sur ce chapitre */}
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  openSupportWithChapter({
-                                    chapterContext: {
-                                      title: chapter.titre,
-                                      pole: "pc",
+                              {/* Actions contextuelles de chapitre : Programme officiel + Question IA */}
+                              <div className="ml-auto my-1.5 flex items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setProgrammeModal({
                                       chapterId: chapter.id,
-                                      moduleTitle: chapter.moduleName,
-                                      niveau: chapter.niveau === "sup" ? "sup" : "spe",
-                                    },
-                                  })
-                                }
-                                className="ml-auto my-1.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-bold bg-gradient-to-r from-[#162A4A] to-[#5B21B6] hover:from-[#1E3760] hover:to-[#4C1D95] text-white shadow-2xs transition-all cursor-pointer shrink-0"
-                                title={`Poser une question sur « ${chapter.titre} »`}
-                              >
-                                <Sparkles className="w-3.5 h-3.5 text-[#E3C789]" />
-                                <span className="hidden sm:inline">Question sur ce chapitre</span>
-                                <span className="sm:hidden">Question</span>
-                              </button>
+                                      chapterTitle: chapter.titre,
+                                      moduleTitle: chapter.moduleName || chapter.moduleTitre,
+                                    })
+                                  }
+                                  className="ps-prog-btn px-3 py-1.5 text-[11.5px] cursor-pointer"
+                                  title={`Consulter le programme officiel ${activeTrackId} — ${chapter.titre}`}
+                                >
+                                  <BookOpenCheck className="w-3.5 h-3.5 shrink-0" />
+                                  <span className="hidden md:inline">Programme {activeTrackId}</span>
+                                  <span className="md:hidden">Programme</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openSupportWithChapter({
+                                      chapterContext: {
+                                        title: chapter.titre,
+                                        pole: "pc",
+                                        chapterId: chapter.id,
+                                        moduleTitle: chapter.moduleName,
+                                        niveau: chapter.niveau === "sup" ? "sup" : "spe",
+                                      },
+                                    })
+                                  }
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-bold bg-gradient-to-r from-[#162A4A] to-[#5B21B6] hover:from-[#1E3760] hover:to-[#4C1D95] text-white shadow-2xs transition-all cursor-pointer shrink-0"
+                                  title={`Poser une question sur « ${chapter.titre} »`}
+                                >
+                                  <Sparkles className="w-3.5 h-3.5 text-[#E3C789]" />
+                                  <span className="hidden sm:inline">Question sur ce chapitre</span>
+                                  <span className="sm:hidden">Question</span>
+                                </button>
+                              </div>
                             </div>
 
                             <div className="p-4 sm:p-6 space-y-6">
@@ -5026,6 +5120,26 @@ export function CoursesWidget({
         />
       )}
 
+
+      {/* Tiroir Programme Officiel CPGE par chapitre et par filière */}
+      <ProgrammeOfficielDrawer
+        isOpen={Boolean(programmeModal)}
+        onClose={() => setProgrammeModal(null)}
+        trackId={activeTrackId}
+        chapterId={programmeModal?.chapterId || ""}
+        chapterTitle={programmeModal?.chapterTitle || ""}
+        moduleTitle={programmeModal?.moduleTitle}
+        programme={
+          programmeModal ? (trackProgrammes?.[programmeModal.chapterId] ?? null) : null
+        }
+        onOpenOfficialPdf={(url, title, page) => {
+          if (onOpenFreePdf) {
+            onOpenFreePdf(url, title, undefined, undefined, page);
+          } else {
+            onOpenPdf(url, title, undefined, undefined, page);
+          }
+        }}
+      />
 
       {/* Toast Notification Flottante */}
       {toastMessage && (

@@ -2184,6 +2184,194 @@ dialog.ps-ai-dialog::backdrop {
   }
 }
 
+/* ==========================================================================
+   Programme Officiel CPGE — Bouton relaxant & Tiroir <dialog> top-layer fluide
+   ========================================================================== */
+
+.ps-prog-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  color: #0f5e56;
+  background: linear-gradient(135deg, #edf7f5 0%, #e4f3ef 100%);
+  border: 1px solid rgba(15, 118, 110, 0.22);
+  box-shadow: 0 1px 2px rgba(15, 118, 110, 0.06);
+  transition:
+    background-color 0.22s var(--ps-ease),
+    border-color 0.22s var(--ps-ease),
+    color 0.22s var(--ps-ease),
+    transform 0.22s var(--ps-ease),
+    box-shadow 0.22s var(--ps-ease);
+}
+
+.ps-prog-btn:hover {
+  color: #0b4a44;
+  background: linear-gradient(135deg, #e1f3ef 0%, #d4ece6 100%);
+  border-color: rgba(15, 118, 110, 0.42);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.14);
+}
+
+.ps-prog-btn:active {
+  transform: translateY(0);
+}
+
+.ps-prog-btn:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+
+.dark .ps-prog-btn {
+  color: #99f6e4;
+  background: linear-gradient(135deg, rgba(15, 118, 110, 0.22) 0%, rgba(17, 94, 89, 0.28) 100%);
+  border-color: rgba(94, 234, 212, 0.26);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.dark .ps-prog-btn:hover {
+  color: #ccfbf1;
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.28) 0%, rgba(15, 118, 110, 0.36) 100%);
+  border-color: rgba(94, 234, 212, 0.48);
+  box-shadow: 0 6px 16px rgba(20, 184, 166, 0.18);
+}
+
+/* Tiroir latéral natif <dialog> (top-layer avec entrée/sortie douces) */
+dialog.ps-prog-dialog {
+  margin: 0;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  inline-size: min(38rem, 100%);
+  max-inline-size: 100%;
+  block-size: 100dvh;
+  max-block-size: 100dvh;
+  overflow: hidden;
+
+  display: none;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.32s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.ps-prog-dialog {
+    transform: translateX(2.75rem);
+  }
+}
+
+:is(dialog.ps-prog-dialog[open]):where(:not([data-closing])) {
+  display: flex;
+  opacity: 1;
+  transform: translateX(0);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateX(2.75rem);
+  }
+}
+
+dialog.ps-prog-dialog::backdrop {
+  background-color: rgba(12, 26, 36, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 0.32s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+:is(dialog.ps-prog-dialog[open]):where(:not([data-closing]))::backdrop {
+  background-color: rgba(12, 26, 36, 0.42);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+
+  @starting-style {
+    background-color: rgba(12, 26, 36, 0);
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+  }
+}
+
+/* Accordéon natif <details> dans le tiroir Programme Officiel */
+.ps-prog-summary {
+  list-style: none;
+}
+
+.ps-prog-summary::-webkit-details-marker {
+  display: none;
+}
+
+.ps-prog-details[open] .ps-prog-chevron {
+  transform: rotate(180deg);
+}
+
+.ps-prog-details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.ps-prog-details:not([open])::details-content {
+  block-size: 0;
+}
+
+@keyframes psProgFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ps-prog-details::details-content {
+    transition-property: block-size, content-visibility, display;
+    transition-duration: 0.26s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-behavior: allow-discrete;
+  }
+
+  dialog.ps-prog-dialog[open] .ps-prog-stagger {
+    animation: psProgFadeUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  dialog.ps-prog-dialog[open] .ps-prog-stagger:nth-child(2) {
+    animation-delay: 45ms;
+  }
+
+  dialog.ps-prog-dialog[open] .ps-prog-stagger:nth-child(3) {
+    animation-delay: 85ms;
+  }
+
+  dialog.ps-prog-dialog[open] .ps-prog-stagger:nth-child(4) {
+    animation-delay: 120ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.ps-prog-dialog,
+  dialog.ps-prog-dialog::backdrop {
+    transition-duration: 0.14s;
+  }
+
+  :is(dialog.ps-prog-dialog[open]):where(:not([data-closing])) {
+    @starting-style {
+      opacity: 0;
+      transform: none;
+    }
+  }
+}
+
 
 
 
