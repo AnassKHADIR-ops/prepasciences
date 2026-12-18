@@ -8,7 +8,9 @@ import {
   isServerAdminEmail,
   mapRowToSafeProfile,
   SupabaseProfileRow,
+  syncExpiredTrialForRow,
 } from "@/lib/server/authSecurity";
+import { isTrialExpired } from "@/lib/trials";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,14 +41,32 @@ export async function GET(req: Request) {
         .maybeSingle();
 
       if (!error) {
-        const row = (data as SupabaseProfileRow | null) || null;
-        if (!row || isRowDeleted(row) || row.status !== "active") {
+        const rawRow = (data as SupabaseProfileRow | null) || null;
+        if (!rawRow || isRowDeleted(rawRow)) {
           const res = NextResponse.json({ user: null });
+          clearSessionCookie(res, req);
+          return res;
+        }
+        const { row, expired } = await syncExpiredTrialForRow(supabase, rawRow);
+        if (expired || row.status !== "active" || isTrialExpired(row.trial_expires_at)) {
+          const res = NextResponse.json({
+            user: null,
+            reason: expired || isTrialExpired(row.trial_expires_at) ? "trial_expired" : "revoked",
+          });
           clearSessionCookie(res, req);
           return res;
         }
         return NextResponse.json({ user: mapRowToSafeProfile(row) });
       }
+    }
+
+    if (session.role === "student" && (session.status !== "active" || isTrialExpired(session.trialExpiresAt))) {
+      const res = NextResponse.json({
+        user: null,
+        reason: isTrialExpired(session.trialExpiresAt) ? "trial_expired" : "revoked",
+      });
+      clearSessionCookie(res, req);
+      return res;
     }
 
     return NextResponse.json({ user: session });

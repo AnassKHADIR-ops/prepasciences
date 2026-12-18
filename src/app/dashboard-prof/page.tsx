@@ -5,8 +5,19 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useAuth } from "@/context/AuthContext";
 import { useCourses } from "@/context/CoursesContext";
-import { StudentStatus, StudentOffer, UserProfile } from "@/types/auth";
+import { StudentOffer, UserProfile } from "@/types/auth";
 import { parseNotesMeta } from "@/lib/authStore";
+import {
+  TRIAL_PRESET_DAYS,
+  MIN_TRIAL_DAYS,
+  MAX_TRIAL_DAYS,
+  isValidTrialDays,
+  isActiveTrialStudent,
+  isPermanentActiveStudent,
+  formatRemainingTrialTime,
+  formatTrialDateTime,
+  computeTrialExpiryIso,
+} from "@/lib/trials";
 import { BatchDocumentEntry } from "@/types/courses";
 import { EddamsNavbar } from "@/components/eddams/EddamsNavbar";
 import { DEFAULT_TRACK, activeTracks, getTrack, type TrackId } from "@/lib/tracks";
@@ -34,6 +45,9 @@ import {
   ShieldCheck,
   Lock,
   Inbox,
+  Clock,
+  Timer,
+  Ban,
 } from "lucide-react";
 import { CrestIcon } from "@/components/ui/AcademicIcons";
 
@@ -57,6 +71,7 @@ export default function DashboardProfPage() {
     students,
     securityStatus,
     updateStatus,
+    grantTrial,
     deleteStudentById,
     register,
     teacherViewMode,
@@ -160,21 +175,51 @@ export default function DashboardProfPage() {
   };
 
   // ══════════════════════════════════════════════════════════════════════════
-  // TAB 1 : GESTION DES ÉTUDIANTS (OPTION A)
+  // TAB 1 : GESTION DES ÉTUDIANTS ACTIFS (PERMANENTS VS ESSAI)
   // ══════════════════════════════════════════════════════════════════════════
   const [studentSearch, setStudentSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | StudentStatus>("all");
+  const [activeAccessTab, setActiveAccessTab] = useState<"permanent" | "trial">("permanent");
   const [offerFilter, setOfferFilter] = useState<"all" | StudentOffer>("all");
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
 
-  const pendingCount = useMemo(() => students.filter((s) => s.status === "pending").length, [students]);
-  const activeCount = useMemo(() => students.filter((s) => s.status === "active").length, [students]);
-  const suspendedCount = useMemo(() => students.filter((s) => s.status === "suspended").length, [students]);
+  // Rafraîchit le compte à rebours des périodes d'essai toutes les 60 secondes
+  useEffect(() => {
+    const id = window.setInterval(() => setNowTick(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const permanentStudents = useMemo(
+    () => students.filter((s) => isPermanentActiveStudent(s)),
+    [students]
+  );
+
+  const trialStudents = useMemo(
+    () =>
+      students
+        .filter((s) => isActiveTrialStudent(s, nowTick))
+        .sort((a, b) => Date.parse(a.trialExpiresAt || "") - Date.parse(b.trialExpiresAt || "")),
+    [students, nowTick]
+  );
+
+  const activeTotalCount = permanentStudents.length + trialStudents.length;
+
+  const urgentTrialCount = useMemo(
+    () =>
+      trialStudents.filter((s) =>
+        s.trialExpiresAt ? formatRemainingTrialTime(s.trialExpiresAt, nowTick).isUrgent : false
+      ).length,
+    [trialStudents, nowTick]
+  );
+
+  const currentTabStudents = useMemo(
+    () => (activeAccessTab === "trial" ? trialStudents : permanentStudents),
+    [activeAccessTab, trialStudents, permanentStudents]
+  );
 
   const filteredStudents = useMemo(() => {
-    return students.filter((s) => {
-      const matchStatus = statusFilter === "all" || s.status === statusFilter;
+    const q = studentSearch.trim().toLowerCase();
+    return currentTabStudents.filter((s) => {
       const matchOffer = offerFilter === "all" || s.offer === offerFilter;
-      const q = studentSearch.trim().toLowerCase();
       const matchQuery =
         !q ||
         s.fullName.toLowerCase().includes(q) ||
@@ -182,25 +227,85 @@ export default function DashboardProfPage() {
         s.phone.toLowerCase().includes(q) ||
         s.center.toLowerCase().includes(q) ||
         s.filiere.toLowerCase().includes(q);
-      return matchStatus && matchOffer && matchQuery;
+      return matchOffer && matchQuery;
     });
-  }, [students, statusFilter, offerFilter, studentSearch]);
+  }, [currentTabStudents, offerFilter, studentSearch]);
 
-  const handleApprove = async (student: UserProfile) => {
+  const handlePromotePermanent = async (student: UserProfile) => {
     const res = await updateStatus(student.id, "active");
     if (res.success) {
-      showToast("success", `Accès activé avec succès pour ${student.fullName} !`);
+      showToast("success", `${student.fullName} est désormais validé en accès permanent !`);
+      setActiveAccessTab("permanent");
     } else {
-      showToast("error", res.error || "Erreur lors de l'activation.");
+      showToast("error", res.error || "Erreur lors de la validation permanente.");
     }
   };
 
-  const handleSuspend = async (student: UserProfile) => {
+  const handleRevokeImmediately = async (student: UserProfile) => {
+    if (
+      !confirm(
+        `Révoquer immédiatement l'accès de ${student.fullName} ? L'étudiant sera retiré de la liste active.`
+      )
+    ) {
+      return;
+    }
     const res = await updateStatus(student.id, "suspended");
     if (res.success) {
-      showToast("error", `Accès suspendu pour ${student.fullName}.`);
+      showToast("success", `Accès révoqué immédiatement pour ${student.fullName}.`);
     } else {
-      showToast("error", res.error || "Erreur lors de la suspension.");
+      showToast("error", res.error || "Erreur lors de la révocation.");
+    }
+  };
+
+  // Modale "Passer en essai" / "Modifier la durée d'essai"
+  const [trialModal, setTrialModal] = useState<{
+    isOpen: boolean;
+    student: UserProfile | null;
+    days: string;
+    isSubmitting: boolean;
+  }>({
+    isOpen: false,
+    student: null,
+    days: "7",
+    isSubmitting: false,
+  });
+
+  const openTrialModal = (student: UserProfile) => {
+    const initialDays =
+      student.trialDays && isValidTrialDays(student.trialDays) ? String(student.trialDays) : "7";
+    setTrialModal({
+      isOpen: true,
+      student,
+      days: initialDays,
+      isSubmitting: false,
+    });
+  };
+
+  const parsedTrialModalDays = Number(trialModal.days);
+  const isTrialModalDaysValid = isValidTrialDays(parsedTrialModalDays);
+  const trialModalPreviewIso = isTrialModalDaysValid
+    ? computeTrialExpiryIso(parsedTrialModalDays, nowTick)
+    : null;
+
+  const handleConfirmTrialModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!trialModal.student) return;
+    if (!isTrialModalDaysValid) {
+      showToast("error", `La durée doit être un entier entre ${MIN_TRIAL_DAYS} et ${MAX_TRIAL_DAYS} jours.`);
+      return;
+    }
+    setTrialModal((prev) => ({ ...prev, isSubmitting: true }));
+    const res = await grantTrial(trialModal.student.id, parsedTrialModalDays);
+    if (res.success) {
+      showToast(
+        "success",
+        `${trialModal.student.fullName} est en période d'essai pour ${parsedTrialModalDays} jour(s).`
+      );
+      setTrialModal({ isOpen: false, student: null, days: "7", isSubmitting: false });
+      setActiveAccessTab("trial");
+    } else {
+      setTrialModal((prev) => ({ ...prev, isSubmitting: false }));
+      showToast("error", res.error || "Impossible d'appliquer la période d'essai.");
     }
   };
 
@@ -265,30 +370,51 @@ export default function DashboardProfPage() {
     }
   };
 
-  // ── Validation Rapide par Email (suite à un message WhatsApp reçu) ──
+  // ── Activation Rapide par Email (Accès Permanent ou Période d'essai) ──
   const [quickApproveEmail, setQuickApproveEmail] = useState("");
+  const [quickTrialDays, setQuickTrialDays] = useState("7");
   const [isQuickApproving, setIsQuickApproving] = useState(false);
 
-  const handleQuickApproveSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!quickApproveEmail.trim()) {
+  const handleQuickActivate = async (mode: "permanent" | "trial") => {
+    const cleanEmail = quickApproveEmail.trim();
+    if (!cleanEmail) {
       showToast("error", "Veuillez saisir une adresse e-mail.");
       return;
     }
+    let trialDays: number | undefined;
+    if (mode === "trial") {
+      const parsed = Number(quickTrialDays);
+      if (!isValidTrialDays(parsed)) {
+        showToast("error", `Choisissez une durée d'essai entre ${MIN_TRIAL_DAYS} et ${MAX_TRIAL_DAYS} jours.`);
+        return;
+      }
+      trialDays = parsed;
+    }
+
     setIsQuickApproving(true);
     try {
-      const res = await quickApprove({ email: quickApproveEmail.trim() });
+      const res = await quickApprove({
+        email: cleanEmail,
+        mode,
+        trialDays,
+      });
       if (res.success) {
         showToast("success", res.message);
         setQuickApproveEmail("");
+        setActiveAccessTab(mode === "trial" ? "trial" : "permanent");
       } else {
-        showToast("error", res.message || "Erreur lors de la validation rapide.");
+        showToast("error", res.message || "Erreur lors de l'activation rapide.");
       }
     } catch {
-      showToast("error", "Erreur lors de la validation.");
+      showToast("error", "Erreur lors de l'activation.");
     } finally {
       setIsQuickApproving(false);
     }
+  };
+
+  const handleQuickApproveSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await handleQuickActivate("permanent");
   };
 
   // ── Modale de Réinitialisation / Changement de mot de passe par le Professeur ──
@@ -1107,10 +1233,10 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
             }`}
           >
             <Users className="w-4 h-4" />
-            <span>Étudiants inscrits</span>
-            {pendingCount > 0 && (
+            <span>Étudiants actifs</span>
+            {trialStudents.length > 0 && (
               <span className="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black text-[10px]">
-                {pendingCount} en attente
+                {trialStudents.length} en essai
               </span>
             )}
           </button>
@@ -1208,141 +1334,146 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
         )}
 
         {/* ══════════════════════════════════════════════════════════════════ */}
-        {/* ONGLET 1 : GESTION DES ÉTUDIANTS (OPTION A)                         */}
+        {/* ONGLET 1 : ÉTUDIANTS ACTIFS (PERMANENTS VS EN ESSAI)               */}
         {/* ══════════════════════════════════════════════════════════════════ */}
         {activeTab === "students" && (
           <div className="space-y-6 animate-fadeIn">
-            {/* BANNIÈRE D'ALERTE : DEMANDES EN ATTENTE (NOTIFICATIONS WHATSAPP & INSCRIPTIONS) */}
-            {pendingCount > 0 && (
-              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/15 border border-amber-500/40 text-amber-950 dark:text-amber-200 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4 animate-scaleUp">
-                <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shrink-0 shadow-sm mt-0.5 md:mt-0">
-                    <AlertCircle className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-amber-900 dark:text-amber-200 flex items-center gap-2">
-                      <span>{pendingCount} Demande(s) d&apos;accès en attente d&apos;approbation</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
-                        Action requise
-                      </span>
-                    </h3>
-                    <p className="text-xs text-amber-800/90 dark:text-slate-300 mt-1 leading-relaxed max-w-2xl">
-                      Des étudiants ont notifié leur inscription et attendent votre validation pour accéder aux cours et replays vidéos.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 self-stretch md:self-auto shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStatusFilter("pending");
-                      setStudentSearch("");
-                    }}
-                    className="flex-1 md:flex-initial px-4 py-2 text-xs font-black rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 transition-all cursor-pointer shadow-sm text-center"
-                  >
-                    Voir les demandes en attente
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* BARRE DE VALIDATION RAPIDE WHATSAPP & ACTIONS CLOUD */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-3 w-full md:w-auto">
+            {/* BARRE D'ACTIVATION RAPIDE EN 1 CLIC PAR EMAIL */}
+            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-center gap-3 w-full lg:w-auto">
                 <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
                   <MessageCircle className="w-5 h-5" />
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider font-mono">
-                    Validation Rapide WhatsApp
+                    Activation Rapide par Email
                   </h4>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Saisissez l&apos;e-mail reçu sur WhatsApp pour valider ou activer le compte en 1 clic
+                    Collez l&apos;e-mail d&apos;un nouvel étudiant, en attente ou de retour pour activer un accès permanent ou un essai
                   </p>
                 </div>
               </div>
 
-              <form onSubmit={handleQuickApproveSubmit} className="flex items-center gap-2 w-full md:w-auto">
+              <form onSubmit={handleQuickApproveSubmit} className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
                 <input
                   type="email"
                   placeholder="Saisissez l'e-mail de l'étudiant..."
                   value={quickApproveEmail}
                   onChange={(e) => setQuickApproveEmail(e.target.value)}
-                  className="px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500 outline-hidden w-full md:w-64"
+                  className="px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500 outline-hidden flex-1 min-w-[210px] sm:w-64"
                 />
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30">
+                  <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <input
+                    type="number"
+                    min={MIN_TRIAL_DAYS}
+                    max={MAX_TRIAL_DAYS}
+                    value={quickTrialDays}
+                    onChange={(e) => setQuickTrialDays(e.target.value)}
+                    aria-label="Durée d'essai en jours"
+                    className="w-12 text-xs font-bold bg-transparent text-amber-900 dark:text-amber-200 text-center outline-hidden"
+                  />
+                  <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">j</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={isQuickApproving}
+                  onClick={() => handleQuickActivate("trial")}
+                  className="px-3.5 py-2 text-xs font-bold rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 shrink-0 transition-all cursor-pointer shadow-sm flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <Timer className="w-3.5 h-3.5" />
+                  <span>{isQuickApproving ? "..." : "Accès Essai"}</span>
+                </button>
                 <button
                   type="submit"
                   disabled={isQuickApproving}
                   className="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 transition-all cursor-pointer shadow-sm flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Check className="w-3.5 h-3.5" />
-                  <span>{isQuickApproving ? "Validation..." : "Valider l'accès"}</span>
+                  <span>{isQuickApproving ? "Activation..." : "Accès Permanent"}</span>
                 </button>
               </form>
             </div>
 
-            {/* Statistiques en cartes */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {/* Statistiques en cartes (comptes actifs uniquement) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 shadow-xs">
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block uppercase tracking-wider">
-                  Total Inscrits
+                  Total Accès Actifs
                 </span>
                 <span className="text-3xl font-black text-slate-900 dark:text-white mt-1.5 block">
-                  {students.length}
+                  {activeTotalCount}
                 </span>
               </div>
-              <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/80 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 shadow-xs">
-                <span className="text-xs font-bold text-amber-800 dark:text-amber-300 block uppercase tracking-wider">
-                  En attente de validation
-                </span>
-                <span className="text-3xl font-black text-amber-600 dark:text-amber-400 mt-1.5 block">
-                  {pendingCount}
-                </span>
-              </div>
-              <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 shadow-xs">
+              <button
+                type="button"
+                onClick={() => setActiveAccessTab("permanent")}
+                className={`text-left p-4 sm:p-5 rounded-2xl border shadow-xs transition-all cursor-pointer ${
+                  activeAccessTab === "permanent"
+                    ? "bg-emerald-50 dark:bg-emerald-500/15 border-emerald-400 dark:border-emerald-400/60 ring-2 ring-emerald-500/20"
+                    : "bg-emerald-50/60 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 hover:border-emerald-400"
+                }`}
+              >
                 <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 block uppercase tracking-wider">
-                  Comptes Actifs
+                  Étudiants validés (Permanent)
                 </span>
                 <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1.5 block">
-                  {activeCount}
+                  {permanentStudents.length}
                 </span>
-              </div>
-              <div className="p-4 sm:p-5 rounded-2xl bg-rose-50/80 dark:bg-red-500/10 border border-rose-200 dark:border-red-500/30 shadow-xs">
-                <span className="text-xs font-bold text-rose-800 dark:text-red-300 block uppercase tracking-wider">
-                  Comptes Suspendus
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveAccessTab("trial")}
+                className={`text-left p-4 sm:p-5 rounded-2xl border shadow-xs transition-all cursor-pointer ${
+                  activeAccessTab === "trial"
+                    ? "bg-amber-50 dark:bg-amber-500/15 border-amber-400 dark:border-amber-400/60 ring-2 ring-amber-500/20"
+                    : "bg-amber-50/60 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30 hover:border-amber-400"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
+                    Étudiants en essai
+                  </span>
+                  {urgentTrialCount > 0 && (
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-500 text-white">
+                      {urgentTrialCount} &lt; 24h
+                    </span>
+                  )}
+                </div>
+                <span className="text-3xl font-black text-amber-600 dark:text-amber-400 mt-1.5 block">
+                  {trialStudents.length}
                 </span>
-                <span className="text-3xl font-black text-rose-600 dark:text-red-400 mt-1.5 block">
-                  {suspendedCount}
-                </span>
-              </div>
+              </button>
             </div>
 
-            {/* Barre de Filtre & Recherche & Bouton Actualiser Cloud */}
+            {/* Onglets Validés / Essai + Filtres + Recherche */}
             <div className="p-4 rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 shadow-xs flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-2.5 flex-wrap">
-                {/* Filtre Statut */}
                 <div className="flex p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 text-xs font-bold">
-                  {(["all", "pending", "active", "suspended"] as const).map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => setStatusFilter(st)}
-                      className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                        statusFilter === st
-                          ? "bg-purple-600 text-white shadow-xs font-bold"
-                          : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                      }`}
-                    >
-                      {st === "all"
-                        ? "Tous"
-                        : st === "pending"
-                        ? `En attente (${pendingCount})`
-                        : st === "active"
-                        ? `Actifs (${activeCount})`
-                        : "Suspendus"}
-                    </button>
-                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setActiveAccessTab("permanent")}
+                    className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                      activeAccessTab === "permanent"
+                        ? "bg-emerald-600 text-white shadow-xs font-bold"
+                        : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Étudiants validés ({permanentStudents.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveAccessTab("trial")}
+                    className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                      activeAccessTab === "trial"
+                        ? "bg-amber-500 text-slate-950 shadow-xs font-bold"
+                        : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                    }`}
+                  >
+                    <Timer className="w-3.5 h-3.5" />
+                    <span>Étudiants en essai ({trialStudents.length})</span>
+                  </button>
                 </div>
 
                 {/* Filtre Offre */}
@@ -1370,7 +1501,6 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
                   />
                 </div>
 
-                {/* Bouton Synchronisation Supabase Cloud */}
                 <button
                   type="button"
                   onClick={handleCloudSync}
@@ -1393,33 +1523,35 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
               </div>
             </div>
 
-            {/* Liste des Étudiants */}
+            {/* Liste des Étudiants (Validés ou En essai) */}
             <div className="space-y-3">
               {filteredStudents.map((std) => {
-                const isPending = std.status === "pending";
-                const isActive = std.status === "active";
-                const isSuspended = std.status === "suspended";
+                const isTrial = activeAccessTab === "trial" && Boolean(std.trialExpiresAt);
+                const trialInfo =
+                  isTrial && std.trialExpiresAt
+                    ? formatRemainingTrialTime(std.trialExpiresAt, nowTick)
+                    : null;
                 const meta = parseNotesMeta(std.notes);
 
                 return (
                   <div
                     key={std.id}
-                    className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs ${
-                      isPending
-                        ? "bg-amber-50/70 border-amber-300/80 hover:border-amber-400 dark:bg-amber-950/20 dark:border-amber-500/40 dark:hover:border-amber-500/60"
-                        : isActive
-                        ? "bg-white border-slate-200/90 hover:border-purple-300 dark:bg-white/[0.02] dark:border-white/10 dark:hover:border-purple-500/30"
-                        : "bg-rose-50/50 border-rose-200/80 dark:bg-red-950/15 dark:border-red-500/30 opacity-75"
+                    className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs ${
+                      isTrial
+                        ? trialInfo?.isUrgent
+                          ? "bg-rose-50/60 border-rose-300/80 hover:border-rose-400 dark:bg-rose-950/20 dark:border-rose-500/40"
+                          : "bg-amber-50/60 border-amber-300/80 hover:border-amber-400 dark:bg-amber-950/20 dark:border-amber-500/40"
+                        : "bg-white border-slate-200/90 hover:border-purple-300 dark:bg-white/[0.02] dark:border-white/10 dark:hover:border-purple-500/30"
                     }`}
                   >
                     <div className="flex items-start gap-3.5 min-w-0 flex-1">
                       <div
                         className={`w-11 h-11 rounded-xl flex items-center justify-center font-black text-sm shrink-0 shadow-2xs ${
-                          isPending
-                            ? "bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40"
-                            : isActive
-                            ? "bg-purple-100 text-purple-800 border border-purple-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/40"
-                            : "bg-rose-100 text-rose-800 border border-rose-200 dark:bg-red-500/20 dark:text-red-300 dark:border-red-500/40"
+                          isTrial
+                            ? trialInfo?.isUrgent
+                              ? "bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40"
+                              : "bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40"
+                            : "bg-purple-100 text-purple-800 border border-purple-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/40"
                         }`}
                       >
                         {std.fullName.slice(0, 2).toUpperCase()}
@@ -1428,21 +1560,22 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h4 className="text-sm font-bold text-slate-900 dark:text-white">{std.fullName}</h4>
-                          <span
-                            className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
-                              isPending
-                                ? "bg-amber-100 text-amber-800 border border-amber-300/80 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30"
-                                : isActive
-                                ? "bg-emerald-100 text-emerald-800 border border-emerald-300/80 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30"
-                                : "bg-rose-100 text-rose-800 border border-rose-300/80 dark:bg-red-500/20 dark:text-red-300 dark:border-red-500/30"
-                            }`}
-                          >
-                            {isPending
-                              ? "⏳ En attente de validation"
-                              : isActive
-                              ? "✓ Compte Actif"
-                              : "✕ Suspendu"}
-                          </span>
+                          {isTrial && trialInfo ? (
+                            <span
+                              className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 border ${
+                                trialInfo.isUrgent
+                                  ? "bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40 animate-pulse"
+                                  : "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40"
+                              }`}
+                            >
+                              <Clock className="w-3 h-3" />
+                              <span>{trialInfo.label}</span>
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300/80 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30">
+                              ✓ Accès Permanent
+                            </span>
+                          )}
 
                           <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30">
                             {std.offer === "pc"
@@ -1460,7 +1593,17 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
                           <span>🏛️ {std.center}</span>
                         </div>
 
-                        {/* Badges contextuels : Ressource demandée & Demande de mot de passe active */}
+                        {isTrial && std.trialExpiresAt && (
+                          <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/80 dark:bg-slate-900/70 border border-amber-200 dark:border-amber-500/30 text-amber-900 dark:text-amber-200">
+                            <Timer className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                            <span>
+                              Révocation automatique le{" "}
+                              <strong>{formatTrialDateTime(std.trialExpiresAt)}</strong>
+                              {std.trialDays ? ` (essai de ${std.trialDays} j)` : ""}
+                            </span>
+                          </div>
+                        )}
+
                         <div className="flex items-center gap-2 flex-wrap mt-2">
                           {meta.resourceRequested && (
                             <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border border-cyan-500/30 inline-flex items-center gap-1.5">
@@ -1480,34 +1623,54 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
                     </div>
 
                     {/* Actions sur l'étudiant */}
-                    <div className="flex items-center gap-2 shrink-0 flex-wrap pt-2 md:pt-0">
-                      {/* Bouton WhatsApp direct pour contacter l'étudiant */}
+                    <div className="flex items-center gap-2 shrink-0 flex-wrap pt-2 lg:pt-0">
                       <a
                         href={`https://wa.me/${std.phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
                           `Bonjour ${std.fullName}, ici ${currentUser?.fullName || "votre professeur"} de Prépasciences CPGE.`
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+                        className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
                         title="Ouvrir WhatsApp avec cet étudiant"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         <span>WhatsApp</span>
                       </a>
 
-                      {/* Action Option A : Valider l'accès en 1 clic */}
-                      {isPending && (
+                      {isTrial ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handlePromotePermanent(std)}
+                            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
+                            title="Passer cet étudiant en accès permanent"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Valider définitivement</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => openTrialModal(std)}
+                            className="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 dark:bg-amber-500/20 dark:hover:bg-amber-500/30 dark:text-amber-200 dark:border-amber-500/40 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                            title="Modifier ou prolonger la durée d'essai"
+                          >
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>Modifier durée</span>
+                          </button>
+                        </>
+                      ) : (
                         <button
                           type="button"
-                          onClick={() => handleApprove(std)}
-                          className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-xs font-black flex items-center gap-1.5 shadow-sm shadow-emerald-600/30 cursor-pointer"
+                          onClick={() => openTrialModal(std)}
+                          className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-300 dark:border-amber-500/40 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                          title="Transférer cet étudiant vers une période d'essai limitée"
                         >
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Valider l&apos;accès</span>
+                          <Timer className="w-3.5 h-3.5" />
+                          <span>Passer en essai</span>
                         </button>
                       )}
 
-                      {/* Gestion / Réinitialisation sécurisée du Mot de passe */}
                       <button
                         type="button"
                         onClick={() => handleOpenResetPasswordModal(std)}
@@ -1518,28 +1681,16 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
                         <span>Mot de passe</span>
                       </button>
 
-                      {/* Suspendre / Réactiver */}
-                      {isActive && (
-                        <button
-                          type="button"
-                          onClick={() => handleSuspend(std)}
-                          className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-300 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30 text-xs font-semibold cursor-pointer transition-colors"
-                        >
-                          Suspendre
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleRevokeImmediately(std)}
+                        className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-300 dark:bg-red-500/10 dark:hover:bg-red-500/20 dark:text-red-300 dark:border-red-500/30 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                        title="Révoquer immédiatement l'accès"
+                      >
+                        <Ban className="w-3.5 h-3.5" />
+                        <span>Révoquer</span>
+                      </button>
 
-                      {isSuspended && (
-                        <button
-                          type="button"
-                          onClick={() => handleApprove(std)}
-                          className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 dark:bg-emerald-500/20 dark:hover:bg-emerald-500/30 dark:text-emerald-300 dark:border-emerald-500/40 text-xs font-semibold cursor-pointer transition-colors"
-                        >
-                          Réactiver
-                        </button>
-                      )}
-
-                      {/* Supprimer définitivement */}
                       <button
                         type="button"
                         onClick={() => handleDelete(std)}
@@ -1555,10 +1706,121 @@ CREATE POLICY "Public Read Fiches" ON public.fiches FOR SELECT USING (true);
 
               {filteredStudents.length === 0 && (
                 <div className="p-10 text-center rounded-2xl border border-dashed border-slate-300 dark:border-white/10 text-slate-500 dark:text-slate-400 text-xs bg-white dark:bg-transparent">
-                  Aucun étudiant ne correspond aux critères de recherche.
+                  {activeAccessTab === "trial"
+                    ? "Aucun étudiant en période d'essai active pour le moment."
+                    : "Aucun étudiant validé permanent ne correspond à votre recherche."}
                 </div>
               )}
             </div>
+
+            {/* Modal Passer en essai / Modifier la durée d'essai */}
+            {trialModal.isOpen && trialModal.student && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fadeIn">
+                <div className="w-full max-w-md bg-white dark:bg-[#0c1224] border border-slate-200 dark:border-white/20 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <Timer className="w-5 h-5 text-amber-500" />
+                        <span>
+                          {trialModal.student.trialExpiresAt
+                            ? "Modifier la durée d'essai"
+                            : "Passer en période d'essai"}
+                        </span>
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        {trialModal.student.fullName} ({trialModal.student.email})
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTrialModal({ isOpen: false, student: null, days: "7", isSubmitting: false })
+                      }
+                      className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleConfirmTrialModal} className="space-y-4">
+                    <div>
+                      <span className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                        Durées rapides
+                      </span>
+                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                        {TRIAL_PRESET_DAYS.map((preset) => {
+                          const selected = Number(trialModal.days) === preset;
+                          return (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setTrialModal((prev) => ({ ...prev, days: String(preset) }))}
+                              className={`py-2 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                                selected
+                                  ? "bg-amber-500 border-amber-500 text-slate-950 shadow-sm"
+                                  : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-amber-400"
+                              }`}
+                            >
+                              {preset} j
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                        Ou saisir une durée personnalisée ({MIN_TRIAL_DAYS}–{MAX_TRIAL_DAYS} jours)
+                      </label>
+                      <input
+                        type="number"
+                        min={MIN_TRIAL_DAYS}
+                        max={MAX_TRIAL_DAYS}
+                        value={trialModal.days}
+                        onChange={(e) => setTrialModal((prev) => ({ ...prev, days: e.target.value }))}
+                        className="w-full px-3.5 py-2.5 text-sm font-bold bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white outline-hidden focus:border-amber-500"
+                      />
+                    </div>
+
+                    <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-xs text-amber-900 dark:text-amber-200">
+                      {trialModalPreviewIso ? (
+                        <div className="flex items-start gap-2">
+                          <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                          <span>
+                            Révocation automatique prévue le{" "}
+                            <strong>{formatTrialDateTime(trialModalPreviewIso)}</strong>. Après cette
+                            échéance, l&apos;accès sera coupé automatiquement sans intervention manuelle.
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-rose-600 dark:text-rose-400 font-semibold">
+                          Veuillez entrer un nombre entier entre {MIN_TRIAL_DAYS} et {MAX_TRIAL_DAYS} jours.
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTrialModal({ isOpen: false, student: null, days: "7", isSubmitting: false })
+                        }
+                        className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                      >
+                        Annuler
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={!isTrialModalDaysValid || trialModal.isSubmitting}
+                        className="px-5 py-2 rounded-xl text-xs font-black bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm cursor-pointer disabled:opacity-50"
+                      >
+                        {trialModal.isSubmitting ? "Application..." : "Confirmer l'essai"}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
 
             {/* Modal Ajout Manuel d'un Étudiant */}
             {showAddStudentModal && (

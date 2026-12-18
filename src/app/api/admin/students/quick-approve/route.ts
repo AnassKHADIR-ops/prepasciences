@@ -12,6 +12,11 @@ import {
 } from "@/lib/server/authSecurity";
 import { StudentOffer } from "@/types/auth";
 import { DEFAULT_TRACK } from "@/lib/tracks";
+import {
+  computeTrialExpiryIso,
+  isMissingTrialColumnError,
+  isValidTrialDays,
+} from "@/lib/trials";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,12 +33,26 @@ export async function POST(req: Request) {
       fullName?: string;
       phone?: string;
       offer?: StudentOffer;
+      mode?: "permanent" | "trial";
+      trialDays?: number;
     };
 
     const cleanEmail = String(body.email || "").trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes("@")) {
       return NextResponse.json(
         { success: false, message: "Veuillez saisir une adresse email valide." },
+        { status: 400 }
+      );
+    }
+
+    const isTrialMode = body.mode === "trial";
+    const parsedTrialDays = isTrialMode ? Number(body.trialDays) : null;
+    if (isTrialMode && !isValidTrialDays(parsedTrialDays)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "La durée d'essai doit être un nombre entier compris entre 1 et 365 jours.",
+        },
         { status: 400 }
       );
     }
@@ -57,6 +76,20 @@ export async function POST(req: Request) {
     const approver = auth.user.fullName || "Professeur CPGE";
     const requestedOffer: StudentOffer | undefined =
       body.offer && ALLOWED_OFFERS.has(body.offer) ? body.offer : undefined;
+    const trialFields =
+      isTrialMode && parsedTrialDays !== null
+        ? {
+            trial_started_at: nowIso,
+            trial_expires_at: computeTrialExpiryIso(parsedTrialDays),
+            trial_days: parsedTrialDays,
+            revoked_at: null,
+          }
+        : {
+            trial_started_at: null,
+            trial_expires_at: null,
+            trial_days: null,
+            revoked_at: null,
+          };
 
     const { data: existingData } = await supabase
       .from("profiles")
@@ -87,26 +120,44 @@ export async function POST(req: Request) {
           : existing.phone || "+212600000000";
       const nextOffer: StudentOffer = requestedOffer || (existing.offer as StudentOffer) || "pc";
 
-      const { data: updated, error } = await supabase
+      const baseUpdate = {
+        status: "active",
+        role: "student",
+        approved_at: nowIso,
+        approved_by: approver,
+        full_name: nextName,
+        phone: nextPhone,
+        offer: nextOffer,
+        notes: JSON.stringify(meta),
+      };
+
+      let { data: updated, error } = await supabase
         .from("profiles")
-        .update({
-          status: "active",
-          role: "student",
-          approved_at: nowIso,
-          approved_by: approver,
-          full_name: nextName,
-          phone: nextPhone,
-          offer: nextOffer,
-          notes: JSON.stringify(meta),
-        })
+        .update({ ...baseUpdate, ...trialFields })
         .eq("id", existing.id)
         .select("*")
         .maybeSingle();
 
+      if (error && isMissingTrialColumnError(error) && !isTrialMode) {
+        const retry = await supabase
+          .from("profiles")
+          .update(baseUpdate)
+          .eq("id", existing.id)
+          .select("*")
+          .maybeSingle();
+        updated = retry.data;
+        error = retry.error;
+      }
+
       if (error || !updated) {
         console.error("[API /api/admin/students/quick-approve] update error:", error);
         return NextResponse.json(
-          { success: false, message: `Erreur Cloud : ${error?.message || "mise à jour refusée"}` },
+          {
+            success: false,
+            message: isMissingTrialColumnError(error)
+              ? "Exécutez d'abord la migration SQL supabase_migration_trials.sql dans Supabase pour activer les périodes d'essai."
+              : `Erreur Cloud : ${error?.message || "mise à jour refusée"}`,
+          },
           { status: 500 }
         );
       }
@@ -118,7 +169,9 @@ export async function POST(req: Request) {
       return NextResponse.json({
         success: true,
         user: safeUser,
-        message: `Accès validé avec succès pour ${safeUser.fullName} (${safeUser.email}) !`,
+        message: isTrialMode
+          ? `Essai de ${parsedTrialDays} jour(s) activé pour ${safeUser.fullName} (${safeUser.email}) !`
+          : `Accès permanent validé avec succès pour ${safeUser.fullName} (${safeUser.email}) !`,
       });
     }
 
@@ -128,31 +181,46 @@ export async function POST(req: Request) {
     const newOffer: StudentOffer = requestedOffer || "pc";
     const notesString = JSON.stringify({ pwd: hashPassword("password123") });
 
-    const { data: inserted, error } = await supabase
+    const baseInsert = {
+      id: newId,
+      full_name: newName,
+      email: cleanEmail,
+      phone: newPhone,
+      role: "student",
+      status: "active",
+      filiere: DEFAULT_TRACK,
+      center: "CPGE Maroc",
+      offer: newOffer,
+      approved_at: nowIso,
+      approved_by: approver,
+      notes: notesString,
+    };
+
+    let { data: inserted, error } = await supabase
       .from("profiles")
-      .insert([
-        {
-          id: newId,
-          full_name: newName,
-          email: cleanEmail,
-          phone: newPhone,
-          role: "student",
-          status: "active",
-          filiere: DEFAULT_TRACK,
-          center: "CPGE Maroc",
-          offer: newOffer,
-          approved_at: nowIso,
-          approved_by: approver,
-          notes: notesString,
-        },
-      ])
+      .insert([{ ...baseInsert, ...trialFields }])
       .select("*")
       .maybeSingle();
+
+    if (error && isMissingTrialColumnError(error) && !isTrialMode) {
+      const retry = await supabase
+        .from("profiles")
+        .insert([baseInsert])
+        .select("*")
+        .maybeSingle();
+      inserted = retry.data;
+      error = retry.error;
+    }
 
     if (error || !inserted) {
       console.error("[API /api/admin/students/quick-approve] insert error:", error);
       return NextResponse.json(
-        { success: false, message: `Erreur Cloud : ${error?.message || "insertion refusée"}` },
+        {
+          success: false,
+          message: isMissingTrialColumnError(error)
+            ? "Exécutez d'abord la migration SQL supabase_migration_trials.sql dans Supabase pour activer les périodes d'essai."
+            : `Erreur Cloud : ${error?.message || "insertion refusée"}`,
+        },
         { status: 500 }
       );
     }
@@ -164,7 +232,9 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       user: safeUser,
-      message: `Compte créé et validé immédiatement pour ${safeUser.fullName} (${safeUser.email}) !`,
+      message: isTrialMode
+        ? `Compte créé en essai (${parsedTrialDays} j) pour ${safeUser.fullName} (${safeUser.email}) !`
+        : `Compte créé et validé immédiatement pour ${safeUser.fullName} (${safeUser.email}) !`,
     });
   } catch (err) {
     console.error("[API /api/admin/students/quick-approve] unexpected error:", err);

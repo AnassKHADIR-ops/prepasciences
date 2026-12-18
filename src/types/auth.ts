@@ -31,6 +31,11 @@ export interface UserProfile {
   createdAt: string;
   approvedAt?: string;
   approvedBy?: string;
+  trialStartedAt?: string;
+  trialExpiresAt?: string;
+  trialDays?: number;
+  revokedAt?: string;
+  isTrial?: boolean;
   notes?: string;
 }
 

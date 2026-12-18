@@ -24,6 +24,7 @@ import {
   registerStudentAsync,
   fetchAdminStudents,
   updateStudentStatus,
+  grantStudentTrial,
   deleteStudent,
   getTeacherViewMode,
   setTeacherViewMode as persistTeacherViewMode,
@@ -33,6 +34,7 @@ import {
   quickApproveOrAddStudent,
 } from "@/lib/authStore";
 import { DEFAULT_TRACK, type TrackId } from "@/lib/tracks";
+import { isTrialExpired } from "@/lib/trials";
 
 interface AuthContextType {
   currentUser: UserProfile | null;
@@ -58,6 +60,7 @@ interface AuthContextType {
     notes?: string;
     resourceRequested?: string;
     activateImmediately?: boolean;
+    trialDays?: number;
   }) => Promise<{ success: boolean; user?: UserProfile; error?: string }>;
   registerUser: (data: {
     fullName: string;
@@ -75,6 +78,10 @@ interface AuthContextType {
     studentId: string,
     status: StudentStatus
   ) => Promise<{ success: boolean; error?: string }>;
+  grantTrial: (
+    studentId: string,
+    trialDays: number
+  ) => Promise<{ success: boolean; user?: UserProfile; error?: string }>;
   deleteStudentById: (
     studentId: string
   ) => Promise<{ success: boolean; mode?: "hard" | "soft" | "local"; error?: string }>;
@@ -100,6 +107,8 @@ interface AuthContextType {
     fullName?: string;
     phone?: string;
     offer?: StudentOffer;
+    mode?: "permanent" | "trial";
+    trialDays?: number;
   }) => Promise<{ success: boolean; user?: UserProfile; message: string }>;
 }
 
@@ -168,6 +177,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Minuteur temps réel : si un étudiant en période d'essai garde son onglet ouvert
+  // au moment où la date d'expiration arrive, sa session est révoquée immédiatement.
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== "student" || !currentUser.trialExpiresAt) {
+      return;
+    }
+
+    const expireNow = () => {
+      setCurrentUser(null);
+      setSecurityStatus(null);
+      setStudents([]);
+      void logoutUserAsync();
+    };
+
+    const expiresMs = Date.parse(currentUser.trialExpiresAt);
+    if (!Number.isFinite(expiresMs)) return;
+
+    const remainingMs = expiresMs - Date.now();
+    if (remainingMs <= 0 || isTrialExpired(currentUser.trialExpiresAt)) {
+      const t = window.setTimeout(expireNow, 0);
+      return () => window.clearTimeout(t);
+    }
+
+    // setTimeout max safe 32-bit delay (~24.8 jours)
+    const maxDelay = 2_147_483_000;
+    const delay = Math.min(remainingMs + 500, maxDelay);
+    const timerId = window.setTimeout(() => {
+      if (isTrialExpired(currentUser.trialExpiresAt)) {
+        expireNow();
+      } else {
+        void fetchServerSession().then(({ user }) => {
+          if (!user) expireNow();
+        });
+      }
+    }, delay);
+
+    return () => window.clearTimeout(timerId);
+  }, [currentUser]);
+
   const login = async (id: string, pass = "") => {
     const res = await loginUserAsync(id, pass);
     if (res.success && res.user) {
@@ -217,6 +265,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     notes?: string;
     resourceRequested?: string;
     activateImmediately?: boolean;
+    trialDays?: number;
   }) => {
     const res = await registerStudentAsync({
       fullName: data.fullName,
@@ -229,8 +278,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       notes: data.notes,
       resourceRequested: data.resourceRequested,
       activateImmediately: data.activateImmediately,
+      trialDays: data.trialDays,
     });
-    if (res.success && res.user) {
+    if (res.success && res.user && res.user.status === "active") {
       const created = res.user;
       setStudents((prev) => [
         created,
@@ -256,21 +306,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateStatus = async (studentId: string, status: StudentStatus) => {
     const approver = currentUser ? currentUser.fullName : "Professeur CPGE";
-    // Mise à jour optimiste instantanée
+    // Mise à jour optimiste instantanée : les comptes suspendus quittent immédiatement la liste active
     setStudents((prev) =>
-      prev.map((s) =>
-        s.id === studentId
-          ? {
-              ...s,
-              status,
-              approvedAt: status === "active" ? new Date().toISOString() : undefined,
-              approvedBy: status === "active" ? approver : undefined,
-            }
-          : s
-      )
+      status === "active"
+        ? prev.map((s) =>
+            s.id === studentId
+              ? {
+                  ...s,
+                  status,
+                  approvedAt: new Date().toISOString(),
+                  approvedBy: approver,
+                  trialStartedAt: undefined,
+                  trialExpiresAt: undefined,
+                  trialDays: undefined,
+                  revokedAt: undefined,
+                  isTrial: false,
+                }
+              : s
+          )
+        : prev.filter((s) => s.id !== studentId)
     );
     const res = await updateStudentStatus(studentId, status);
     if (!res.success) {
+      await refreshUsersFromCloud();
+    } else if (res.user && res.user.status === "active") {
+      setStudents((prev) =>
+        prev.map((s) => (s.id === studentId ? res.user! : s))
+      );
+    }
+    return res;
+  };
+
+  const grantTrial = async (studentId: string, trialDays: number) => {
+    const res = await grantStudentTrial(studentId, trialDays);
+    if (res.success && res.user) {
+      const updated = res.user;
+      setStudents((prev) => [
+        updated,
+        ...prev.filter((s) => s.id !== updated.id && s.email.toLowerCase() !== updated.email.toLowerCase()),
+      ]);
+    } else if (!res.success) {
       await refreshUsersFromCloud();
     }
     return res;
@@ -307,6 +382,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     fullName?: string;
     phone?: string;
     offer?: StudentOffer;
+    mode?: "permanent" | "trial";
+    trialDays?: number;
   }) => {
     const res = await quickApproveOrAddStudent(data);
     if (res.success && res.user) {
@@ -336,6 +413,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logout,
         toggleTeacherViewMode,
         updateStatus,
+        grantTrial,
         deleteStudentById,
         refreshUsers,
         refreshUsersFromCloud,

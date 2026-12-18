@@ -3,11 +3,17 @@ import { getServerSupabase } from "@/lib/server/supabaseAdmin";
 import {
   hashPassword,
   isServerAdminEmail,
+  mapRowToSafeProfile,
   parseServerNotes,
   requireAdminSession,
   SupabaseProfileRow,
 } from "@/lib/server/authSecurity";
 import { StudentStatus } from "@/types/auth";
+import {
+  computeTrialExpiryIso,
+  isMissingTrialColumnError,
+  isValidTrialDays,
+} from "@/lib/trials";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,9 +42,10 @@ export async function PATCH(
 
   try {
     const body = (await req.json().catch(() => ({}))) as {
-      action?: "status" | "password";
+      action?: "status" | "password" | "trial";
       status?: StudentStatus;
       newPassword?: string;
+      trialDays?: number;
     };
 
     const { data: targetData, error: findErr } = await supabase
@@ -67,15 +74,42 @@ export async function PATCH(
         return NextResponse.json({ success: false, error: "Statut invalide." }, { status: 400 });
       }
       const nowIso = new Date().toISOString();
-      const { data: updated, error } = await supabase
+      const baseUpdate = {
+        status: body.status,
+        approved_at: body.status === "active" ? nowIso : null,
+        approved_by: body.status === "active" ? auth.user.fullName : null,
+      };
+      const extendedUpdate =
+        body.status === "active"
+          ? {
+              ...baseUpdate,
+              trial_started_at: null,
+              trial_expires_at: null,
+              trial_days: null,
+              revoked_at: null,
+            }
+          : body.status === "suspended"
+          ? {
+              ...baseUpdate,
+              revoked_at: nowIso,
+            }
+          : baseUpdate;
+
+      let { data: updated, error } = await supabase
         .from("profiles")
-        .update({
-          status: body.status,
-          approved_at: body.status === "active" ? nowIso : null,
-          approved_by: body.status === "active" ? auth.user.fullName : null,
-        })
+        .update(extendedUpdate)
         .eq("id", id)
-        .select("id");
+        .select("*");
+
+      if (error && isMissingTrialColumnError(error)) {
+        const retry = await supabase
+          .from("profiles")
+          .update(baseUpdate)
+          .eq("id", id)
+          .select("*");
+        updated = retry.data;
+        error = retry.error;
+      }
 
       if (error || !updated || updated.length === 0) {
         console.error("[API PATCH /api/admin/students/[id]] status error:", error);
@@ -90,7 +124,59 @@ export async function PATCH(
         );
       }
 
-      return NextResponse.json({ success: true });
+      return NextResponse.json({
+        success: true,
+        user: mapRowToSafeProfile(updated[0] as SupabaseProfileRow, { includeResetCode: true }),
+      });
+    }
+
+    if (body.action === "trial") {
+      const days = Number(body.trialDays);
+      if (!isValidTrialDays(days)) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "La durée d'essai doit être un nombre entier compris entre 1 et 365 jours.",
+          },
+          { status: 400 }
+        );
+      }
+      const nowIso = new Date().toISOString();
+      const expiresIso = computeTrialExpiryIso(days);
+
+      const { data: updated, error } = await supabase
+        .from("profiles")
+        .update({
+          status: "active",
+          approved_at: nowIso,
+          approved_by: auth.user.fullName,
+          trial_started_at: nowIso,
+          trial_expires_at: expiresIso,
+          trial_days: days,
+          revoked_at: null,
+        })
+        .eq("id", id)
+        .select("*");
+
+      if (error || !updated || updated.length === 0) {
+        console.error("[API PATCH /api/admin/students/[id]] trial error:", error);
+        return NextResponse.json(
+          {
+            success: false,
+            error: isMissingTrialColumnError(error)
+              ? "Exécutez d'abord la migration SQL supabase_migration_trials.sql dans Supabase."
+              : error
+              ? `Erreur Cloud : ${error.message}`
+              : "Impossible d'appliquer la période d'essai.",
+          },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        user: mapRowToSafeProfile(updated[0] as SupabaseProfileRow, { includeResetCode: true }),
+      });
     }
 
     if (body.action === "password") {

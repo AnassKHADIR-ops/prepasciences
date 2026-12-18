@@ -10,6 +10,8 @@ import {
   ServerSecurityStatus,
 } from "@/types/auth";
 import { DEFAULT_TRACK, type TrackId } from "@/lib/tracks";
+import { isMissingTrialColumnError, isTrialExpired } from "@/lib/trials";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type { ServerSecurityStatus };
 
@@ -29,6 +31,10 @@ export interface SupabaseProfileRow {
   created_at?: string | null;
   approved_at?: string | null;
   approved_by?: string | null;
+  trial_started_at?: string | null;
+  trial_expires_at?: string | null;
+  trial_days?: number | null;
+  revoked_at?: string | null;
   notes?: string | null;
 }
 
@@ -216,21 +222,147 @@ export function mapRowToSafeProfile(
   }
   const hasSafeMeta = Object.keys(safeMeta).length > 0;
   const admin = isServerAdminEmail(row.email);
+  const rawRole = admin ? "admin" : ((row.role as UserRole) || "student");
+  const rawStatus = admin ? "active" : ((row.status as StudentStatus) || "pending");
+  const trialExpiresAt = row.trial_expires_at || undefined;
+  const expiredTrial =
+    !admin && rawRole === "student" && rawStatus === "active" && isTrialExpired(trialExpiresAt);
+  const effectiveStatus: StudentStatus = expiredTrial ? "suspended" : rawStatus;
+  const isTrial =
+    !admin &&
+    rawRole === "student" &&
+    effectiveStatus === "active" &&
+    Boolean(trialExpiresAt) &&
+    !expiredTrial;
 
   return {
     id: row.id,
     email: row.email,
     fullName: row.full_name || row.email.split("@")[0],
     phone: row.phone || "+212600000000",
-    role: admin ? "admin" : ((row.role as UserRole) || "student"),
+    role: rawRole,
     filiere: (row.filiere as UserProfile["filiere"]) || DEFAULT_TRACK,
     center: row.center || "CPGE Maroc",
     offer: (row.offer as StudentOffer) || "pc",
-    status: admin ? "active" : ((row.status as StudentStatus) || "pending"),
+    status: effectiveStatus,
     createdAt: row.created_at || new Date().toISOString(),
-    approvedAt: row.approved_at || undefined,
-    approvedBy: row.approved_by || undefined,
+    approvedAt: expiredTrial ? undefined : row.approved_at || undefined,
+    approvedBy: expiredTrial ? undefined : row.approved_by || undefined,
+    trialStartedAt: row.trial_started_at || undefined,
+    trialExpiresAt,
+    trialDays: typeof row.trial_days === "number" ? row.trial_days : undefined,
+    revokedAt: expiredTrial ? trialExpiresAt : row.revoked_at || undefined,
+    isTrial,
     notes: hasSafeMeta ? JSON.stringify(safeMeta) : undefined,
+  };
+}
+
+/**
+ * Synchronise automatiquement l'expiration des essais échus côté serveur.
+ * Tolère l'absence temporaire de la migration SQL (`trial_expires_at` ou RPC absente).
+ */
+export async function expireOverdueTrialsServer(supabase: SupabaseClient): Promise<void> {
+  try {
+    const rpcRes = await supabase.rpc("expire_overdue_trials");
+    if (!rpcRes.error) return;
+  } catch {
+    // Fallback vers UPDATE direct ci-dessous
+  }
+
+  try {
+    const nowIso = new Date().toISOString();
+    const { data: overdue, error: selErr } = await supabase
+      .from("profiles")
+      .select("id, trial_expires_at")
+      .eq("role", "student")
+      .eq("status", "active")
+      .not("trial_expires_at", "is", null)
+      .lte("trial_expires_at", nowIso);
+
+    if (selErr || !Array.isArray(overdue) || overdue.length === 0) {
+      if (selErr && !isMissingTrialColumnError(selErr)) {
+        console.warn("[authSecurity] expireOverdueTrialsServer select warning:", selErr.message);
+      }
+      return;
+    }
+
+    for (const item of overdue as Array<{ id: string; trial_expires_at?: string | null }>) {
+      await supabase
+        .from("profiles")
+        .update({
+          status: "suspended",
+          revoked_at: item.trial_expires_at || nowIso,
+          approved_at: null,
+          approved_by: null,
+        })
+        .eq("id", item.id);
+    }
+  } catch {
+    // Fallback silencieux si la migration n'est pas encore appliquée
+  }
+}
+
+/**
+ * Si un profil étudiant a une période d'essai expirée, force sa révocation immédiate en base.
+ */
+export async function syncExpiredTrialForRow(
+  supabase: SupabaseClient,
+  row: SupabaseProfileRow
+): Promise<{ row: SupabaseProfileRow; expired: boolean }> {
+  if (
+    isServerAdminEmail(row.email) ||
+    row.role !== "student" ||
+    row.status !== "active" ||
+    !row.trial_expires_at ||
+    !isTrialExpired(row.trial_expires_at)
+  ) {
+    return { row, expired: false };
+  }
+
+  try {
+    const rpcRes = await supabase.rpc("sync_my_access_status", { p_user_id: row.id });
+    if (!rpcRes.error) {
+      return {
+        row: {
+          ...row,
+          status: "suspended",
+          revoked_at: row.trial_expires_at,
+          approved_at: null,
+          approved_by: null,
+        },
+        expired: true,
+      };
+    }
+  } catch {
+    // Fallback UPDATE direct
+  }
+
+  try {
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        status: "suspended",
+        revoked_at: row.trial_expires_at,
+        approved_at: null,
+        approved_by: null,
+      })
+      .eq("id", row.id);
+    if (error && !isMissingTrialColumnError(error)) {
+      console.warn("[authSecurity] syncExpiredTrialForRow update warning:", error.message);
+    }
+  } catch {
+    // Ignore si la colonne revoked_at n'existe pas encore
+  }
+
+  return {
+    row: {
+      ...row,
+      status: "suspended",
+      revoked_at: row.trial_expires_at,
+      approved_at: null,
+      approved_by: null,
+    },
+    expired: true,
   };
 }
 
@@ -246,6 +378,9 @@ interface SignedSessionPayload {
   offer: StudentOffer;
   status: StudentStatus;
   createdAt: string;
+  trialStartedAt?: string;
+  trialExpiresAt?: string;
+  trialDays?: number;
   exp: number;
 }
 
@@ -316,6 +451,9 @@ export function createSessionToken(user: UserProfile): string {
     offer: user.offer,
     status: isServerAdminEmail(user.email) ? "active" : user.status,
     createdAt: user.createdAt,
+    trialStartedAt: user.trialStartedAt,
+    trialExpiresAt: user.trialExpiresAt,
+    trialDays: user.trialDays,
     exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
   };
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
@@ -349,17 +487,41 @@ export function verifySessionToken(token?: string | null): UserProfile | null {
     if (!parsed || !parsed.email || !parsed.exp) return null;
     if (Math.floor(Date.now() / 1000) > parsed.exp) return null;
 
+    const admin = isServerAdminEmail(parsed.email);
+    const effectiveRole = admin ? "admin" : parsed.role;
+    const expiredTrial =
+      !admin &&
+      effectiveRole === "student" &&
+      parsed.status === "active" &&
+      isTrialExpired(parsed.trialExpiresAt);
+    const effectiveStatus: StudentStatus = admin
+      ? "active"
+      : expiredTrial
+      ? "suspended"
+      : parsed.status;
+    const isTrial =
+      !admin &&
+      effectiveRole === "student" &&
+      effectiveStatus === "active" &&
+      Boolean(parsed.trialExpiresAt) &&
+      !expiredTrial;
+
     return {
       id: parsed.id,
       email: parsed.email,
       fullName: parsed.fullName,
       phone: parsed.phone,
-      role: isServerAdminEmail(parsed.email) ? "admin" : parsed.role,
+      role: effectiveRole,
       filiere: parsed.filiere,
       center: parsed.center,
       offer: parsed.offer,
-      status: isServerAdminEmail(parsed.email) ? "active" : parsed.status,
+      status: effectiveStatus,
       createdAt: parsed.createdAt,
+      trialStartedAt: parsed.trialStartedAt,
+      trialExpiresAt: parsed.trialExpiresAt,
+      trialDays: parsed.trialDays,
+      revokedAt: expiredTrial ? parsed.trialExpiresAt : undefined,
+      isTrial,
     };
   } catch {
     return null;

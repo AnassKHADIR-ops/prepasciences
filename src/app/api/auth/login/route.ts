@@ -14,6 +14,7 @@ import {
   parseServerNotes,
   resolveAdminByIdentifier,
   SupabaseProfileRow,
+  syncExpiredTrialForRow,
   verifyPassword,
 } from "@/lib/server/authSecurity";
 import { UserProfile } from "@/types/auth";
@@ -219,8 +220,21 @@ export async function POST(req: Request) {
       );
     }
 
-    const safeUser = mapRowToSafeProfile(row);
+    const synced = await syncExpiredTrialForRow(supabase, row);
+    const safeUser = mapRowToSafeProfile(synced.row);
     const isAdminAccount = isServerAdminEmail(safeUser.email) || safeUser.role === "admin";
+
+    if (!isAdminAccount && synced.expired) {
+      return NextResponse.json(
+        {
+          success: false,
+          user: safeUser,
+          error:
+            "Votre période d'essai a expiré. Votre accès a été automatiquement révoqué. Contactez vos professeurs sur WhatsApp pour activer votre accès complet.",
+        },
+        { status: 403 }
+      );
+    }
 
     if (!isAdminAccount && safeUser.status === "suspended") {
       return NextResponse.json(

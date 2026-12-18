@@ -286,6 +286,8 @@ export async function POST(req: Request) {
       const msg =
         session.status === "pending"
           ? "Ton compte est en attente de validation par tes professeurs. Dès activation, tu auras accès au Tuteur IA Maths & PC."
+          : session.trialExpiresAt
+          ? "Ta période d'essai a expiré. Contacte tes professeurs sur WhatsApp pour activer ton accès complet."
           : "Ton accès est actuellement suspendu. Contacte tes professeurs pour réactiver ton compte.";
       return NextResponse.json<AiChatResponse>(
         { success: false, error: msg },

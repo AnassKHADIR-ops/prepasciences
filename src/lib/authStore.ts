@@ -8,6 +8,7 @@ import {
   ServerSecurityStatus,
 } from "@/types/auth";
 import type { TrackId } from "@/lib/tracks";
+import { isTrialExpired } from "@/lib/trials";
 
 const LEGACY_USERS_KEY_V1 = "prepasciences_users_db";
 const LEGACY_USERS_KEY_V2 = "prepasciences_users_db_v2";
@@ -32,6 +33,11 @@ export function stringifyNotesMeta(meta: ProfileNotesMeta): string {
 }
 
 function sanitizeClientProfile(user: UserProfile): UserProfile {
+  const expiredTrial =
+    user.role === "student" &&
+    user.status === "active" &&
+    isTrialExpired(user.trialExpiresAt);
+  const status: StudentStatus = expiredTrial ? "suspended" : user.status;
   return {
     id: user.id,
     email: user.email,
@@ -41,10 +47,19 @@ function sanitizeClientProfile(user: UserProfile): UserProfile {
     filiere: user.filiere,
     center: user.center,
     offer: user.offer,
-    status: user.status,
+    status,
     createdAt: user.createdAt,
-    approvedAt: user.approvedAt,
-    approvedBy: user.approvedBy,
+    approvedAt: expiredTrial ? undefined : user.approvedAt,
+    approvedBy: expiredTrial ? undefined : user.approvedBy,
+    trialStartedAt: user.trialStartedAt,
+    trialExpiresAt: user.trialExpiresAt,
+    trialDays: user.trialDays,
+    revokedAt: expiredTrial ? user.trialExpiresAt : user.revokedAt,
+    isTrial:
+      user.role === "student" &&
+      status === "active" &&
+      Boolean(user.trialExpiresAt) &&
+      !expiredTrial,
     notes: user.notes,
   };
 }
@@ -66,7 +81,12 @@ export function getCurrentSession(): UserProfile | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as UserProfile;
     if (!parsed || !parsed.email) return null;
-    return sanitizeClientProfile(parsed);
+    const safe = sanitizeClientProfile(parsed);
+    if (safe.role === "student" && (safe.status !== "active" || isTrialExpired(safe.trialExpiresAt))) {
+      localStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+    return safe;
   } catch {
     return null;
   }
@@ -290,6 +310,7 @@ export async function registerStudentAsync(data: {
   notes?: string;
   resourceRequested?: string;
   activateImmediately?: boolean;
+  trialDays?: number;
 }): Promise<{ success: boolean; user?: UserProfile; error?: string }> {
   try {
     const res = await fetch("/api/admin/students", {
@@ -323,7 +344,7 @@ export async function registerStudentAsync(data: {
 export async function updateStudentStatus(
   studentId: string,
   newStatus: StudentStatus
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; user?: UserProfile; error?: string }> {
   try {
     const res = await fetch(`/api/admin/students/${encodeURIComponent(studentId)}`, {
       method: "PATCH",
@@ -331,9 +352,16 @@ export async function updateStudentStatus(
       credentials: "same-origin",
       body: JSON.stringify({ action: "status", status: newStatus }),
     });
-    const payload = await parseJsonSafe<{ success?: boolean; error?: string }>(res);
+    const payload = await parseJsonSafe<{
+      success?: boolean;
+      user?: UserProfile;
+      error?: string;
+    }>(res);
     if (res.ok && payload?.success) {
-      return { success: true };
+      return {
+        success: true,
+        user: payload.user ? sanitizeClientProfile(payload.user) : undefined,
+      };
     }
     return {
       success: false,
@@ -347,12 +375,49 @@ export async function updateStudentStatus(
   }
 }
 
-// ── Administration : Validation rapide par email (WhatsApp) ──
+// ── Administration : Passer un étudiant en période d'essai / modifier la durée ──
+export async function grantStudentTrial(
+  studentId: string,
+  trialDays: number
+): Promise<{ success: boolean; user?: UserProfile; error?: string }> {
+  try {
+    const res = await fetch(`/api/admin/students/${encodeURIComponent(studentId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ action: "trial", trialDays }),
+    });
+    const payload = await parseJsonSafe<{
+      success?: boolean;
+      user?: UserProfile;
+      error?: string;
+    }>(res);
+    if (res.ok && payload?.success) {
+      return {
+        success: true,
+        user: payload.user ? sanitizeClientProfile(payload.user) : undefined,
+      };
+    }
+    return {
+      success: false,
+      error: payload?.error || "Impossible d'appliquer la période d'essai.",
+    };
+  } catch {
+    return {
+      success: false,
+      error: "Erreur réseau lors de la mise à jour de l'essai.",
+    };
+  }
+}
+
+// ── Administration : Validation rapide par email (Permanent ou Essai) ──
 export async function quickApproveOrAddStudent(data: {
   email: string;
   fullName?: string;
   phone?: string;
   offer?: StudentOffer;
+  mode?: "permanent" | "trial";
+  trialDays?: number;
 }): Promise<{ success: boolean; user?: UserProfile; message: string }> {
   try {
     const res = await fetch("/api/admin/students/quick-approve", {

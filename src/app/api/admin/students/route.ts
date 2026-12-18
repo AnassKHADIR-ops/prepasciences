@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getServerSupabase } from "@/lib/server/supabaseAdmin";
 import {
   escapeLikePattern,
+  expireOverdueTrialsServer,
   getSecurityStatus,
   hashPassword,
   isRowDeleted,
@@ -13,6 +14,12 @@ import {
 } from "@/lib/server/authSecurity";
 import { ProfileNotesMeta, StudentOffer, StudentStatus, UserProfile } from "@/types/auth";
 import { DEFAULT_TRACK, TRACK_IDS, type TrackId } from "@/lib/tracks";
+import {
+  computeTrialExpiryIso,
+  isMissingTrialColumnError,
+  isTrialExpired,
+  isValidTrialDays,
+} from "@/lib/trials";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +47,8 @@ export async function GET() {
   }
 
   try {
+    await expireOverdueTrialsServer(supabase);
+
     const { data, error } = await supabase
       .from("profiles")
       .select("*")
@@ -58,10 +67,17 @@ export async function GET() {
       );
     }
 
+    // Ne retourner que les comptes disposant actuellement d'un accès actif
+    // (étudiants validés de façon permanente ou dans une période d'essai non expirée).
     const students = ((data as SupabaseProfileRow[] | null) || [])
       .filter((row) => !isRowDeleted(row) && !isServerAdminEmail(row.email))
       .map((row) => mapRowToSafeProfile(row, { includeResetCode: true }))
-      .filter((u) => u.role === "student");
+      .filter(
+        (u) =>
+          u.role === "student" &&
+          u.status === "active" &&
+          !isTrialExpired(u.trialExpiresAt)
+      );
 
     return NextResponse.json({
       success: true,
@@ -98,6 +114,7 @@ export async function POST(req: Request) {
       notes?: string;
       resourceRequested?: string;
       activateImmediately?: boolean;
+      trialDays?: number;
     };
 
     const cleanName = String(body.fullName || "").trim();
@@ -158,7 +175,30 @@ export async function POST(req: Request) {
       body.offer && ALLOWED_OFFERS.has(body.offer) ? body.offer : "pc";
     const center = String(body.center || "").trim() || "CPGE Maroc";
     const status: StudentStatus = body.activateImmediately ? "active" : "pending";
+    const wantsTrial =
+      status === "active" && body.trialDays !== undefined && body.trialDays !== null;
+    if (wantsTrial && !isValidTrialDays(Number(body.trialDays))) {
+      return NextResponse.json(
+        { success: false, error: "La durée d'essai doit être un entier entre 1 et 365 jours." },
+        { status: 400 }
+      );
+    }
+    const trialDays = wantsTrial ? Number(body.trialDays) : null;
     const nowIso = new Date().toISOString();
+    const trialFields =
+      trialDays !== null
+        ? {
+            trial_started_at: nowIso,
+            trial_expires_at: computeTrialExpiryIso(trialDays),
+            trial_days: trialDays,
+            revoked_at: null,
+          }
+        : {
+            trial_started_at: null,
+            trial_expires_at: null,
+            trial_days: null,
+            revoked_at: null,
+          };
 
     const notesMeta: ProfileNotesMeta = {
       pwd: hashPassword(rawPassword),
@@ -169,28 +209,45 @@ export async function POST(req: Request) {
     const targetId = existingRow?.id || crypto.randomUUID();
 
     if (existingRow) {
-      const { data: updated, error } = await supabase
+      const baseUpdate = {
+        full_name: cleanName,
+        phone: cleanPhone,
+        role: "student",
+        filiere,
+        center,
+        offer,
+        status,
+        approved_at: status === "active" ? nowIso : null,
+        approved_by: status === "active" ? auth.user.fullName : null,
+        notes: notesString,
+      };
+      let { data: updated, error } = await supabase
         .from("profiles")
-        .update({
-          full_name: cleanName,
-          phone: cleanPhone,
-          role: "student",
-          filiere,
-          center,
-          offer,
-          status,
-          approved_at: status === "active" ? nowIso : null,
-          approved_by: status === "active" ? auth.user.fullName : null,
-          notes: notesString,
-        })
+        .update({ ...baseUpdate, ...trialFields })
         .eq("id", targetId)
         .select("*")
         .maybeSingle();
 
+      if (error && isMissingTrialColumnError(error) && !wantsTrial) {
+        const retry = await supabase
+          .from("profiles")
+          .update(baseUpdate)
+          .eq("id", targetId)
+          .select("*")
+          .maybeSingle();
+        updated = retry.data;
+        error = retry.error;
+      }
+
       if (error || !updated) {
         console.error("[API POST /api/admin/students] reactivate error:", error);
         return NextResponse.json(
-          { success: false, error: `Erreur Supabase : ${error?.message || "mise à jour refusée"}` },
+          {
+            success: false,
+            error: isMissingTrialColumnError(error)
+              ? "La migration SQL des périodes d'essai n'a pas encore été exécutée dans Supabase."
+              : `Erreur Supabase : ${error?.message || "mise à jour refusée"}`,
+          },
           { status: 500 }
         );
       }
@@ -201,31 +258,46 @@ export async function POST(req: Request) {
       });
     }
 
-    const { data: inserted, error } = await supabase
+    const baseInsert = {
+      id: targetId,
+      full_name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      role: "student",
+      filiere,
+      center,
+      offer,
+      status,
+      approved_at: status === "active" ? nowIso : null,
+      approved_by: status === "active" ? auth.user.fullName : null,
+      notes: notesString,
+    };
+
+    let { data: inserted, error } = await supabase
       .from("profiles")
-      .insert([
-        {
-          id: targetId,
-          full_name: cleanName,
-          email: cleanEmail,
-          phone: cleanPhone,
-          role: "student",
-          filiere,
-          center,
-          offer,
-          status,
-          approved_at: status === "active" ? nowIso : null,
-          approved_by: status === "active" ? auth.user.fullName : null,
-          notes: notesString,
-        },
-      ])
+      .insert([{ ...baseInsert, ...trialFields }])
       .select("*")
       .maybeSingle();
+
+    if (error && isMissingTrialColumnError(error) && !wantsTrial) {
+      const retry = await supabase
+        .from("profiles")
+        .insert([baseInsert])
+        .select("*")
+        .maybeSingle();
+      inserted = retry.data;
+      error = retry.error;
+    }
 
     if (error || !inserted) {
       console.error("[API POST /api/admin/students] insert error:", error);
       return NextResponse.json(
-        { success: false, error: `Erreur Supabase : ${error?.message || "insertion refusée"}` },
+        {
+          success: false,
+          error: isMissingTrialColumnError(error)
+            ? "La migration SQL des périodes d'essai n'a pas encore été exécutée dans Supabase."
+            : `Erreur Supabase : ${error?.message || "insertion refusée"}`,
+        },
         { status: 500 }
       );
     }
