@@ -427,49 +427,6 @@ export function StudentChapterWorkspaceDrawer({
               <X className="w-4 h-4" />
             </button>
           </div>
-
-          {/* Barre de statut de synchronisation Supabase */}
-          <div className="relative mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between gap-2 text-[11px]">
-            {isAuthenticated ? (
-              <div className="inline-flex items-center gap-1.5 text-white/90">
-                {syncState === "saving" || syncState === "loading" ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E3C789]" />
-                    <span>Synchronisation Supabase…</span>
-                  </>
-                ) : syncState === "synced" ? (
-                  <>
-                    <Cloud className="w-3.5 h-3.5 text-emerald-300" />
-                    <span>Base personnelle synchronisée sur Supabase</span>
-                  </>
-                ) : storageBackend === "table_missing" ? (
-                  <>
-                    <CloudOff className="w-3.5 h-3.5 text-amber-300" />
-                    <span>Sauvegarde locale active (exécutez la migration SQL Supabase)</span>
-                  </>
-                ) : syncState === "error" ? (
-                  <>
-                    <CloudOff className="w-3.5 h-3.5 text-rose-300" />
-                    <span>Sauvegardé localement — reconnexion cloud en attente</span>
-                  </>
-                ) : (
-                  <>
-                    <Cloud className="w-3.5 h-3.5 text-emerald-300" />
-                    <span>Base personnelle privée active</span>
-                  </>
-                )}
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-1.5 text-[#F6E2B3]">
-                <Lock className="w-3.5 h-3.5" />
-                <span>Connectez-vous pour enregistrer sur votre base Supabase</span>
-              </div>
-            )}
-
-            <span className="text-[10.5px] text-white/70 hidden sm:inline">
-              Strictement privé
-            </span>
-          </div>
         </header>
 
         {/* ── CORPS DÉFILANT STRUCTURÉ ── */}
