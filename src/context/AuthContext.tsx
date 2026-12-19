@@ -280,7 +280,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       activateImmediately: data.activateImmediately,
       trialDays: data.trialDays,
     });
-    if (res.success && res.user && res.user.status === "active") {
+    if (res.success && res.user) {
       const created = res.user;
       setStudents((prev) => [
         created,
@@ -306,30 +306,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateStatus = async (studentId: string, status: StudentStatus) => {
     const approver = currentUser ? currentUser.fullName : "Professeur CPGE";
-    // Mise à jour optimiste instantanée : les comptes suspendus quittent immédiatement la liste active
+    // Mise à jour optimiste instantanée en conservant le compte dans la liste
+    // afin qu'il bascule immédiatement vers l'onglet correspondant (Validés / Demandes / Révoqués).
+    const nowIso = new Date().toISOString();
     setStudents((prev) =>
-      status === "active"
-        ? prev.map((s) =>
-            s.id === studentId
-              ? {
-                  ...s,
-                  status,
-                  approvedAt: new Date().toISOString(),
-                  approvedBy: approver,
-                  trialStartedAt: undefined,
-                  trialExpiresAt: undefined,
-                  trialDays: undefined,
-                  revokedAt: undefined,
-                  isTrial: false,
-                }
-              : s
-          )
-        : prev.filter((s) => s.id !== studentId)
+      prev.map((s) =>
+        s.id === studentId
+          ? {
+              ...s,
+              status,
+              approvedAt: status === "active" ? nowIso : undefined,
+              approvedBy: status === "active" ? approver : undefined,
+              trialStartedAt: status === "active" ? undefined : s.trialStartedAt,
+              trialExpiresAt: status === "active" ? undefined : s.trialExpiresAt,
+              trialDays: status === "active" ? undefined : s.trialDays,
+              revokedAt: status === "suspended" ? nowIso : undefined,
+              isTrial: false,
+            }
+          : s
+      )
     );
     const res = await updateStudentStatus(studentId, status);
     if (!res.success) {
       await refreshUsersFromCloud();
-    } else if (res.user && res.user.status === "active") {
+    } else if (res.user) {
       setStudents((prev) =>
         prev.map((s) => (s.id === studentId ? res.user! : s))
       );

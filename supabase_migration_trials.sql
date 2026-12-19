@@ -264,7 +264,12 @@ BEGIN
         'is_trial', (p.role = 'student' AND p.trial_expires_at IS NOT NULL AND p.trial_expires_at > now())
       )
       ORDER BY
-        CASE WHEN p.trial_expires_at IS NOT NULL THEN 0 ELSE 1 END ASC,
+        CASE
+          WHEN p.status = 'pending' THEN 0
+          WHEN p.status = 'active' AND p.trial_expires_at IS NOT NULL AND p.trial_expires_at > now() THEN 1
+          WHEN p.status = 'active' THEN 2
+          ELSE 3
+        END ASC,
         p.trial_expires_at ASC NULLS LAST,
         p.created_at DESC
     ),
@@ -272,14 +277,7 @@ BEGIN
   )
   INTO v_result
   FROM public.profiles p
-  WHERE (
-    p.role IN ('admin', 'teacher')
-    OR (
-      p.status = 'active'
-      AND (p.trial_expires_at IS NULL OR p.trial_expires_at > now())
-    )
-  )
-  AND COALESCE(p.notes, '') NOT LIKE '%"deleted":true%';
+  WHERE COALESCE(p.notes, '') NOT LIKE '%"deleted":true%';
 
   RETURN v_result;
 END;

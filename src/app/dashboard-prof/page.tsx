@@ -169,15 +169,33 @@ export default function DashboardProfPage() {
   // TAB 1 : GESTION DES ÉTUDIANTS ACTIFS (PERMANENTS VS ESSAI)
   // ══════════════════════════════════════════════════════════════════════════
   const [studentSearch, setStudentSearch] = useState("");
-  const [activeAccessTab, setActiveAccessTab] = useState<"permanent" | "trial">("permanent");
+  const [activeAccessTab, setActiveAccessTab] = useState<
+    "permanent" | "trial" | "pending" | "suspended"
+  >("permanent");
   const [offerFilter, setOfferFilter] = useState<"all" | StudentOffer>("all");
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
 
-  // Rafraîchit le compte à rebours des périodes d'essai toutes les 60 secondes
+  // Rafraîchit le compte à rebours des périodes d'essai et les demandes toutes les 60 secondes
   useEffect(() => {
-    const id = window.setInterval(() => setNowTick(Date.now()), 60_000);
-    return () => window.clearInterval(id);
-  }, []);
+    const id = window.setInterval(() => {
+      setNowTick(Date.now());
+      if (document.visibilityState === "visible" && (isAdmin || isTeacher)) {
+        void refreshUsersFromCloud();
+      }
+    }, 60_000);
+    const handleFocus = () => {
+      if (document.visibilityState === "visible" && (isAdmin || isTeacher)) {
+        void refreshUsersFromCloud();
+      }
+    };
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleFocus);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleFocus);
+    };
+  }, [isAdmin, isTeacher, refreshUsersFromCloud]);
 
   const permanentStudents = useMemo(
     () => students.filter((s) => isPermanentActiveStudent(s)),
@@ -192,6 +210,29 @@ export default function DashboardProfPage() {
     [students, nowTick]
   );
 
+  const pendingStudents = useMemo(
+    () =>
+      students
+        .filter((s) => s.role === "student" && s.status === "pending")
+        .sort((a, b) => Date.parse(b.createdAt || "") - Date.parse(a.createdAt || "")),
+    [students]
+  );
+
+  const suspendedStudents = useMemo(
+    () =>
+      students
+        .filter(
+          (s) =>
+            s.role === "student" &&
+            (s.status === "suspended" ||
+              (s.status === "active" &&
+                Boolean(s.trialExpiresAt) &&
+                !isActiveTrialStudent(s, nowTick)))
+        )
+        .sort((a, b) => Date.parse(b.createdAt || "") - Date.parse(a.createdAt || "")),
+    [students, nowTick]
+  );
+
   const activeTotalCount = permanentStudents.length + trialStudents.length;
 
   const urgentTrialCount = useMemo(
@@ -203,13 +244,23 @@ export default function DashboardProfPage() {
   );
 
   const currentTabStudents = useMemo(
-    () => (activeAccessTab === "trial" ? trialStudents : permanentStudents),
-    [activeAccessTab, trialStudents, permanentStudents]
+    () =>
+      activeAccessTab === "pending"
+        ? pendingStudents
+        : activeAccessTab === "suspended"
+        ? suspendedStudents
+        : activeAccessTab === "trial"
+        ? trialStudents
+        : permanentStudents,
+    [activeAccessTab, pendingStudents, suspendedStudents, trialStudents, permanentStudents]
   );
 
   const filteredStudents = useMemo(() => {
     const q = studentSearch.trim().toLowerCase();
-    return currentTabStudents.filter((s) => {
+    // Si une recherche (2+ caractères) est saisie, chercher dans TOUS les étudiants
+    // afin qu'aucune demande ou compte révoqué ne soit jamais introuvable.
+    const pool = q.length >= 2 ? students : currentTabStudents;
+    return pool.filter((s) => {
       const matchOffer = offerFilter === "all" || s.offer === offerFilter;
       const matchQuery =
         !q ||
@@ -220,7 +271,7 @@ export default function DashboardProfPage() {
         s.filiere.toLowerCase().includes(q);
       return matchOffer && matchQuery;
     });
-  }, [currentTabStudents, offerFilter, studentSearch]);
+  }, [students, currentTabStudents, offerFilter, studentSearch]);
 
   const handlePromotePermanent = async (student: UserProfile) => {
     const res = await updateStatus(student.id, "active");
@@ -1008,7 +1059,12 @@ export default function DashboardProfPage() {
             }`}
           >
             <Users className="w-4 h-4" />
-            <span>Étudiants actifs</span>
+            <span>Étudiants &amp; Accès</span>
+            {pendingStudents.length > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-blue-500 text-white font-black text-[10px]">
+                {pendingStudents.length} demande{pendingStudents.length > 1 ? "s" : ""}
+              </span>
+            )}
             {trialStudents.length > 0 && (
               <span className="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black text-[10px]">
                 {trialStudents.length} en essai
@@ -1155,8 +1211,8 @@ export default function DashboardProfPage() {
               </form>
             </div>
 
-            {/* Statistiques en cartes (comptes actifs uniquement) */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Statistiques en cartes (Actifs, Validés, Essais & Demandes en attente) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 shadow-xs">
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block uppercase tracking-wider">
                   Total Accès Actifs
@@ -1165,6 +1221,22 @@ export default function DashboardProfPage() {
                   {activeTotalCount}
                 </span>
               </div>
+              <button
+                type="button"
+                onClick={() => setActiveAccessTab("pending")}
+                className={`text-left p-4 sm:p-5 rounded-2xl border shadow-xs transition-all cursor-pointer ${
+                  activeAccessTab === "pending"
+                    ? "bg-blue-50 dark:bg-blue-500/15 border-blue-400 dark:border-blue-400/60 ring-2 ring-blue-500/20"
+                    : "bg-blue-50/60 dark:bg-blue-500/10 border-blue-200 dark:border-blue-500/30 hover:border-blue-400"
+                }`}
+              >
+                <span className="text-xs font-bold text-blue-800 dark:text-blue-300 block uppercase tracking-wider">
+                  Demandes en attente
+                </span>
+                <span className="text-3xl font-black text-blue-600 dark:text-blue-400 mt-1.5 block">
+                  {pendingStudents.length}
+                </span>
+              </button>
               <button
                 type="button"
                 onClick={() => setActiveAccessTab("permanent")}
@@ -1206,10 +1278,46 @@ export default function DashboardProfPage() {
               </button>
             </div>
 
-            {/* Onglets Validés / Essai + Filtres + Recherche */}
+            {/* Bandeau d'alerte si des demandes d'accès sont en attente */}
+            {pendingStudents.length > 0 && activeAccessTab !== "pending" && (
+              <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <Inbox className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
+                  <div className="text-xs">
+                    <strong className="text-blue-900 dark:text-blue-200">
+                      {pendingStudents.length} demande{pendingStudents.length > 1 ? "s" : ""} d&apos;accès en attente
+                    </strong>
+                    <div className="text-blue-700 dark:text-blue-300 mt-0.5">
+                      Dernière demande : <strong>{pendingStudents[0]?.fullName}</strong> ({pendingStudents[0]?.email})
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveAccessTab("pending")}
+                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shrink-0 cursor-pointer shadow-xs"
+                >
+                  Voir les demandes ({pendingStudents.length}) →
+                </button>
+              </div>
+            )}
+
+            {/* Onglets Demandes / Validés / Essai / Révoqués + Filtres + Recherche */}
             <div className="p-4 rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 shadow-xs flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-2.5 flex-wrap">
-                <div className="flex p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 text-xs font-bold">
+                <div className="flex p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 text-xs font-bold flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setActiveAccessTab("pending")}
+                    className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                      activeAccessTab === "pending"
+                        ? "bg-blue-600 text-white shadow-xs font-bold"
+                        : "text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-white"
+                    }`}
+                  >
+                    <Inbox className="w-3.5 h-3.5" />
+                    <span>Demandes ({pendingStudents.length})</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => setActiveAccessTab("permanent")}
@@ -1234,6 +1342,20 @@ export default function DashboardProfPage() {
                     <Timer className="w-3.5 h-3.5" />
                     <span>Étudiants en essai ({trialStudents.length})</span>
                   </button>
+                  {(suspendedStudents.length > 0 || activeAccessTab === "suspended") && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveAccessTab("suspended")}
+                      className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                        activeAccessTab === "suspended"
+                          ? "bg-rose-600 text-white shadow-xs font-bold"
+                          : "text-rose-700 hover:text-rose-900 dark:text-rose-300 dark:hover:text-white"
+                      }`}
+                    >
+                      <Ban className="w-3.5 h-3.5" />
+                      <span>Révoqués ({suspendedStudents.length})</span>
+                    </button>
+                  )}
                 </div>
 
                 {/* Filtre Offre */}
@@ -1283,10 +1405,14 @@ export default function DashboardProfPage() {
               </div>
             </div>
 
-            {/* Liste des Étudiants (Validés ou En essai) */}
+            {/* Liste des Étudiants (Demandes, Validés, En essai ou Révoqués) */}
             <div className="space-y-3">
               {filteredStudents.map((std) => {
-                const isTrial = activeAccessTab === "trial" && Boolean(std.trialExpiresAt);
+                const isPending = std.status === "pending";
+                const isTrial = isActiveTrialStudent(std, nowTick);
+                const isSuspended =
+                  std.status === "suspended" ||
+                  (std.status === "active" && Boolean(std.trialExpiresAt) && !isTrial);
                 const trialInfo =
                   isTrial && std.trialExpiresAt
                     ? formatRemainingTrialTime(std.trialExpiresAt, nowTick)
@@ -1297,7 +1423,11 @@ export default function DashboardProfPage() {
                   <div
                     key={std.id}
                     className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs ${
-                      isTrial
+                      isPending
+                        ? "bg-blue-50/50 border-blue-300/80 hover:border-blue-400 dark:bg-blue-950/20 dark:border-blue-500/40"
+                        : isSuspended
+                        ? "bg-rose-50/40 border-rose-200/80 hover:border-rose-300 dark:bg-rose-950/15 dark:border-rose-500/30"
+                        : isTrial
                         ? trialInfo?.isUrgent
                           ? "bg-rose-50/60 border-rose-300/80 hover:border-rose-400 dark:bg-rose-950/20 dark:border-rose-500/40"
                           : "bg-amber-50/60 border-amber-300/80 hover:border-amber-400 dark:bg-amber-950/20 dark:border-amber-500/40"
@@ -1307,7 +1437,11 @@ export default function DashboardProfPage() {
                     <div className="flex items-start gap-3.5 min-w-0 flex-1">
                       <div
                         className={`w-11 h-11 rounded-xl flex items-center justify-center font-black text-sm shrink-0 shadow-2xs ${
-                          isTrial
+                          isPending
+                            ? "bg-blue-100 text-blue-800 border border-blue-300 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-500/40"
+                            : isSuspended
+                            ? "bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40"
+                            : isTrial
                             ? trialInfo?.isUrgent
                               ? "bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40"
                               : "bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40"
@@ -1320,7 +1454,15 @@ export default function DashboardProfPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h4 className="text-sm font-bold text-slate-900 dark:text-white">{std.fullName}</h4>
-                          {isTrial && trialInfo ? (
+                          {isPending ? (
+                            <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-300 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-500/40">
+                              ⏳ En attente d&apos;approbation
+                            </span>
+                          ) : isSuspended ? (
+                            <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40">
+                              Accès révoqué / expiré
+                            </span>
+                          ) : isTrial && trialInfo ? (
                             <span
                               className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 border ${
                                 trialInfo.isUrgent
@@ -1397,7 +1539,29 @@ export default function DashboardProfPage() {
                         <span>WhatsApp</span>
                       </a>
 
-                      {isTrial ? (
+                      {isPending || isSuspended ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handlePromotePermanent(std)}
+                            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
+                            title="Valider définitivement l'accès de cet étudiant"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Approuver</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => openTrialModal(std)}
+                            className="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 dark:bg-amber-500/20 dark:hover:bg-amber-500/30 dark:text-amber-200 dark:border-amber-500/40 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                            title="Accorder une période d'essai automatique"
+                          >
+                            <Timer className="w-3.5 h-3.5" />
+                            <span>Essai</span>
+                          </button>
+                        </>
+                      ) : isTrial ? (
                         <>
                           <button
                             type="button"
@@ -1441,15 +1605,17 @@ export default function DashboardProfPage() {
                         <span>Mot de passe</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleRevokeImmediately(std)}
-                        className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-300 dark:bg-red-500/10 dark:hover:bg-red-500/20 dark:text-red-300 dark:border-red-500/30 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
-                        title="Révoquer immédiatement l'accès"
-                      >
-                        <Ban className="w-3.5 h-3.5" />
-                        <span>Révoquer</span>
-                      </button>
+                      {!isSuspended && (
+                        <button
+                          type="button"
+                          onClick={() => handleRevokeImmediately(std)}
+                          className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-300 dark:bg-red-500/10 dark:hover:bg-red-500/20 dark:text-red-300 dark:border-red-500/30 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                          title={isPending ? "Refuser / retirer cette demande" : "Révoquer immédiatement l'accès"}
+                        >
+                          <Ban className="w-3.5 h-3.5" />
+                          <span>{isPending ? "Refuser" : "Révoquer"}</span>
+                        </button>
+                      )}
 
                       <button
                         type="button"
@@ -1466,7 +1632,11 @@ export default function DashboardProfPage() {
 
               {filteredStudents.length === 0 && (
                 <div className="p-10 text-center rounded-2xl border border-dashed border-slate-300 dark:border-white/10 text-slate-500 dark:text-slate-400 text-xs bg-white dark:bg-transparent">
-                  {activeAccessTab === "trial"
+                  {activeAccessTab === "pending"
+                    ? "Aucune demande d'accès en attente."
+                    : activeAccessTab === "suspended"
+                    ? "Aucun compte révoqué ou expiré."
+                    : activeAccessTab === "trial"
                     ? "Aucun étudiant en période d'essai active pour le moment."
                     : "Aucun étudiant validé permanent ne correspond à votre recherche."}
                 </div>

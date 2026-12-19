@@ -17,7 +17,6 @@ import { DEFAULT_TRACK, TRACK_IDS, type TrackId } from "@/lib/tracks";
 import {
   computeTrialExpiryIso,
   isMissingTrialColumnError,
-  isTrialExpired,
   isValidTrialDays,
 } from "@/lib/trials";
 
@@ -67,17 +66,24 @@ export async function GET() {
       );
     }
 
-    // Ne retourner que les comptes disposant actuellement d'un accès actif
-    // (étudiants validés de façon permanente ou dans une période d'essai non expirée).
+    // Retourner tous les comptes étudiants non supprimés (actifs permanents, en essai,
+    // demandes en attente et comptes suspendus/expirés) afin qu'aucune demande d'accès
+    // ne soit jamais masquée dans le tableau de bord administrateur.
+    const statusOrder: Record<string, number> = {
+      pending: 0,
+      active: 1,
+      suspended: 2,
+    };
     const students = ((data as SupabaseProfileRow[] | null) || [])
       .filter((row) => !isRowDeleted(row) && !isServerAdminEmail(row.email))
       .map((row) => mapRowToSafeProfile(row, { includeResetCode: true }))
-      .filter(
-        (u) =>
-          u.role === "student" &&
-          u.status === "active" &&
-          !isTrialExpired(u.trialExpiresAt)
-      );
+      .filter((u) => u.role === "student")
+      .sort((a, b) => {
+        const rankA = statusOrder[a.status] ?? 9;
+        const rankB = statusOrder[b.status] ?? 9;
+        if (rankA !== rankB) return rankA - rankB;
+        return Date.parse(b.createdAt || "") - Date.parse(a.createdAt || "");
+      });
 
     return NextResponse.json({
       success: true,
