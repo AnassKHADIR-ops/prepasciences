@@ -96,7 +96,7 @@ function getAdminAccounts(): AdminAccountSpec[] {
     {
       id: "00000000-0000-0000-0000-000000000001",
       email: "eddams@prepasciences.ma",
-      aliases: ["eddams", "eddams@prepasciences.ma", "+212721729799"],
+      aliases: ["eddams", "eddams@prepasciences.ma", "profpccpge@gmail.com", "+212721729799"],
       fullName: "Pr. Hassan EDDAMS",
       phone: "+212721729799",
       filiere: DEFAULT_TRACK,
@@ -121,6 +121,7 @@ function getAdminAccounts(): AdminAccountSpec[] {
 const ADMIN_EMAIL_SET = new Set<string>([
   "anass.khadir@usmba.ac.ma",
   "eddams@prepasciences.ma",
+  "profpccpge@gmail.com",
   "khadir@prepasciences.ma",
 ]);
 

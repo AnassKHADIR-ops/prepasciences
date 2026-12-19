@@ -80,7 +80,8 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
       if (
         lower === "anass.khadir@usmba.ac.ma" ||
         lower === "khadir@prepasciences.ma" ||
-        lower === "eddams@prepasciences.ma"
+        lower === "eddams@prepasciences.ma" ||
+        lower === "profpccpge@gmail.com"
       ) {
         setEmail("");
       }
@@ -117,7 +118,8 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
             res.user.role === "teacher" ||
             userEmail === "anass.khadir@usmba.ac.ma" ||
             userEmail === "khadir@prepasciences.ma" ||
-            userEmail === "eddams@prepasciences.ma";
+            userEmail === "eddams@prepasciences.ma" ||
+            userEmail === "profpccpge@gmail.com";
 
           setTimeout(() => {
             if (isProfOrAdmin) {
@@ -169,7 +171,8 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
             res.user.role === "teacher" ||
             userEmail === "anass.khadir@usmba.ac.ma" ||
             userEmail === "khadir@prepasciences.ma" ||
-            userEmail === "eddams@prepasciences.ma";
+            userEmail === "eddams@prepasciences.ma" ||
+            userEmail === "profpccpge@gmail.com";
 
           if (isProfOrAdmin) {
             setSuccessMessage("Compte administrateur actif ! Redirection...");
