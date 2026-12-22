@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import Image from "next/image";
-import { X, Play } from "lucide-react";
+import { X } from "lucide-react";
 import { AnonymousPlayer } from "@/components/video/AnonymousPlayer";
 
 interface VideoPlayerModalProps {
@@ -60,13 +60,8 @@ export function VideoPlayerModal({ isOpen, onClose, url, title }: VideoPlayerMod
               />
             </div>
 
-            {/* Badge Espace Membre */}
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 shrink-0">
-              Espace Membre
-            </span>
-
             {/* Titre de la Séance */}
-            <h3 className="text-xs sm:text-sm font-bold text-white truncate max-w-xs sm:max-w-md md:max-w-lg">
+            <h3 className="text-xs sm:text-sm font-semibold text-white truncate max-w-xs sm:max-w-md md:max-w-xl">
               {title || "Séance de Cours CPGE"}
             </h3>
           </div>
@@ -86,24 +81,6 @@ export function VideoPlayerModal({ isOpen, onClose, url, title }: VideoPlayerMod
         {/* 2. Lecteur Anonyme Haute Performance (Zéro YouTube Branding) */}
         <div className="w-full bg-black">
           <AnonymousPlayer url={url} title={title} />
-        </div>
-
-        {/* 3. Pied de page du Modal (Inspiré de l'Image 4) */}
-        <div className="px-4 sm:px-6 py-3 bg-[#0a0f1d] border-t border-white/10 flex items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2 text-slate-400">
-            <span className="text-purple-400">🎓</span>
-            <span className="text-[11px] sm:text-xs">
-              Séance de cours & révision approfondie · Plateforme PrépaSciences
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-1.5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-white/10 transition-colors cursor-pointer shadow-xs"
-          >
-            Fermer
-          </button>
         </div>
       </div>
     </div>

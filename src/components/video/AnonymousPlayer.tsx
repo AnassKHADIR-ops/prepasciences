@@ -10,7 +10,6 @@ import {
   VolumeX,
   Maximize,
   Minimize,
-  Shield,
   ShieldAlert,
   Loader2,
 } from "lucide-react";
@@ -19,7 +18,6 @@ import { useAntiInspection, deobfuscateVideoToken } from "@/lib/videoSecurity";
 import {
   getResumeSeconds,
   getVideoProgressByUrl,
-  resetVideoProgress,
   saveVideoProgress,
 } from "@/lib/videoProgress";
 
@@ -81,9 +79,7 @@ export function AnonymousPlayer({ url, title, onEnded }: AnonymousPlayerProps) {
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
-  const [resumedAtSec, setResumedAtSec] = useState<number | null>(null);
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const resumeToastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastTimeRef = useRef(0);
   const lastDurationRef = useRef(0);
   const lastSavedAtRef = useRef(0);
@@ -138,7 +134,6 @@ export function AnonymousPlayer({ url, title, onEnded }: AnonymousPlayerProps) {
     return () => {
       window.removeEventListener("beforeunload", flushBeacon);
       document.removeEventListener("visibilitychange", handleVisibility);
-      if (resumeToastTimeoutRef.current) clearTimeout(resumeToastTimeoutRef.current);
       // Sauvegarde immédiate à la fermeture de la modale
       if (lastTimeRef.current >= 3) {
         persistNow(lastTimeRef.current, lastDurationRef.current, false, false);
@@ -209,11 +204,6 @@ export function AnonymousPlayer({ url, title, onEnded }: AnonymousPlayerProps) {
                   event.target.seekTo(safeTarget, true);
                   setCurrentTime(safeTarget);
                   lastTimeRef.current = safeTarget;
-                  setResumedAtSec(Math.floor(safeTarget));
-                  if (resumeToastTimeoutRef.current) clearTimeout(resumeToastTimeoutRef.current);
-                  resumeToastTimeoutRef.current = setTimeout(() => {
-                    if (isMounted) setResumedAtSec(null);
-                  }, 5500);
                 }
               }
               event.target.playVideo();
@@ -381,21 +371,6 @@ export function AnonymousPlayer({ url, title, onEnded }: AnonymousPlayerProps) {
     }
   };
 
-  // Recommencer du début depuis la pilule de reprise
-  const handleRestartFromBeginning = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setResumedAtSec(null);
-    if (resumeToastTimeoutRef.current) clearTimeout(resumeToastTimeoutRef.current);
-    try {
-      playerRef.current?.seekTo(0, true);
-      setCurrentTime(0);
-      lastTimeRef.current = 0;
-      resetVideoProgress(url, lastDurationRef.current, title);
-    } catch {
-      // Ignore
-    }
-  };
-
   // Volume
   const changeVolume = (newVol: number) => {
     setVolume(newVol);
@@ -529,34 +504,11 @@ export function AnonymousPlayer({ url, title, onEnded }: AnonymousPlayerProps) {
         <div id={playerElementId} className="w-full h-full" />
       </div>
 
-      {/* 2. Bandeau Supérieur minimaliste */}
-      <div className="absolute top-0 inset-x-0 h-16 bg-gradient-to-b from-[#060913] via-[#060913]/95 to-transparent px-4 sm:px-6 py-3 flex items-center justify-between z-30 pointer-events-auto border-b border-white/5">
-        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-700 text-white font-mono font-bold text-[10px] tracking-wider uppercase shadow-md shadow-purple-950/60 shrink-0 border border-white/10">
-            <Shield className="w-3.5 h-3.5 text-purple-200" />
-            <span>PrépaSciences</span>
-          </div>
-          <h3 className="text-xs sm:text-sm font-bold text-white tracking-tight truncate drop-shadow-md">
-            {title}
-          </h3>
-        </div>
-      </div>
-
-      {/* Pilule discrète façon YouTube : « Reprise à mm:ss · Recommencer » */}
-      {resumedAtSec !== null && (
-        <div className="absolute top-16 left-4 z-30 inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-950/90 backdrop-blur-md border border-white/15 text-white text-[11.5px] shadow-xl animate-fadeIn">
-          <span className="tabular-nums font-medium">
-            Reprise à <strong className="font-mono text-sky-300">{formatTime(resumedAtSec)}</strong>
-          </span>
-          <button
-            type="button"
-            onClick={handleRestartFromBeginning}
-            className="text-[11px] font-semibold text-white/80 hover:text-white underline underline-offset-2 cursor-pointer"
-          >
-            Recommencer
-          </button>
-        </div>
-      )}
+      {/* 2. Voile supérieur discret (masque le titre natif YouTube sans badge superflu) */}
+      <div
+        aria-hidden="true"
+        className="absolute top-0 inset-x-0 h-14 bg-gradient-to-b from-[#060913]/95 via-[#060913]/70 to-transparent z-30 pointer-events-auto"
+      />
 
       {/* 3. Surface de Clic Centrale : Play / Pause au clic & Bouton Central */}
       <div
