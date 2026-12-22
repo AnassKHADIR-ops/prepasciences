@@ -338,7 +338,7 @@ function EddamsPortal() {
 
             {/* Accès minimaliste façon Apple au Tableau de bord Sup & Spé personnalisé */}
             <Link
-              href={`/dashboard?filiere=${encodeURIComponent(activeCurrentUser?.offer === "pc" ? "PC" : trackId || DEFAULT_TRACK)}`}
+              href="/dashboard"
               className="mt-5 inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-white dark:bg-[#0E1525] border border-black/[0.08] dark:border-white/[0.12] text-[#1D1D1F] dark:text-white text-[13px] font-semibold shadow-[0_2px_10px_rgba(0,0,0,0.04)] hover:border-[#0071E3]/50 hover:shadow-[0_4px_16px_rgba(0,113,227,0.12)] transition-all group"
             >
               <CheckSquare className="w-4 h-4 text-[#0071E3] dark:text-sky-400" />

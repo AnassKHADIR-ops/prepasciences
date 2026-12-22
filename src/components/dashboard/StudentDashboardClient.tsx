@@ -12,16 +12,13 @@ import {
   BookOpen,
   NotebookPen,
   BookOpenCheck,
-  Cloud,
-  CloudOff,
   Loader2,
   ArrowUpRight,
   RotateCcw,
   Sparkles,
   LogIn,
   AlertCircle,
-  ChevronsDownUp,
-  ChevronsUpDown,
+  ArrowLeftRight,
 } from "lucide-react";
 import { EddamsNavbar } from "@/components/eddams/EddamsNavbar";
 import { MasteryNeedleMini } from "@/components/eddams/MasteryGauge";
@@ -29,11 +26,15 @@ import { StudentChapterWorkspaceDrawer } from "@/components/eddams/StudentChapte
 import { ProgrammeOfficielDrawer } from "@/components/eddams/ProgrammeOfficielDrawer";
 import { PdfViewerModal } from "@/components/eddams/PdfViewerModal";
 import { StudentProgressRing } from "./StudentProgressRing";
+import { BranchSelectorScreen } from "./BranchSelectorScreen";
+import {
+  StudentRemindersStrip,
+  type DashboardReminderEntry,
+} from "./StudentRemindersStrip";
 import { useAuth } from "@/context/AuthContext";
 import { useCourses } from "@/context/CoursesContext";
 import { useStudentWorkspace } from "@/hooks/useStudentWorkspace";
 import {
-  activeTracks,
   normalizeTrack,
   trackSlug,
   type TrackId,
@@ -55,6 +56,7 @@ import {
   type StudentChapterWorkspace,
 } from "@/types/studentWorkspace";
 import {
+  BRANCH_SELECTOR_OPTIONS,
   buildDashboardRows,
   computeLevelSummary,
   getTrackColumnHeaders,
@@ -65,7 +67,28 @@ import type { ModuleCoursBlock } from "@/types/courses";
 type ViewMode = "both" | "sup" | "spe";
 type StatusFilter = "all" | "todo" | "done" | "weak" | "strong";
 
-const TRACK_PREF_KEY = "prepasciences_dashboard_track_v1";
+function branchChoiceKey(userEmail?: string | null): string {
+  const clean = (userEmail || "").trim().toLowerCase();
+  return `prepasciences_branch_choice_v1:${clean || "guest"}`;
+}
+
+function readSavedBranchChoice(userEmail?: string | null): TrackId | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return normalizeTrack(localStorage.getItem(branchChoiceKey(userEmail)));
+  } catch {
+    return null;
+  }
+}
+
+function saveBranchChoice(trackId: TrackId, userEmail?: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(branchChoiceKey(userEmail), trackId);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function guestStorageKey(trackId: TrackId): string {
   return `prepasciences_guest_ws_v1:${trackSlug(trackId)}`;
@@ -90,34 +113,6 @@ function writeGuestWorkspaces(trackId: TrackId, data: Record<string, StudentChap
   } catch {
     // Ignore quota errors
   }
-}
-
-/**
- * Détermine intelligemment la filière par défaut d'un étudiant :
- * - Paramètre URL `?filiere=` prioritaire
- * - Préférence sauvegardée dans le tableau de bord
- * - Si l'offre est `pc`, affiche PC / PCSI par défaut
- * - Sinon la filière du profil (ou PC par défaut pour le pôle Physique-Chimie)
- */
-function resolveInitialTrack(
-  urlParam: string | null,
-  userOffer?: string | null,
-  userFiliere?: string | null
-): TrackId {
-  const fromUrl = normalizeTrack(urlParam);
-  if (fromUrl) return fromUrl;
-  if (typeof window !== "undefined") {
-    try {
-      const saved = normalizeTrack(localStorage.getItem(TRACK_PREF_KEY));
-      if (saved) return saved;
-    } catch {
-      // Ignore
-    }
-  }
-  if (userOffer === "pc") return "PC";
-  const fromProfile = normalizeTrack(userFiliere);
-  if (fromProfile && userOffer !== "pc") return fromProfile;
-  return "PC";
 }
 
 interface ChapterRowItemProps {
@@ -165,7 +160,8 @@ const ChapterRowItem = React.memo(function ChapterRowItem({
     [workspace.items]
   );
   const hasNotes = Boolean((workspace.freeNotes || "").trim()) || workspace.items.length > 0;
-  const isHorsProgramme = row.status === "hors_programme";
+  const isPartial = row.status === "partial";
+  const isApprof = row.status === "approfondissement";
 
   return (
     <article
@@ -203,9 +199,14 @@ const ChapterRowItem = React.memo(function ChapterRowItem({
               <span className={`inline text-[12px] font-medium ${row.domain.textClass}`}>
                 ({row.domain.label})
               </span>
-              {isHorsProgramme && (
-                <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-500/30 align-middle">
-                  Hors prog.
+              {isPartial && (
+                <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-50 dark:bg-sky-950/50 text-[#1D4E73] dark:text-sky-300 border border-sky-200/70 dark:border-sky-500/30 align-middle">
+                  Partiel
+                </span>
+              )}
+              {isApprof && (
+                <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#F8F3E6] dark:bg-amber-950/45 text-[#7D601E] dark:text-amber-300 border border-[#C6A15B]/35 dark:border-amber-500/30 align-middle">
+                  Approf.
                 </span>
               )}
             </button>
@@ -447,60 +448,59 @@ export function StudentDashboardClient() {
     }
   };
 
-  // Filière active (PC par défaut pour les étudiants PC, switchable librement)
-  const [selectedTrack, setSelectedTrack] = useState<TrackId>("PC");
-  const [trackInitialized, setTrackInitialized] = useState(false);
+  // Branche choisie par l'étudiant (null tant qu'il n'a pas répondu à « Quelle est votre branche ? »)
+  const [chosenTrack, setChosenTrack] = useState<TrackId | null>(null);
+  const [branchChecked, setBranchChecked] = useState(false);
+  const [showBranchPicker, setShowBranchPicker] = useState(false);
+
+  const selectedTrack: TrackId = chosenTrack ?? "PC";
 
   useEffect(() => {
-    if (!isMounted) return;
-    if (urlFiliere) {
-      const normalized = normalizeTrack(urlFiliere);
-      if (normalized) {
-        const t = setTimeout(() => {
-          setSelectedTrack(normalized);
-          setTrackInitialized(true);
-        }, 0);
-        return () => clearTimeout(t);
+    if (!isMounted || !isAuthReady) return;
+    const fromUrl = normalizeTrack(urlFiliere);
+    const saved = readSavedBranchChoice(activeUser?.email);
+    const resolved = fromUrl ?? saved ?? null;
+
+    const t = setTimeout(() => {
+      if (resolved) {
+        setChosenTrack(resolved);
+        setTrackId(resolved);
+        if (fromUrl) {
+          saveBranchChoice(fromUrl, activeUser?.email);
+        }
+      } else {
+        setChosenTrack(null);
       }
-    }
-    if (!trackInitialized && isAuthReady) {
-      const next = resolveInitialTrack(
-        urlFiliere,
-        activeUser?.offer,
-        (activeUser as { filiere?: string } | null)?.filiere
-      );
-      const t = setTimeout(() => {
-        setSelectedTrack(next);
-        setTrackInitialized(true);
-      }, 0);
-      return () => clearTimeout(t);
-    }
-  }, [isMounted, isAuthReady, urlFiliere, activeUser, trackInitialized]);
+      setBranchChecked(true);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [isMounted, isAuthReady, urlFiliere, activeUser?.email, setTrackId]);
 
   const handleChangeTrack = (next: TrackId) => {
-    setSelectedTrack(next);
+    setChosenTrack(next);
+    setShowBranchPicker(false);
     setTrackId(next);
     setOpenLevelPickerId(null);
     setExpandedIds(new Set());
-    try {
-      localStorage.setItem(TRACK_PREF_KEY, next);
-    } catch {
-      // Ignore
-    }
+    setViewMode("both");
+    setStatusFilter("all");
+    setSearchQuery("");
+    saveBranchChoice(next, activeUser?.email);
     const params = new URLSearchParams(searchParams.toString());
     params.set("filiere", next);
     router.replace(`/dashboard?${params.toString()}`, { scroll: false });
   };
 
-  // Chargement dynamique des modules et programmes officiels de la filière active
+  // Chargement dynamique des modules et programmes officiels de la seule branche active
   const [modules, setModules] = useState<ModuleCoursBlock[]>([]);
   const [programmes, setProgrammes] = useState<TrackProgrammeMap | null>(null);
   const [isLoadingCurriculum, setIsLoadingCurriculum] = useState(true);
 
   useEffect(() => {
+    if (!chosenTrack) return;
     let cancelled = false;
-    const cachedMods = getLoadedStaticModules(selectedTrack);
-    const cachedProgs = getLoadedTrackProgrammes(selectedTrack);
+    const cachedMods = getLoadedStaticModules(chosenTrack);
+    const cachedProgs = getLoadedTrackProgrammes(chosenTrack);
 
     if (cachedMods.length > 0 && cachedProgs !== null) {
       const syncTimer = setTimeout(() => {
@@ -520,8 +520,8 @@ export function StudentDashboardClient() {
     }, 0);
 
     Promise.all([
-      loadStaticTrackModules(selectedTrack).catch(() => []),
-      loadTrackProgrammes(selectedTrack).catch(() => null),
+      loadStaticTrackModules(chosenTrack).catch(() => []),
+      loadTrackProgrammes(chosenTrack).catch(() => null),
     ]).then(([mods, progs]) => {
       clearTimeout(loadTimer);
       if (cancelled) return;
@@ -534,10 +534,10 @@ export function StudentDashboardClient() {
       cancelled = true;
       clearTimeout(loadTimer);
     };
-  }, [selectedTrack]);
+  }, [chosenTrack]);
 
-  // Synchronisation Cloud Supabase (si connecté) + repli invité localStorage
-  const cloud = useStudentWorkspace(selectedTrack, activeUser?.email ?? null);
+  // Synchronisation Cloud Supabase (uniquement une fois la branche choisie) + repli invité localStorage
+  const cloud = useStudentWorkspace(selectedTrack, chosenTrack ? (activeUser?.email ?? null) : null);
   const [guestMap, setGuestMap] = useState<Record<string, StudentChapterWorkspace>>({});
 
   useEffect(() => {
@@ -623,12 +623,29 @@ export function StudentDashboardClient() {
     [updateWorkspace]
   );
 
-  // Construction des lignes numérotées Sup & Spé
-  const { supRows, speRows, allRows } = useMemo(
+  const handleMarkReminderDone = useCallback(
+    (chapterId: string, itemId: string) => {
+      const nowIso = new Date().toISOString();
+      updateWorkspace(chapterId, (cur) => ({
+        ...cur,
+        items: cur.items.map((it) =>
+          it.id === itemId ? { ...it, status: "done", updatedAt: nowIso } : it
+        ),
+      }));
+    },
+    [updateWorkspace]
+  );
+
+  // Construction des lignes numérotées Sup & Spé (strictement au programme de la branche)
+  const { supRows, speRows, allRows, excludedHorsProgramme } = useMemo(
     () => buildDashboardRows(modules, programmes),
     [modules, programmes]
   );
   const headers = useMemo(() => getTrackColumnHeaders(selectedTrack), [selectedTrack]);
+  const activeBranchMeta = useMemo(
+    () => BRANCH_SELECTOR_OPTIONS.find((b) => b.id === selectedTrack) ?? BRANCH_SELECTOR_OPTIONS[0],
+    [selectedTrack]
+  );
 
   // États UI minimalistes
   const [viewMode, setViewMode] = useState<ViewMode>("both");
@@ -819,6 +836,26 @@ export function StudentDashboardClient() {
     [stats.all.avg, stats.all.rated]
   );
 
+  // Rappels du carnet : tous les exercices / points / objectifs non encore traités
+  const reminderEntries = useMemo<DashboardReminderEntry[]>(() => {
+    const priorityRank = { haute: 0, normale: 1, basse: 2 } as const;
+    const collected: DashboardReminderEntry[] = [];
+    for (const row of allRows) {
+      const ws = getWorkspace(row.id);
+      for (const item of ws.items) {
+        if (item.status !== "done") {
+          collected.push({ item, row });
+        }
+      }
+    }
+    collected.sort((a, b) => {
+      const pr = priorityRank[a.item.priority] - priorityRank[b.item.priority];
+      if (pr !== 0) return pr;
+      return (b.item.updatedAt || "").localeCompare(a.item.updatedAt || "");
+    });
+    return collected;
+  }, [allRows, getWorkspace]);
+
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => {
       const next = new Set(prev);
@@ -828,25 +865,59 @@ export function StudentDashboardClient() {
     });
   };
 
-  const allExpanded = allRows.length > 0 && expandedIds.size >= allRows.length;
-  const toggleExpandAll = () => {
-    if (allExpanded) {
-      setExpandedIds(new Set());
-    } else {
-      setExpandedIds(new Set(allRows.map((r) => r.id)));
-    }
-  };
-
   const firstName = activeUser?.fullName?.trim().split(/\s+/)[0] || "";
-  const tracksList = useMemo(
-    () => activeTracks().filter((t) => t.id !== "PT" || selectedTrack === "PT"),
-    [selectedTrack]
-  );
 
   const resetFilters = () => {
     setSearchQuery("");
     setStatusFilter("all");
   };
+
+  // ── 0. ÉCRAN D'ATTENTE DISCRET AVANT RÉSOLUTION DE LA BRANCHE ──
+  if (!branchChecked) {
+    return (
+      <div
+        className={`min-h-screen transition-colors duration-300 flex flex-col ${
+          theme === "dark"
+            ? "dark bg-[#070B14] text-slate-100"
+            : "bg-[#F5F5F7] text-[#1D1D1F]"
+        }`}
+      >
+        <EddamsNavbar
+          activeTab="student-dashboard"
+          theme={theme}
+          onToggleTheme={toggleTheme}
+        />
+        <div className="flex-1 flex items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-[#0071E3] dark:text-sky-400" />
+        </div>
+      </div>
+    );
+  }
+
+  // ── 0 bis. QUESTION DÈS LE DÉPART : « QUELLE EST VOTRE BRANCHE ? » ──
+  if (!chosenTrack || showBranchPicker) {
+    return (
+      <div
+        className={`min-h-screen transition-colors duration-300 flex flex-col ${
+          theme === "dark"
+            ? "dark bg-[#070B14] text-slate-100"
+            : "bg-[#F5F5F7] text-[#1D1D1F]"
+        }`}
+      >
+        <EddamsNavbar
+          activeTab="student-dashboard"
+          theme={theme}
+          onToggleTheme={toggleTheme}
+        />
+        <BranchSelectorScreen
+          studentFirstName={firstName}
+          currentBranch={chosenTrack}
+          onSelectBranch={handleChangeTrack}
+          onCancel={chosenTrack ? () => setShowBranchPicker(false) : undefined}
+        />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -871,47 +942,14 @@ export function StudentDashboardClient() {
                 {firstName ? `Bonjour, ${firstName}` : "Tableau de bord étudiant"}
               </p>
 
-              {/* Indicateur de synchronisation Supabase discret */}
-              {activeUser?.email ? (
-                <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
-                    cloud.syncState === "synced"
-                      ? "bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-500/25"
-                      : cloud.syncState === "saving" || cloud.syncState === "loading"
-                      ? "bg-sky-50/90 dark:bg-sky-950/40 text-[#0066CC] dark:text-sky-300 border-sky-200/70 dark:border-sky-500/25"
-                      : cloud.syncState === "error"
-                      ? "bg-red-50/90 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200/70 dark:border-red-500/25"
-                      : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700"
-                  }`}
-                  role="status"
-                  aria-live="polite"
-                >
-                  {cloud.syncState === "saving" || cloud.syncState === "loading" ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : cloud.syncState === "error" ? (
-                    <CloudOff className="w-3 h-3" />
-                  ) : (
-                    <Cloud className="w-3 h-3" />
-                  )}
-                  <span>
-                    {cloud.syncState === "saving"
-                      ? "Sauvegarde…"
-                      : cloud.syncState === "loading"
-                      ? "Synchronisation…"
-                      : cloud.syncState === "synced"
-                      ? "Synchronisé Supabase"
-                      : cloud.syncState === "error"
-                      ? "Erreur de sync"
-                      : "Enregistré localement"}
-                  </span>
-                </span>
-              ) : (
+              {/* Lien discret pour invité uniquement (aucun bruit technique de synchro) */}
+              {!activeUser?.email && (
                 <Link
                   href="/connexion"
                   className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:border-[#0071E3] hover:text-[#0066CC] dark:hover:text-sky-300 transition-colors"
                 >
                   <LogIn className="w-3 h-3" />
-                  <span>Se connecter pour synchroniser</span>
+                  <span>Se connecter</span>
                 </Link>
               )}
             </div>
@@ -921,32 +959,27 @@ export function StudentDashboardClient() {
             </h1>
           </div>
 
-          {/* Sélecteur de filière épuré (PC, MP, PSI, TSI) */}
+          {/* Badge de branche active + action Changer de branche + Analyser */}
           <div className="flex items-center gap-2 flex-wrap">
-            <div
-              role="group"
-              aria-label="Choisir la filière"
-              className="inline-flex items-center p-1 rounded-full bg-black/[0.045] dark:bg-white/[0.06] border border-black/[0.04] dark:border-white/[0.08]"
+            <span
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-[12px] font-bold border border-black/[0.06] dark:border-white/[0.1] bg-white dark:bg-[#0D1322] text-[#1D1D1F] dark:text-white shadow-[0_1px_3px_rgba(0,0,0,0.03)]`}
             >
-              {tracksList.map((trk) => {
-                const active = selectedTrack === trk.id;
-                return (
-                  <button
-                    key={trk.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => handleChangeTrack(trk.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-all cursor-pointer ${
-                      active
-                        ? "bg-white dark:bg-[#1E293B] text-[#1D1D1F] dark:text-white shadow-[0_1px_4px_rgba(0,0,0,0.08)]"
-                        : "text-slate-600 dark:text-slate-400 hover:text-[#1D1D1F] dark:hover:text-white"
-                    }`}
-                  >
-                    {trk.shortLabel}
-                  </button>
-                );
-              })}
-            </div>
+              <span
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: activeBranchMeta.accentHex }}
+                aria-hidden="true"
+              />
+              <span>{activeBranchMeta.title}</span>
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setShowBranchPicker(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[12px] font-semibold bg-white dark:bg-[#0D1322] text-slate-600 dark:text-slate-300 border border-black/[0.08] dark:border-white/[0.1] hover:text-[#1D1D1F] dark:hover:text-white hover:border-black/[0.18] transition-colors cursor-pointer"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <span>Changer de branche</span>
+            </button>
 
             <button
               type="button"
@@ -970,7 +1003,7 @@ export function StudentDashboardClient() {
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[#0071E3] dark:text-sky-400 shrink-0" />
               <span>
-                Mode aperçu : vos coches sont enregistrées sur cet appareil. Connectez-vous pour les retrouver sur tous vos écrans via <strong>Supabase</strong>.
+                Mode aperçu — connectez-vous pour retrouver votre progression sur tous vos appareils.
               </span>
             </div>
             <Link
@@ -1025,7 +1058,7 @@ export function StudentDashboardClient() {
                 </p>
               </div>
               <span className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums bg-[#F5F5F7] dark:bg-slate-800 px-2.5 py-1 rounded-full">
-                {stats.sup.done}/{stats.sup.total}
+                {stats.sup.total > 0 ? `${stats.sup.done}/${stats.sup.total}` : "Acquis"}
               </span>
             </div>
             <div className="space-y-1.5">
@@ -1109,6 +1142,13 @@ export function StudentDashboardClient() {
             </div>
           </div>
         </section>
+
+        {/* ── 2 bis. RAPPELS ÉLÉGANTS DU CARNET (visible uniquement si exercices en attente) ── */}
+        <StudentRemindersStrip
+          entries={reminderEntries}
+          onMarkDone={handleMarkReminderDone}
+          onOpenChapterCarnet={(row) => setWorkspaceDrawerRow(row)}
+        />
 
         {/* ── 3. PANNEAU D'ANALYSE À LA DEMANDE (AFFICHAGE PROGRESSIF) ── */}
         {showAnalytics && (
@@ -1263,35 +1303,40 @@ export function StudentDashboardClient() {
           className="flex flex-col md:flex-row md:items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2 flex-wrap">
-            {/* Switch Vue Sup & Spé / Sup / Spé */}
-            <div
-              role="group"
-              aria-label="Disposition des colonnes"
-              className="inline-flex items-center p-1 rounded-full bg-black/[0.045] dark:bg-white/[0.06] border border-black/[0.04] dark:border-white/[0.08]"
-            >
-              {(
-                [
-                  { id: "both", label: "Sup & Spé", disabled: supRows.length === 0 },
-                  { id: "sup", label: "Sup", disabled: supRows.length === 0 },
-                  { id: "spe", label: "Spé", disabled: speRows.length === 0 },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  disabled={tab.disabled}
-                  aria-pressed={effectiveViewMode === tab.id}
-                  onClick={() => setViewMode(tab.id)}
-                  className={`px-3 py-1 rounded-full text-[12px] font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                    effectiveViewMode === tab.id
-                      ? "bg-white dark:bg-[#1E293B] text-[#1D1D1F] dark:text-white shadow-[0_1px_4px_rgba(0,0,0,0.08)]"
-                      : "text-slate-600 dark:text-slate-400 hover:text-[#1D1D1F] dark:hover:text-white"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+            {/* Switch Vue Sup & Spé / Sup / Spé (uniquement si la branche couvre les 2 années) */}
+            {supRows.length > 0 && speRows.length > 0 ? (
+              <div
+                role="group"
+                aria-label="Disposition des colonnes"
+                className="inline-flex items-center p-1 rounded-full bg-black/[0.045] dark:bg-white/[0.06] border border-black/[0.04] dark:border-white/[0.08]"
+              >
+                {(
+                  [
+                    { id: "both", label: "Sup & Spé" },
+                    { id: "sup", label: "Sup" },
+                    { id: "spe", label: "Spé" },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={effectiveViewMode === tab.id}
+                    onClick={() => setViewMode(tab.id)}
+                    className={`px-3 py-1 rounded-full text-[12px] font-semibold transition-all cursor-pointer ${
+                      effectiveViewMode === tab.id
+                        ? "bg-white dark:bg-[#1E293B] text-[#1D1D1F] dark:text-white shadow-[0_1px_4px_rgba(0,0,0,0.08)]"
+                        : "text-slate-600 dark:text-slate-400 hover:text-[#1D1D1F] dark:hover:text-white"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <span className="inline-flex items-center px-3 py-1.5 rounded-full text-[11.5px] font-semibold bg-white dark:bg-[#0D1322] border border-black/[0.06] dark:border-white/[0.08] text-slate-600 dark:text-slate-300">
+                2ème année (Spé) · après MPSI ou PCSI
+              </span>
+            )}
 
             {/* Filtres de statut */}
             <div
@@ -1328,7 +1373,7 @@ export function StudentDashboardClient() {
             </div>
           </div>
 
-          {/* Recherche + Déplier/Replier */}
+          {/* Recherche */}
           <div className="flex items-center gap-2">
             <div className="relative flex-1 sm:w-64 sm:flex-none">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1351,20 +1396,6 @@ export function StudentDashboardClient() {
                 </button>
               )}
             </div>
-
-            <button
-              type="button"
-              onClick={toggleExpandAll}
-              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-[#0D1322] border border-black/[0.08] dark:border-white/[0.1] text-[12px] font-medium text-slate-600 dark:text-slate-300 hover:text-[#1D1D1F] dark:hover:text-white hover:border-black/[0.18] transition-colors cursor-pointer"
-              title={allExpanded ? "Replier les sous-notions" : "Afficher toutes les sous-notions"}
-            >
-              {allExpanded ? (
-                <ChevronsDownUp className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronsUpDown className="w-3.5 h-3.5" />
-              )}
-              <span className="hidden sm:inline">{allExpanded ? "Replier" : "Notions"}</span>
-            </button>
           </div>
         </section>
 
@@ -1536,6 +1567,31 @@ export function StudentDashboardClient() {
               )}
             </div>
           </section>
+        )}
+
+        {/* Note transparente & repliée : chapitres d'autres branches exclus automatiquement */}
+        {!isLoadingCurriculum && excludedHorsProgramme.length > 0 && (
+          <details className="ps-dash-details rounded-2xl bg-white/75 dark:bg-[#0D1322]/75 border border-black/[0.05] dark:border-white/[0.08] px-4 py-3 text-[12px] text-slate-500 dark:text-slate-400">
+            <summary className="ps-dash-summary flex items-center justify-between gap-2 cursor-pointer select-none font-medium text-slate-600 dark:text-slate-300">
+              <span>
+                {excludedHorsProgramme.length} chapitre{excludedHorsProgramme.length > 1 ? "s" : ""} hors programme en {activeBranchMeta.title} exclu{excludedHorsProgramme.length > 1 ? "s" : ""} de votre suivi
+              </span>
+              <ChevronDown className="ps-dash-chevron w-3.5 h-3.5 transition-transform duration-200 shrink-0" />
+            </summary>
+            <ul className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-1">
+              {excludedHorsProgramme.map((ch) => (
+                <li key={ch.id} className="flex items-center justify-between gap-2 text-[11.5px]">
+                  <span>
+                    <strong className="text-slate-700 dark:text-slate-200 font-medium">{ch.title}</strong>{" "}
+                    <span className="text-slate-400">({ch.domain.label})</span>
+                  </span>
+                  <span className="text-[10.5px] font-medium text-slate-400 shrink-0">
+                    Non exigible en {selectedTrack}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
       </main>
 

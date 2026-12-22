@@ -1230,22 +1230,6 @@ export function ConcoursWidget({
               </div>
 
               <div className="flex items-center gap-3 shrink-0">
-                {filteredBlocks.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const allOpen = filteredBlocks.every((b) => isBlockOpen(b.id));
-                      if (allOpen) collapseCurrentFiliere();
-                      else expandBlocksForFiliere(filteredBlocks.map((b) => b.id));
-                    }}
-                    className="text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-purple-700 dark:hover:text-purple-300 cursor-pointer"
-                  >
-                    {filteredBlocks.every((b) => isBlockOpen(b.id))
-                      ? "Tout replier"
-                      : "Tout déplier"}
-                  </button>
-                )}
-
                 <button
                   type="button"
                   onClick={() => {
@@ -1258,7 +1242,7 @@ export function ConcoursWidget({
                   }}
                   className="text-[11px] font-bold text-purple-700 dark:text-purple-400 hover:underline cursor-pointer"
                 >
-                  Tout réinitialiser
+                  Réinitialiser
                 </button>
               </div>
             </div>

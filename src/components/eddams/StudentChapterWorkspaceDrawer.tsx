@@ -437,10 +437,10 @@ export function StudentChapterWorkspaceDrawer({
               <div className="space-y-1">
                 <p className="text-xs font-bold text-indigo-950 dark:text-indigo-200 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-300" />
-                  Votre base de données personnelle PrépaSciences
+                  Votre carnet de travail personnel
                 </p>
                 <p className="text-[11.5px] text-indigo-900/80 dark:text-indigo-200/80 leading-relaxed">
-                  Chaque étudiant inscrit dispose de son propre carnet de travail par chapitre et de ses aiguilles de maîtrise sauvegardés sur Supabase.
+                  Connectez-vous pour enregistrer vos exercices à refaire, vos notes et votre niveau de maîtrise sur chaque chapitre.
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">

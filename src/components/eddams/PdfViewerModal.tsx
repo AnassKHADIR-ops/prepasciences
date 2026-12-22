@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { X, ShieldCheck, Loader2, AlertCircle, Lock, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
+import { X, Loader2, AlertCircle, Lock, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
 import { getEmbedUrl } from "@/lib/driveUtils";
 
 export interface PdfDocOption {
@@ -240,13 +240,6 @@ export function PdfViewerModal({
             </div>
 
             <div className="ps-pdf-actions">
-              <span
-                className="ps-pdf-secure"
-                title="Document protégé : consultation en ligne uniquement"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span className="ps-pdf-hide-sm">Lecture seule</span>
-              </span>
               <button
                 type="button"
                 onClick={() => setWide((w) => !w)}

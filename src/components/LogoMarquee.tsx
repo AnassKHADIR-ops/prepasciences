@@ -78,8 +78,8 @@ export default function LogoMarquee({ variant = "light" }: LogoMarqueeProps) {
 
         <p className={`text-sm sm:text-base max-w-2xl mx-auto font-normal ${isLight ? "text-slate-600" : "text-slate-300"}`}>
           {pcCourses.length > 0
-            ? "Synchronisation directe avec nos espaces de travail d'excellence : cours officiels, travaux dirigés corrigés et méthodologie de concours assurés par nos professeurs agrégés permanents."
-            : "Synchronisation directe avec nos espaces de travail d'excellence : cours complets et travaux dirigés de Mathématiques (Pr. Anass Khadir) et contenus de Physique-Chimie (Pr. Hassan Eddams)."}
+            ? "Accès direct à nos espaces de travail d'excellence : cours officiels, travaux dirigés corrigés et méthodologie de concours assurés par nos professeurs agrégés permanents."
+            : "Accès direct à nos espaces de travail d'excellence : cours complets et travaux dirigés de Mathématiques (Pr. Anass Khadir) et contenus de Physique-Chimie (Pr. Hassan Eddams)."}
         </p>
       </motion.div>
 

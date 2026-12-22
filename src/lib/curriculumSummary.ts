@@ -137,6 +137,65 @@ export interface DashboardNotionBullet {
   detail?: string;
 }
 
+export interface BranchOptionMeta {
+  id: TrackId;
+  title: string;
+  supLabel: string;
+  speLabel: string;
+  summary: string;
+  highlights: string[];
+  accentHex: string;
+  accentBgClass: string;
+  accentTextClass: string;
+}
+
+export const BRANCH_SELECTOR_OPTIONS: readonly BranchOptionMeta[] = [
+  {
+    id: "PC",
+    title: "PCSI / PC",
+    supLabel: "1ère année : PCSI",
+    speLabel: "2ème année : PC / PC*",
+    summary: "Physique-Chimie approfondie, mécanique des fluides complète et chimie organique.",
+    highlights: ["Euler & Navier-Stokes", "Schrödinger 1D", "Chimie organique"],
+    accentHex: "#0071E3",
+    accentBgClass: "bg-[#0071E3]/10 dark:bg-sky-500/15",
+    accentTextClass: "text-[#0066CC] dark:text-sky-300",
+  },
+  {
+    id: "MP",
+    title: "MPSI / MP",
+    supLabel: "1ère année : MPSI",
+    speLabel: "2ème année : MP / MP*",
+    summary: "Programme officiel MPSI & MP : électromagnétisme, ondes, optique et physique statistique.",
+    highlights: ["Équations de Maxwell", "Optique ondulatoire", "Diffusion thermique"],
+    accentHex: "#5B21B6",
+    accentBgClass: "bg-[#5B21B6]/10 dark:bg-purple-500/15",
+    accentTextClass: "text-[#5B21B6] dark:text-purple-300",
+  },
+  {
+    id: "PSI",
+    title: "PSI / PSI*",
+    supLabel: "1ère année : MPSI / PCSI",
+    speLabel: "2ème année : PSI / PSI*",
+    summary: "Programme officiel 2ème année orienté systèmes linéaires, conversion d'énergie et fluides.",
+    highlights: ["Stabilité & ALI", "Modulation AM", "Conversion électromécanique"],
+    accentHex: "#0F766E",
+    accentBgClass: "bg-teal-600/10 dark:bg-teal-500/15",
+    accentTextClass: "text-[#0F766E] dark:text-teal-300",
+  },
+  {
+    id: "TSI",
+    title: "TSI 1 / TSI 2",
+    supLabel: "1ère année : TSI 1",
+    speLabel: "2ème année : TSI 2",
+    summary: "Programme officiel complet adapté aux deux années de la filière TSI.",
+    highlights: ["Électronique TSI", "Induction", "Thermochimie & Solutions"],
+    accentHex: "#C2410C",
+    accentBgClass: "bg-orange-500/10 dark:bg-orange-500/15",
+    accentTextClass: "text-[#C2410C] dark:text-orange-300",
+  },
+] as const;
+
 export interface DashboardChapterRow {
   id: string;
   /** Ex : "1.1", "1.2", "2.1"... façon programme officiel minimaliste */
@@ -145,6 +204,8 @@ export interface DashboardChapterRow {
   moduleId: string;
   moduleTitle: string;
   title: string;
+  /** Précision officielle spécifique à la branche (ex. thème PSI vs MP) */
+  branchTheme?: string;
   domain: CurriculumDomainMeta;
   bullets: DashboardNotionBullet[];
   programme: ChapterProgrammeOfficiel | null;
@@ -214,9 +275,11 @@ export function buildDashboardRows(
   supRows: DashboardChapterRow[];
   speRows: DashboardChapterRow[];
   allRows: DashboardChapterRow[];
+  excludedHorsProgramme: DashboardChapterRow[];
 } {
   const supRows: DashboardChapterRow[] = [];
   const speRows: DashboardChapterRow[] = [];
+  const excludedHorsProgramme: DashboardChapterRow[] = [];
 
   let supModIdx = 0;
   let speModIdx = 0;
@@ -224,11 +287,39 @@ export function buildDashboardRows(
   for (const mod of modules) {
     if (!mod.chapitres || mod.chapitres.length === 0) continue;
     const isSup = mod.niveau === "sup";
+
+    // Ne conserver que les chapitres réellement au programme de CETTE branche
+    const inProgChapters: ChapitreItem[] = [];
+    for (const chap of mod.chapitres) {
+      const programme = programmes?.[chap.id] ?? null;
+      if (programme?.status === "hors_programme") {
+        const domainKey = inferDomain(mod.id, chap.id, chap.titre);
+        excludedHorsProgramme.push({
+          id: chap.id,
+          code: "HP",
+          niveau: isSup ? "sup" : "spe",
+          moduleId: mod.id,
+          moduleTitle: mod.titre,
+          title: chap.titre,
+          branchTheme: programme.themeOfficiel,
+          domain: DOMAIN_META[domainKey],
+          bullets: [],
+          programme,
+          volumeHoraire: programme.volumeHoraire,
+          status: "hors_programme",
+          rawChapter: chap,
+        });
+      } else {
+        inProgChapters.push(chap);
+      }
+    }
+
+    if (inProgChapters.length === 0) continue;
     if (isSup) supModIdx += 1;
     else speModIdx += 1;
     const modNumber = isSup ? supModIdx : speModIdx;
 
-    mod.chapitres.forEach((chap, cIdx) => {
+    inProgChapters.forEach((chap, cIdx) => {
       const programme = programmes?.[chap.id] ?? null;
       const domainKey = inferDomain(mod.id, chap.id, chap.titre);
       const bullets: DashboardNotionBullet[] = [];
@@ -244,7 +335,6 @@ export function buildDashboardRows(
           });
         });
       } else if (chap.description) {
-        // Repli épuré si le programme détaillé n'est pas encore renseigné pour ce chapitre
         chap.description
           .split(/[;•·]|,\s+(?=[A-ZÉÀÂÊ])/)
           .map((s) => s.trim().replace(/\.$/, ""))
@@ -265,6 +355,7 @@ export function buildDashboardRows(
         moduleId: mod.id,
         moduleTitle: mod.titre,
         title: chap.titre,
+        branchTheme: programme?.themeOfficiel,
         domain: DOMAIN_META[domainKey],
         bullets,
         programme,
@@ -282,6 +373,7 @@ export function buildDashboardRows(
     supRows,
     speRows,
     allRows: [...supRows, ...speRows],
+    excludedHorsProgramme,
   };
 }
 

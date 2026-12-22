@@ -3871,22 +3871,6 @@ export function CoursesWidget({
                       </strong>{" "}
                       {filteredChapters.length > 1 ? "chapitres" : "chapitre"}
                     </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setOpenChapterIds(new Set(filteredChapters.map((c) => c.id)))}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-[#0E1525] text-slate-700 dark:text-slate-200 hover:border-[#162A4A] dark:hover:border-purple-400 transition-colors cursor-pointer"
-                      >
-                        Tout déplier
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setOpenChapterIds(new Set())}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-[#0E1525] text-slate-700 dark:text-slate-200 hover:border-[#162A4A] dark:hover:border-purple-400 transition-colors cursor-pointer"
-                      >
-                        Tout replier
-                      </button>
-                    </div>
                   </div>
                 </div>
                 {/* Barre compacte de suivi personnel & filtres d'auto-évaluation (séparée du programme) */}
@@ -3922,26 +3906,6 @@ export function CoursesWidget({
                           </>
                         )}
                       </span>
-
-                      {isAuthenticatedForWorkspace && (
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                            workspaceSyncState === "synced"
-                              ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-500/30"
-                              : "bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
-                          }`}
-                          title="Votre base de maîtrise et vos notes sont isolées par compte étudiant sur Supabase"
-                        >
-                          <Cloud className="w-3 h-3" />
-                          <span>
-                            {workspaceSyncState === "saving"
-                              ? "Enregistrement…"
-                              : workspaceSyncState === "synced"
-                              ? "Supabase"
-                              : "Perso"}
-                          </span>
-                        </span>
-                      )}
 
                       <Link
                         href={`/dashboard?filiere=${encodeURIComponent(activeTrackId)}`}
