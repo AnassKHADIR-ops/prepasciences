@@ -28,6 +28,10 @@ interface ProgrammeOfficielDrawerProps {
   moduleTitle?: string;
   programme: ChapterProgrammeOfficiel | null;
   onOpenOfficialPdf?: (url: string, title: string, page?: number) => void;
+  /** Synchronisation cloud optionnelle des sous-notions cochées (Supabase) */
+  syncedCheckedNotions?: string[];
+  onToggleNotion?: (key: string) => void;
+  onResetNotions?: () => void;
 }
 
 const STATUS_META: Record<
@@ -108,23 +112,32 @@ export function ProgrammeOfficielDrawer({
   moduleTitle,
   programme,
   onOpenOfficialPdf,
+  syncedCheckedNotions,
+  onToggleNotion,
+  onResetNotions,
 }: ProgrammeOfficielDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const closingRef = useRef(false);
 
-  // Suivi discret de révision des notions par l'étudiant (persisté par filière + chapitre)
+  // Suivi discret de révision des notions (cloud Supabase si fourni, sinon localStorage)
   const activeKey = chapterId ? storageKeyFor(trackId, chapterId) : "";
   const [checksByKey, setChecksByKey] = useState<Record<string, string[]>>({});
-  const checkedList =
-    activeKey && checksByKey[activeKey] !== undefined
-      ? checksByKey[activeKey]
-      : isOpen && chapterId
-      ? readStoredChecks(trackId, chapterId)
-      : [];
+  const useCloudChecks = syncedCheckedNotions !== undefined && Boolean(onToggleNotion);
+  const checkedList = useCloudChecks
+    ? syncedCheckedNotions
+    : activeKey && checksByKey[activeKey] !== undefined
+    ? checksByKey[activeKey]
+    : isOpen && chapterId
+    ? readStoredChecks(trackId, chapterId)
+    : [];
   const checkedKeys = new Set(checkedList);
 
   const toggleNotionCheck = (key: string) => {
+    if (useCloudChecks && onToggleNotion) {
+      onToggleNotion(key);
+      return;
+    }
     if (!activeKey) return;
     setChecksByKey((prev) => {
       const base = prev[activeKey] ?? readStoredChecks(trackId, chapterId);
@@ -142,6 +155,10 @@ export function ProgrammeOfficielDrawer({
   };
 
   const resetChecks = () => {
+    if (useCloudChecks && onResetNotions) {
+      onResetNotions();
+      return;
+    }
     if (!activeKey) return;
     setChecksByKey((prev) => ({ ...prev, [activeKey]: [] }));
     try {

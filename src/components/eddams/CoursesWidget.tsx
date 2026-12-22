@@ -2423,6 +2423,8 @@ export function CoursesWidget({
     isAuthenticatedForWorkspace,
     getChapterWorkspace,
     updateChapterWorkspace,
+    toggleNotionChecked,
+    resetNotionChecks,
   } = useStudentWorkspace(activeTrackId, activeCurrentUser?.email ?? null);
 
   const [localNiveau, setLocalNiveau] = useState<"sup" | "spe" | null>(() => {
@@ -3940,6 +3942,14 @@ export function CoursesWidget({
                           </span>
                         </span>
                       )}
+
+                      <Link
+                        href={`/dashboard?filiere=${encodeURIComponent(activeTrackId)}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-white dark:bg-slate-900 text-[#0066CC] dark:text-sky-300 border border-[#0071E3]/25 dark:border-sky-500/30 hover:bg-[#EBF3FD] dark:hover:bg-sky-950/60 transition-colors"
+                      >
+                        <span>Tableau de bord</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </Link>
                     </div>
 
                     <div
@@ -5369,6 +5379,21 @@ export function CoursesWidget({
         moduleTitle={programmeModal?.moduleTitle}
         programme={
           programmeModal ? (trackProgrammes?.[programmeModal.chapterId] ?? null) : null
+        }
+        syncedCheckedNotions={
+          isAuthenticatedForWorkspace && programmeModal
+            ? getChapterWorkspace(programmeModal.chapterId).checkedNotions ?? []
+            : undefined
+        }
+        onToggleNotion={
+          isAuthenticatedForWorkspace && programmeModal
+            ? (key) => toggleNotionChecked(programmeModal.chapterId, key)
+            : undefined
+        }
+        onResetNotions={
+          isAuthenticatedForWorkspace && programmeModal
+            ? () => resetNotionChecks(programmeModal.chapterId)
+            : undefined
         }
         onOpenOfficialPdf={(url, title, page) => {
           if (onOpenFreePdf) {

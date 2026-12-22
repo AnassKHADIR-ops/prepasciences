@@ -4,7 +4,8 @@ import React, { useState, useEffect, Suspense, useSyncExternalStore } from "reac
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Atom, MessageCircle, AlertTriangle } from "lucide-react";
+import Link from "next/link";
+import { Atom, MessageCircle, AlertTriangle, ArrowRight, CheckSquare } from "lucide-react";
 import { GateCards3D, SectionType } from "@/components/eddams/GateCards3D";
 import type { FiliereConcours } from "@/components/eddams/pcConcoursData";
 import type { PdfDocOption } from "@/components/eddams/PdfViewerModal";
@@ -334,6 +335,16 @@ function EddamsPortal() {
             <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 font-medium transition-colors">
               Professeur Agrégé de Physique-Chimie · Toutes Filières CPGE (MPSI, PCSI, TSI · MP, PSI, PC, TSI, PT)
             </p>
+
+            {/* Accès minimaliste façon Apple au Tableau de bord Sup & Spé personnalisé */}
+            <Link
+              href={`/dashboard?filiere=${encodeURIComponent(activeCurrentUser?.offer === "pc" ? "PC" : trackId || DEFAULT_TRACK)}`}
+              className="mt-5 inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-white dark:bg-[#0E1525] border border-black/[0.08] dark:border-white/[0.12] text-[#1D1D1F] dark:text-white text-[13px] font-semibold shadow-[0_2px_10px_rgba(0,0,0,0.04)] hover:border-[#0071E3]/50 hover:shadow-[0_4px_16px_rgba(0,113,227,0.12)] transition-all group"
+            >
+              <CheckSquare className="w-4 h-4 text-[#0071E3] dark:text-sky-400" />
+              <span>Mon tableau de bord Sup &amp; Spé</span>
+              <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#0071E3] group-hover:translate-x-0.5 transition-all" />
+            </Link>
           </div>
 
           {/* Les 3 Cartes 3D Fondamentales */}

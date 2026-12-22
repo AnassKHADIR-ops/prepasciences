@@ -5,7 +5,9 @@ import type { TrackId } from "@/lib/tracks";
 import { trackSlug } from "@/lib/tracks";
 import {
   createEmptyChapterWorkspace,
+  type MasteryLevel,
   type StudentChapterWorkspace,
+  type WorkspaceSchemaMode,
   type WorkspaceStorageBackend,
 } from "@/types/studentWorkspace";
 
@@ -13,6 +15,22 @@ export type WorkspaceSyncState = "idle" | "loading" | "saving" | "synced" | "loc
 
 function localCacheKey(userEmail: string, trackId: TrackId): string {
   return `prepasciences_student_ws_v1:${userEmail.trim().toLowerCase()}:${trackSlug(trackId)}`;
+}
+
+function legacyNotionCheckKey(trackId: TrackId, chapterId: string): string {
+  return `prepasciences_prog_check_v1:${trackSlug(trackId)}:${chapterId}`;
+}
+
+function readLegacyNotionChecks(trackId: TrackId, chapterId: string): string[] {
+  if (typeof window === "undefined" || !chapterId) return [];
+  try {
+    const raw = localStorage.getItem(legacyNotionCheckKey(trackId, chapterId));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
 function readLocalCache(
@@ -48,6 +66,7 @@ export function useStudentWorkspace(trackId: TrackId, userEmail?: string | null)
   const [workspaces, setWorkspaces] = useState<Record<string, StudentChapterWorkspace>>({});
   const [syncState, setSyncState] = useState<WorkspaceSyncState>("idle");
   const [storageBackend, setStorageBackend] = useState<WorkspaceStorageBackend>("supabase");
+  const [schemaMode, setSchemaMode] = useState<WorkspaceSchemaMode>("upgraded");
 
   const workspacesRef = useRef(workspaces);
   useEffect(() => {
@@ -58,7 +77,6 @@ export function useStudentWorkspace(trackId: TrackId, userEmail?: string | null)
 
   // Chargement initial + resynchronisation au changement de compte ou de filière
   useEffect(() => {
-    // Nettoyer les timers pendants d'un compte/filière précédent
     for (const t of timersRef.current.values()) clearTimeout(t);
     timersRef.current.clear();
 
@@ -97,19 +115,26 @@ export function useStudentWorkspace(trackId: TrackId, userEmail?: string | null)
         const json = (await res.json()) as {
           success?: boolean;
           storage?: WorkspaceStorageBackend;
+          schemaMode?: WorkspaceSchemaMode;
           workspaces?: Record<string, StudentChapterWorkspace>;
         };
         if (cancelled) return;
         if (json.storage) setStorageBackend(json.storage);
+        if (json.schemaMode) setSchemaMode(json.schemaMode);
 
         const cloudMap = json.workspaces || {};
-        // Fusion intelligente : la version la plus récente gagne si des modifications locales
-        // ont été faites hors ligne, tout en priorisant les données Supabase existantes.
         const merged: Record<string, StudentChapterWorkspace> = { ...cached };
         for (const [chId, cloudWs] of Object.entries(cloudMap)) {
           const localWs = merged[chId];
           if (!localWs || (cloudWs.updatedAt || "") >= (localWs.updatedAt || "")) {
-            merged[chId] = cloudWs;
+            merged[chId] = {
+              ...cloudWs,
+              isCompleted: Boolean(cloudWs.isCompleted),
+              checkedNotions: Array.isArray(cloudWs.checkedNotions)
+                ? cloudWs.checkedNotions
+                : [],
+              completedAt: cloudWs.completedAt ?? null,
+            };
           }
         }
         setWorkspaces(merged);
@@ -143,6 +168,9 @@ export function useStudentWorkspace(trackId: TrackId, userEmail?: string | null)
             masteryLevel: ws.masteryLevel,
             items: ws.items,
             freeNotes: ws.freeNotes,
+            isCompleted: Boolean(ws.isCompleted),
+            checkedNotions: ws.checkedNotions ?? [],
+            completedAt: ws.completedAt ?? null,
           }),
         });
 
@@ -153,8 +181,10 @@ export function useStudentWorkspace(trackId: TrackId, userEmail?: string | null)
         const json = (await res.json()) as {
           success?: boolean;
           storage?: WorkspaceStorageBackend;
+          schemaMode?: WorkspaceSchemaMode;
         };
         if (json.storage) setStorageBackend(json.storage);
+        if (json.schemaMode) setSchemaMode(json.schemaMode);
         setSyncState(json.storage === "supabase" ? "synced" : "local_only");
       } catch {
         setSyncState("error");
@@ -173,10 +203,16 @@ export function useStudentWorkspace(trackId: TrackId, userEmail?: string | null)
 
       const base =
         workspacesRef.current[chapterId] ?? createEmptyChapterWorkspace(trackId, chapterId);
+      const updatedRaw = updater(base);
       const updated: StudentChapterWorkspace = {
-        ...updater(base),
+        ...updatedRaw,
         trackId,
         chapterId,
+        isCompleted: Boolean(updatedRaw.isCompleted),
+        checkedNotions: Array.isArray(updatedRaw.checkedNotions)
+          ? updatedRaw.checkedNotions
+          : [],
+        completedAt: updatedRaw.completedAt ?? null,
         updatedAt: new Date().toISOString(),
       };
 
@@ -206,6 +242,75 @@ export function useStudentWorkspace(trackId: TrackId, userEmail?: string | null)
     [cleanEmail, trackId, persistChapterToCloud]
   );
 
+  const toggleChapterCompleted = useCallback(
+    (chapterId: string) => {
+      if (!cleanEmail || !chapterId) return;
+      const nowIso = new Date().toISOString();
+      updateChapterWorkspace(chapterId, (cur) => {
+        const nextDone = !cur.isCompleted;
+        return {
+          ...cur,
+          isCompleted: nextDone,
+          completedAt: nextDone ? nowIso : null,
+        };
+      });
+    },
+    [cleanEmail, updateChapterWorkspace]
+  );
+
+  const toggleNotionChecked = useCallback(
+    (chapterId: string, notionKey: string) => {
+      if (!cleanEmail || !chapterId || !notionKey) return;
+      updateChapterWorkspace(chapterId, (cur) => {
+        const existing =
+          cur.checkedNotions && cur.checkedNotions.length > 0
+            ? cur.checkedNotions
+            : readLegacyNotionChecks(trackId, chapterId);
+        const set = new Set(existing);
+        if (set.has(notionKey)) set.delete(notionKey);
+        else set.add(notionKey);
+        const nextArr = [...set];
+        try {
+          localStorage.setItem(legacyNotionCheckKey(trackId, chapterId), JSON.stringify(nextArr));
+        } catch {
+          // Ignore storage error
+        }
+        return {
+          ...cur,
+          checkedNotions: nextArr,
+        };
+      });
+    },
+    [cleanEmail, trackId, updateChapterWorkspace]
+  );
+
+  const resetNotionChecks = useCallback(
+    (chapterId: string) => {
+      if (!cleanEmail || !chapterId) return;
+      try {
+        localStorage.removeItem(legacyNotionCheckKey(trackId, chapterId));
+      } catch {
+        // Ignore
+      }
+      updateChapterWorkspace(chapterId, (cur) => ({
+        ...cur,
+        checkedNotions: [],
+      }));
+    },
+    [cleanEmail, trackId, updateChapterWorkspace]
+  );
+
+  const setChapterMastery = useCallback(
+    (chapterId: string, masteryLevel: MasteryLevel) => {
+      if (!cleanEmail || !chapterId) return;
+      updateChapterWorkspace(chapterId, (cur) => ({
+        ...cur,
+        masteryLevel,
+      }));
+    },
+    [cleanEmail, updateChapterWorkspace]
+  );
+
   const getChapterWorkspace = useCallback(
     (chapterId: string): StudentChapterWorkspace => {
       return workspaces[chapterId] ?? createEmptyChapterWorkspace(trackId, chapterId);
@@ -217,8 +322,13 @@ export function useStudentWorkspace(trackId: TrackId, userEmail?: string | null)
     workspaces,
     syncState,
     storageBackend,
+    schemaMode,
     isAuthenticatedForWorkspace: Boolean(cleanEmail),
     getChapterWorkspace,
     updateChapterWorkspace,
+    toggleChapterCompleted,
+    toggleNotionChecked,
+    resetNotionChecks,
+    setChapterMastery,
   };
 }

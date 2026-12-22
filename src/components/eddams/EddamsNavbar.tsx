@@ -8,7 +8,7 @@ import { Moon, Sun, LogOut, LayoutDashboard, User, Menu, X } from "lucide-react"
 import { useAuth } from "@/context/AuthContext";
 
 interface EddamsNavbarProps {
-  activeTab?: "portail" | "cours" | "concours" | "references" | "dashboard";
+  activeTab?: "portail" | "cours" | "concours" | "references" | "dashboard" | "student-dashboard";
   theme: "light" | "dark";
   onToggleTheme: () => void;
   activeNiveau?: "sup" | "spe" | null;
@@ -150,6 +150,21 @@ export function EddamsNavbar({
               Références
             </Link>
 
+            <Link
+              href="/dashboard"
+              className={`px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${
+                activeTab === "student-dashboard"
+                  ? theme === "dark"
+                    ? "bg-sky-950/70 border border-sky-500/40 text-sky-300 font-bold"
+                    : "bg-[#EBF3FD] border border-[#0071E3]/25 text-[#0066CC] font-bold shadow-2xs"
+                  : theme === "dark"
+                  ? "text-slate-400 hover:text-white hover:bg-white/5"
+                  : "text-slate-600 hover:text-[#0066CC] hover:bg-[#EBF3FD]/70"
+              }`}
+            >
+              <span>Mon suivi</span>
+            </Link>
+
             {activeTeacher && (
               <Link
                 href="/dashboard-prof"
@@ -164,7 +179,7 @@ export function EddamsNavbar({
                 }`}
               >
                 <LayoutDashboard className="w-3.5 h-3.5" />
-                <span>Tableau de bord</span>
+                <span>Prof</span>
               </Link>
             )}
           </nav>
@@ -442,6 +457,18 @@ export function EddamsNavbar({
             >
               <span className="text-base">📖</span>
               <span>Références</span>
+            </Link>
+            <Link
+              href="/dashboard"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`col-span-2 p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border transition-all ${
+                activeTab === "student-dashboard"
+                  ? "bg-[#0071E3] text-white border-[#0071E3] shadow-xs"
+                  : "bg-[#F5F5F7] dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-[#0071E3]/40 text-slate-800 dark:text-slate-100"
+              }`}
+            >
+              <LayoutDashboard className="w-3.5 h-3.5" />
+              <span>Mon tableau de bord · Sup &amp; Spé</span>
             </Link>
           </div>
 

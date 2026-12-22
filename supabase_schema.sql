@@ -112,32 +112,55 @@ REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE
   public.fiches
 FROM anon, authenticated;
 
+DROP POLICY IF EXISTS "Public Read Chapters" ON public.chapters;
 CREATE POLICY "Public Read Chapters" ON public.chapters
   FOR SELECT TO anon, authenticated
   USING (module_id IS NULL OR module_id NOT IN ('__ps_inbox__', '__ps_threads__'));
 
+DROP POLICY IF EXISTS "Public Read Sessions" ON public.sessions;
 CREATE POLICY "Public Read Sessions" ON public.sessions
   FOR SELECT TO anon, authenticated
   USING (true);
 
+DROP POLICY IF EXISTS "Public Read Exercises" ON public.exercises;
 CREATE POLICY "Public Read Exercises" ON public.exercises
   FOR SELECT TO anon, authenticated
   USING (true);
 
+DROP POLICY IF EXISTS "Public Read Corrections" ON public.exercise_corrections;
 CREATE POLICY "Public Read Corrections" ON public.exercise_corrections
   FOR SELECT TO anon, authenticated
   USING (true);
 
+DROP POLICY IF EXISTS "Public Read Fiches" ON public.fiches;
 CREATE POLICY "Public Read Fiches" ON public.fiches
   FOR SELECT TO anon, authenticated
   USING (true);
 
--- Activation du Temps Réel (Supabase Realtime) pour la synchronisation instantanée étudiants/profs
-ALTER PUBLICATION supabase_realtime ADD TABLE public.chapters;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.sessions;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.exercises;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.exercise_corrections;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.fiches;
+-- Activation du Temps Réel (Supabase Realtime) — idempotent si déjà activé
+DO $$
+DECLARE
+  tbl TEXT;
+BEGIN
+  FOREACH tbl IN ARRAY ARRAY[
+    'chapters',
+    'sessions',
+    'exercises',
+    'exercise_corrections',
+    'fiches'
+  ]
+  LOOP
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_publication_tables
+      WHERE pubname = 'supabase_realtime'
+        AND schemaname = 'public'
+        AND tablename = tbl
+    ) THEN
+      EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I', tbl);
+    END IF;
+  END LOOP;
+END $$;
 
 -- ── 8. Boîte de réception Professeurs (Essais d'exercices & Signalements depuis le Tuteur IA) ──
 CREATE TABLE IF NOT EXISTS public.professor_inbox (
@@ -195,16 +218,27 @@ CREATE TABLE IF NOT EXISTS public.student_chapter_workspace (
   mastery_level SMALLINT NOT NULL DEFAULT 0 CHECK (mastery_level >= 0 AND mastery_level <= 5),
   items JSONB NOT NULL DEFAULT '[]'::jsonb,
   free_notes TEXT NOT NULL DEFAULT '',
+  is_completed BOOLEAN NOT NULL DEFAULT FALSE,
+  checked_notions JSONB NOT NULL DEFAULT '[]'::jsonb,
+  completed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT uq_student_chapter_workspace UNIQUE (user_email, track_id, chapter_id)
 );
+
+ALTER TABLE public.student_chapter_workspace
+  ADD COLUMN IF NOT EXISTS is_completed BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS checked_notions JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
 
 CREATE INDEX IF NOT EXISTS idx_scw_user_track
   ON public.student_chapter_workspace(user_email, track_id);
 
 CREATE INDEX IF NOT EXISTS idx_scw_user_id
   ON public.student_chapter_workspace(user_id);
+
+CREATE INDEX IF NOT EXISTS idx_scw_user_track_completed
+  ON public.student_chapter_workspace(user_email, track_id, is_completed);
 
 ALTER TABLE public.student_chapter_workspace ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.student_chapter_workspace FROM anon, authenticated;

@@ -2519,6 +2519,206 @@ input[type="range"].ps-mastery-range:focus-visible {
   }
 }
 
+/* ═══════════════════════════════════════════════════════════
+   TABLEAU DE BORD ÉTUDIANT — PROGRESS RING & LINEAR PROGRESS
+   (Modern Web Guidance : semantic native <progress>)
+   ═══════════════════════════════════════════════════════════ */
+@property --value {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.ps-progress-ring-wrapper {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+progress.ps-progress-ring {
+  --size: 84px;
+  --thickness: 8px;
+  --track-color: rgba(15, 23, 42, 0.08);
+  --fill-color: #0071e3;
+  --value: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  border: var(--thickness) solid transparent;
+  background: conic-gradient(
+    var(--fill-color) calc(var(--value) * 1%),
+    var(--track-color) 0
+  );
+  background-clip: border-area;
+  background-origin: border-box;
+  transition: --value 0s ease-out;
+}
+
+.dark progress.ps-progress-ring {
+  --track-color: rgba(148, 163, 184, 0.16);
+  --fill-color: #60a5fa;
+}
+
+progress.ps-progress-ring[value="100"] {
+  --fill-color: #16a34a;
+}
+
+.dark progress.ps-progress-ring[value="100"] {
+  --fill-color: #34d399;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  progress.ps-progress-ring {
+    transition-duration: 0.45s;
+  }
+}
+
+@media (forced-colors: active) {
+  progress.ps-progress-ring {
+    forced-color-adjust: none;
+    --fill-color: CanvasText;
+    --track-color: Canvas;
+  }
+}
+
+progress.ps-progress-ring::-webkit-progress-bar {
+  display: none;
+  background: none;
+}
+
+progress.ps-progress-ring::-webkit-progress-value {
+  display: none;
+  background: none;
+}
+
+progress.ps-progress-ring::-moz-progress-bar {
+  display: none;
+  background: none;
+}
+
+@supports not (background-clip: border-area) {
+  progress.ps-progress-ring {
+    border: 0;
+    mask-image: radial-gradient(
+      transparent calc(50% - var(--thickness)),
+      black calc(50% - var(--thickness) + 0.75px)
+    );
+    -webkit-mask-image: radial-gradient(
+      transparent calc(50% - var(--thickness)),
+      black calc(50% - var(--thickness) + 0.75px)
+    );
+  }
+}
+
+.ps-progress-ring-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* Native horizontal progress bar (Apple sleek style) */
+progress.ps-linear-progress {
+  --progress-bar-radius: 9999px;
+  --progress-bar-track: rgba(15, 23, 42, 0.075);
+  --progress-bar-fill: #0071e3;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0 solid;
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: var(--progress-bar-radius);
+  overflow: clip;
+  background: var(--progress-bar-track);
+}
+
+.dark progress.ps-linear-progress {
+  --progress-bar-track: rgba(148, 163, 184, 0.16);
+  --progress-bar-fill: #60a5fa;
+}
+
+progress.ps-linear-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.ps-linear-progress::-webkit-progress-value {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+progress.ps-linear-progress::-moz-progress-bar {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  progress.ps-linear-progress::-webkit-progress-value {
+    transition-duration: 0.01ms;
+  }
+  progress.ps-linear-progress::-moz-progress-bar {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* Smooth Apple-like collapsible disclosure on dashboard */
+.ps-dash-details::details-content {
+  transition: block-size 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    content-visibility 0.28s allow-discrete;
+  block-size: 0;
+  overflow: hidden;
+}
+
+.ps-dash-details[open]::details-content {
+  block-size: auto;
+}
+
+.ps-dash-summary::-webkit-details-marker {
+  display: none;
+}
+
+.ps-dash-summary {
+  list-style: none;
+}
+
+.ps-dash-details[open] .ps-dash-chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-dash-details::details-content {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* Checkbox tactile subtle press */
+.ps-check-tile {
+  transition: background-color 0.18s ease, border-color 0.18s ease,
+    box-shadow 0.18s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ps-check-tile:active {
+  transform: scale(0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-check-tile {
+    transition-duration: 0.01ms;
+  }
+  .ps-check-tile:active {
+    transform: none;
+  }
+}
+
+
 
 
 

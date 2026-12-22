@@ -29,10 +29,17 @@ export interface StudentChapterWorkspace {
   masteryLevel: MasteryLevel;
   items: StudentWorkspaceItem[];
   freeNotes: string;
+  /** État coché « Chapitre terminé » dans le tableau de bord Sup & Spé */
+  isCompleted?: boolean;
+  /** Clés des sous-notions du programme officiel cochées par l'étudiant (ex. "0:1") */
+  checkedNotions?: string[];
+  /** Horodatage ISO de la validation du chapitre */
+  completedAt?: string | null;
   updatedAt: string;
 }
 
 export type WorkspaceStorageBackend = "supabase" | "memory" | "table_missing";
+export type WorkspaceSchemaMode = "upgraded" | "legacy_jsonb";
 
 export interface MasteryLevelMeta {
   level: MasteryLevel;
@@ -181,6 +188,9 @@ export function createEmptyChapterWorkspace(
     masteryLevel: 0,
     items: [],
     freeNotes: "",
+    isCompleted: false,
+    checkedNotions: [],
+    completedAt: null,
     updatedAt: new Date().toISOString(),
   };
 }
