@@ -17,6 +17,7 @@ import { EddamsNavbar } from "@/components/eddams/EddamsNavbar";
 import { useAuth } from "@/context/AuthContext";
 import { useCourses } from "@/context/CoursesContext";
 import { DEFAULT_TRACK, normalizeTrack } from "@/lib/tracks";
+import { syncVideoProgressForUser } from "@/lib/videoProgress";
 
 const SectionSkeleton = () => (
   <div className="max-w-5xl mx-auto py-16 px-4 text-center space-y-3">
@@ -112,6 +113,11 @@ function EddamsPortal() {
     () => false
   );
   const activeCurrentUser = isMounted ? currentUser : null;
+
+  useEffect(() => {
+    if (!isMounted) return;
+    void syncVideoProgressForUser(activeCurrentUser?.email ?? null);
+  }, [isMounted, activeCurrentUser?.email]);
 
   const activeSection =
     rubriqueParam && ["cours", "concours", "references"].includes(rubriqueParam)

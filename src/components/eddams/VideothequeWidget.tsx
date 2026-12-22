@@ -20,6 +20,10 @@ import {
 } from "lucide-react";
 import { CrestIcon } from "@/components/ui/AcademicIcons";
 import {
+  VideoThumbnailProgress,
+  VideoListProgressBadge,
+} from "@/components/video/VideoProgressBar";
+import {
   ElearningVideoItem,
   FiliereCPGE,
   NiveauCPGE,
@@ -480,15 +484,21 @@ export function VideothequeWidget({
 
                           {/* Durée */}
                           <div className="flex items-center justify-between text-[10px] text-white/90">
-                            <span className="truncate max-w-[70%] text-slate-300 font-mono text-[9px]">
+                            <span className="truncate max-w-[60%] text-slate-300 font-mono text-[9px]">
                               {video.niveau === "sup" ? "1ère Année (Sup)" : "2ème Année (Spé)"}
                             </span>
-                            <span className="inline-flex items-center gap-1 font-mono font-bold bg-black/70 px-1.5 py-0.5 rounded text-[10px] text-white">
-                              <Clock className="w-2.5 h-2.5" />
-                              {video.durationFormatted}
-                            </span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <VideoListProgressBadge url={video.youtubeUrl} variant="overlay" />
+                              <span className="inline-flex items-center gap-1 font-mono font-bold bg-black/70 px-1.5 py-0.5 rounded text-[10px] text-white">
+                                <Clock className="w-2.5 h-2.5" />
+                                {video.durationFormatted}
+                              </span>
+                            </div>
                           </div>
                         </div>
+
+                        {/* Barre rouge façon YouTube collée au bord inférieur */}
+                        <VideoThumbnailProgress url={video.youtubeUrl} />
                       </div>
 
                       {/* Informations Textuelles */}

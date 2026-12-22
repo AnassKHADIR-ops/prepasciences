@@ -49,6 +49,10 @@ import { StudentChapterWorkspaceDrawer } from "./StudentChapterWorkspaceDrawer";
 import { MasteryNeedleMini } from "./MasteryGauge";
 import { useStudentWorkspace } from "@/hooks/useStudentWorkspace";
 import { getMasteryMeta } from "@/types/studentWorkspace";
+import {
+  VideoThumbnailProgress,
+  VideoListProgressBadge,
+} from "@/components/video/VideoProgressBar";
 import { openSupportWithChapter } from "@/lib/supportEvents";
 import {
   CrestIcon,
@@ -1044,6 +1048,7 @@ function UnifiedChapterVideoCard({
                     {vid.durationFormatted}
                   </span>
                 )}
+                <VideoListProgressBadge url={vid.video} />
               </div>
               {sous && (
                 <p className="text-[11.5px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
@@ -1212,14 +1217,18 @@ function UnifiedChapterVideoCard({
             </div>
 
             <div className="flex items-center justify-between text-[10px] text-white/90 font-medium">
-              <span className="truncate max-w-[72%] opacity-90">{chapTitre}</span>
-              {vid.durationFormatted && (
-                <span className="bg-black/75 px-1.5 py-0.5 rounded font-mono text-[9.5px] text-white/95">
-                  {vid.durationFormatted}
-                </span>
-              )}
+              <span className="truncate max-w-[60%] opacity-90">{chapTitre}</span>
+              <div className="flex items-center gap-1 shrink-0">
+                <VideoListProgressBadge url={vid.video} variant="overlay" />
+                {vid.durationFormatted && (
+                  <span className="bg-black/75 px-1.5 py-0.5 rounded font-mono text-[9.5px] text-white/95">
+                    {vid.durationFormatted}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
+          <VideoThumbnailProgress url={vid.video} />
         </div>
       ) : hasSupport ? (
         <div
@@ -1718,14 +1727,18 @@ function ConcoursExtractCard({
             </div>
 
             <div className="flex items-center justify-between text-[10px] text-white/90 font-medium">
-              <span className="truncate max-w-[72%] text-[#E3C789]">{chapTitre}</span>
-              {vid.durationFormatted && (
-                <span className="bg-black/75 px-1.5 py-0.5 rounded font-mono text-[9.5px] text-white">
-                  {vid.durationFormatted}
-                </span>
-              )}
+              <span className="truncate max-w-[60%] text-[#E3C789]">{chapTitre}</span>
+              <div className="flex items-center gap-1 shrink-0">
+                <VideoListProgressBadge url={vid.video} variant="overlay" />
+                {vid.durationFormatted && (
+                  <span className="bg-black/75 px-1.5 py-0.5 rounded font-mono text-[9.5px] text-white">
+                    {vid.durationFormatted}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
+          <VideoThumbnailProgress url={vid.video} />
         </div>
       )}
 

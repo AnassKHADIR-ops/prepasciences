@@ -16,6 +16,12 @@ import {
 } from "lucide-react";
 import { extractYouTubeId } from "@/lib/driveUtils";
 import { useAntiInspection, deobfuscateVideoToken } from "@/lib/videoSecurity";
+import {
+  getResumeSeconds,
+  getVideoProgressByUrl,
+  resetVideoProgress,
+  saveVideoProgress,
+} from "@/lib/videoProgress";
 
 interface AnonymousPlayerProps {
   url: string;
@@ -75,7 +81,13 @@ export function AnonymousPlayer({ url, title, onEnded }: AnonymousPlayerProps) {
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
+  const [resumedAtSec, setResumedAtSec] = useState<number | null>(null);
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const resumeToastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lastTimeRef = useRef(0);
+  const lastDurationRef = useRef(0);
+  const lastSavedAtRef = useRef(0);
+  const hasSeekedInitialRef = useRef(false);
 
   // Détection & neutralisation anti-DevTools / F12
   const { isDevToolsDetected, dismissWarning } = useAntiInspection(true);
@@ -83,6 +95,56 @@ export function AnonymousPlayer({ url, title, onEnded }: AnonymousPlayerProps) {
   // Déchiffrement sécurisé du jeton en mémoire
   const resolvedUrl = deobfuscateVideoToken(url);
   const youtubeId = extractYouTubeId(resolvedUrl);
+
+  // Lecture de la position sauvegardée pour reprendre comme sur YouTube
+  const persistNow = useCallback(
+    (positionSec: number, durationSec: number, completed = false, useBeacon = false) => {
+      if (!youtubeId) return;
+      if (!completed && positionSec < 3) return;
+      lastSavedAtRef.current = Date.now();
+      saveVideoProgress({
+        url,
+        positionSec,
+        durationSec,
+        completed,
+        title,
+        immediate: true,
+        useBeacon,
+      });
+    },
+    [url, title, youtubeId]
+  );
+
+  // Réinitialiser le flag si l'on change de vidéo
+  useEffect(() => {
+    hasSeekedInitialRef.current = false;
+    lastTimeRef.current = 0;
+    lastDurationRef.current = 0;
+  }, [youtubeId]);
+
+  // Sauvegarde automatique lors de la fermeture d'onglet ou changement de fenêtre
+  useEffect(() => {
+    if (!youtubeId) return;
+    const flushBeacon = () => {
+      if (lastTimeRef.current >= 3) {
+        persistNow(lastTimeRef.current, lastDurationRef.current, false, true);
+      }
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") flushBeacon();
+    };
+    window.addEventListener("beforeunload", flushBeacon);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("beforeunload", flushBeacon);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      if (resumeToastTimeoutRef.current) clearTimeout(resumeToastTimeoutRef.current);
+      // Sauvegarde immédiate à la fermeture de la modale
+      if (lastTimeRef.current >= 3) {
+        persistNow(lastTimeRef.current, lastDurationRef.current, false, false);
+      }
+    };
+  }, [youtubeId, persistNow]);
 
   // Pause immédiate si DevTools est ouvert
   useEffect(() => {
@@ -133,15 +195,34 @@ export function AnonymousPlayer({ url, title, onEnded }: AnonymousPlayerProps) {
             if (!isMounted) return;
             setIsBuffering(false);
             try {
+              const saved = getVideoProgressByUrl(url);
+              const resumeSec = getResumeSeconds(saved);
+              const dur = event.target.getDuration();
+              if (dur && !isNaN(dur)) {
+                setDuration(dur);
+                lastDurationRef.current = dur;
+              }
+              if (resumeSec > 0 && !hasSeekedInitialRef.current) {
+                hasSeekedInitialRef.current = true;
+                const safeTarget = dur > 0 ? Math.min(resumeSec, Math.max(0, dur - 5)) : resumeSec;
+                if (safeTarget >= 10) {
+                  event.target.seekTo(safeTarget, true);
+                  setCurrentTime(safeTarget);
+                  lastTimeRef.current = safeTarget;
+                  setResumedAtSec(Math.floor(safeTarget));
+                  if (resumeToastTimeoutRef.current) clearTimeout(resumeToastTimeoutRef.current);
+                  resumeToastTimeoutRef.current = setTimeout(() => {
+                    if (isMounted) setResumedAtSec(null);
+                  }, 5500);
+                }
+              }
               event.target.playVideo();
               event.target.setVolume(90);
               // Désactivation stricte et inconditionnelle des sous-titres
-              const t = event.target as any;
-              if (typeof t.unloadModule === "function") t.unloadModule("captions");
-              if (typeof t.unloadModule === "function") t.unloadModule("cc");
-              if (typeof t.setOption === "function") t.setOption("captions", "track", {});
-              const dur = event.target.getDuration();
-              if (dur && !isNaN(dur)) setDuration(dur);
+              const t = event.target as unknown as Record<string, unknown>;
+              if (typeof t.unloadModule === "function") (t.unloadModule as (m: string) => void)("captions");
+              if (typeof t.unloadModule === "function") (t.unloadModule as (m: string) => void)("cc");
+              if (typeof t.setOption === "function") (t.setOption as (m: string, k: string, v: object) => void)("captions", "track", {});
             } catch {
               // Ignore
             }
@@ -153,18 +234,27 @@ export function AnonymousPlayer({ url, title, onEnded }: AnonymousPlayerProps) {
               setIsPlaying(true);
               setIsBuffering(false);
               try {
-                const t = event.target as any;
-                if (typeof t.unloadModule === "function") t.unloadModule("captions");
-                if (typeof t.unloadModule === "function") t.unloadModule("cc");
+                const t = event.target as unknown as Record<string, unknown>;
+                if (typeof t?.unloadModule === "function") (t.unloadModule as (m: string) => void)("captions");
+                if (typeof t?.unloadModule === "function") (t.unloadModule as (m: string) => void)("cc");
               } catch {}
             } else if (event.data === 2) {
               setIsPlaying(false);
               setIsBuffering(false);
+              try {
+                const cur = event.target?.getCurrentTime?.() ?? lastTimeRef.current;
+                const dur = event.target?.getDuration?.() ?? lastDurationRef.current;
+                if (cur >= 3) persistNow(cur, dur, false, false);
+              } catch {}
             } else if (event.data === 3) {
               setIsBuffering(true);
             } else if (event.data === 0) {
               setIsPlaying(false);
               setIsBuffering(false);
+              try {
+                const dur = event.target?.getDuration?.() ?? lastDurationRef.current;
+                persistNow(dur || lastTimeRef.current, dur, true, false);
+              } catch {}
               if (onEnded) onEnded();
             }
           },
@@ -199,17 +289,32 @@ export function AnonymousPlayer({ url, title, onEnded }: AnonymousPlayerProps) {
         }
       }
     };
-  }, [youtubeId, onEnded]);
+  }, [youtubeId, url, onEnded, persistNow]);
 
-  // Boucle de mise à jour du temps et de la durée
+  // Boucle de mise à jour du temps et de la durée + sauvegarde silencieuse toutes les 5s
   useEffect(() => {
     const timer = setInterval(() => {
       if (playerRef.current && typeof playerRef.current.getCurrentTime === "function") {
         try {
           const cur = playerRef.current.getCurrentTime();
           const dur = playerRef.current.getDuration();
-          if (cur !== undefined && !isNaN(cur)) setCurrentTime(cur);
-          if (dur !== undefined && !isNaN(dur) && dur > 0) setDuration(dur);
+          if (cur !== undefined && !isNaN(cur)) {
+            setCurrentTime(cur);
+            lastTimeRef.current = cur;
+          }
+          if (dur !== undefined && !isNaN(dur) && dur > 0) {
+            setDuration(dur);
+            lastDurationRef.current = dur;
+          }
+          if (isPlaying && cur >= 3 && Date.now() - lastSavedAtRef.current >= 5000) {
+            lastSavedAtRef.current = Date.now();
+            saveVideoProgress({
+              url,
+              positionSec: cur,
+              durationSec: dur || lastDurationRef.current,
+              title,
+            });
+          }
         } catch {
           // Ignore
         }
@@ -217,7 +322,7 @@ export function AnonymousPlayer({ url, title, onEnded }: AnonymousPlayerProps) {
     }, 250);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [isPlaying, url, title]);
 
   // Gestion du masquage automatique des contrôles
   const handleMouseMove = useCallback(() => {
@@ -253,6 +358,8 @@ export function AnonymousPlayer({ url, title, onEnded }: AnonymousPlayerProps) {
       const target = Math.max(0, Math.min(duration, cur + seconds));
       playerRef.current.seekTo(target, true);
       setCurrentTime(target);
+      lastTimeRef.current = target;
+      if (target >= 3) persistNow(target, lastDurationRef.current, false, false);
     } catch {
       // Ignore
     }
@@ -267,6 +374,23 @@ export function AnonymousPlayer({ url, title, onEnded }: AnonymousPlayerProps) {
     try {
       playerRef.current.seekTo(target, true);
       setCurrentTime(target);
+      lastTimeRef.current = target;
+      if (target >= 3) persistNow(target, duration, false, false);
+    } catch {
+      // Ignore
+    }
+  };
+
+  // Recommencer du début depuis la pilule de reprise
+  const handleRestartFromBeginning = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setResumedAtSec(null);
+    if (resumeToastTimeoutRef.current) clearTimeout(resumeToastTimeoutRef.current);
+    try {
+      playerRef.current?.seekTo(0, true);
+      setCurrentTime(0);
+      lastTimeRef.current = 0;
+      resetVideoProgress(url, lastDurationRef.current, title);
     } catch {
       // Ignore
     }
@@ -405,24 +529,34 @@ export function AnonymousPlayer({ url, title, onEnded }: AnonymousPlayerProps) {
         <div id={playerElementId} className="w-full h-full" />
       </div>
 
-      {/* 2. Bandeau Supérieur de Sécurité : Masque 100% de la chaîne, du titre et des contrôles natifs YouTube */}
+      {/* 2. Bandeau Supérieur minimaliste */}
       <div className="absolute top-0 inset-x-0 h-16 bg-gradient-to-b from-[#060913] via-[#060913]/95 to-transparent px-4 sm:px-6 py-3 flex items-center justify-between z-30 pointer-events-auto border-b border-white/5">
         <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-700 text-white font-mono font-bold text-[10px] tracking-wider uppercase shadow-md shadow-purple-950/60 shrink-0 border border-white/10">
             <Shield className="w-3.5 h-3.5 text-purple-200" />
-            <span>LECTEUR ÉDUCATIF PRIVÉ</span>
+            <span>PrépaSciences</span>
           </div>
           <h3 className="text-xs sm:text-sm font-bold text-white tracking-tight truncate drop-shadow-md">
             {title}
           </h3>
         </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="px-3 py-1 rounded-full bg-gradient-to-r from-purple-500/20 to-indigo-500/20 border border-purple-500/40 text-[11px] font-bold text-purple-200 shadow-xs tracking-wide">
-            Filière MP
-          </span>
-        </div>
       </div>
+
+      {/* Pilule discrète façon YouTube : « Reprise à mm:ss · Recommencer » */}
+      {resumedAtSec !== null && (
+        <div className="absolute top-16 left-4 z-30 inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-950/90 backdrop-blur-md border border-white/15 text-white text-[11.5px] shadow-xl animate-fadeIn">
+          <span className="tabular-nums font-medium">
+            Reprise à <strong className="font-mono text-sky-300">{formatTime(resumedAtSec)}</strong>
+          </span>
+          <button
+            type="button"
+            onClick={handleRestartFromBeginning}
+            className="text-[11px] font-semibold text-white/80 hover:text-white underline underline-offset-2 cursor-pointer"
+          >
+            Recommencer
+          </button>
+        </div>
+      )}
 
       {/* 3. Surface de Clic Centrale : Play / Pause au clic & Bouton Central */}
       <div

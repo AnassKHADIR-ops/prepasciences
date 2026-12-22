@@ -301,7 +301,8 @@ export async function listStudentWorkspacesCloud(
       .select(
         "id, user_id, user_email, track_id, chapter_id, mastery_level, items, free_notes, is_completed, checked_notions, completed_at, updated_at"
       )
-      .eq("user_email", cleanEmail);
+      .eq("user_email", cleanEmail)
+      .neq("chapter_id", "__ps_video_progress__");
 
     if (trackId) query = query.eq("track_id", trackId);
 
@@ -334,7 +335,8 @@ export async function listStudentWorkspacesCloud(
   let legacyQuery = client
     .from(WORKSPACE_TABLE)
     .select("id, user_id, user_email, track_id, chapter_id, mastery_level, items, free_notes, updated_at")
-    .eq("user_email", cleanEmail);
+    .eq("user_email", cleanEmail)
+    .neq("chapter_id", "__ps_video_progress__");
 
   if (trackId) legacyQuery = legacyQuery.eq("track_id", trackId);
 
