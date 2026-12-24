@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   X,
   PlusCircle,
@@ -8,15 +8,31 @@ import {
   Edit2,
   PlayCircle,
   ArrowRightLeft,
+  Copy,
+  FileText,
 } from "lucide-react";
 import {
   ChapitreItem,
+  CourseExercise,
   ModuleCoursBlock,
   SessionSupportItem,
 } from "@/types/courses";
 import { useCourses } from "@/context/CoursesContext";
-import { DEFAULT_TRACK } from "@/lib/tracks";
+import { DEFAULT_TRACK, activeTracks, type TrackId } from "@/lib/tracks";
 import { getLoadedStaticModules } from "@/data/tracks/loader";
+import {
+  addSessionToChapter,
+  addExerciseToChapter,
+  addFicheToChapter,
+  addModule,
+  addChapterToModule,
+  ensureModuleExistsInTrack,
+  loadTrackModulesForEditor,
+  copyOrMoveSessionAcrossTracks,
+  copyOrMoveFicheAcrossTracks,
+  copyOrMoveExerciseAcrossTracks,
+} from "@/lib/coursesStore";
+import { TrackSelectorCheckboxes } from "./TrackSelectorCheckboxes";
 
 export interface TeacherTransferVideoItem {
   id: string;
@@ -24,9 +40,12 @@ export interface TeacherTransferVideoItem {
   sous?: string;
   video: string;
   support?: string;
+  supports?: SessionSupportItem[];
   thumbnail?: string;
   isCustom?: boolean;
   badge?: string;
+  resourceKind?: "video" | "pdf" | "fiche" | "exercise";
+  exercise?: CourseExercise;
 }
 
 export type TeacherModalIntent =
@@ -132,11 +151,13 @@ export function CoursesTeacherModals({
     editModule,
     removeModule,
     createChapter,
-    transferVideo,
+    refreshCourses,
   } = useCourses();
 
   const activeTrackId = trackId || DEFAULT_TRACK;
   const activeModal = intent.kind === "transfer" ? null : intent.kind;
+  const [selectedTargetTracks, setSelectedTargetTracks] = useState<TrackId[]>([activeTrackId]);
+  const [isSavingMulti, setIsSavingMulti] = useState(false);
 
   const targetChapter =
     intent.kind === "session" || intent.kind === "exercise" || intent.kind === "fiche"
@@ -281,6 +302,12 @@ export function CoursesTeacherModals({
     };
   })();
 
+  const [transferTargetTrackId, setTransferTargetTrackId] = useState<TrackId>(activeTrackId);
+  const [transferMode, setTransferMode] = useState<"copy" | "move">("copy");
+  const [transferTargetMods, setTransferTargetMods] = useState<ModuleCoursBlock[]>(() =>
+    courses && courses.length > 0 ? courses : getLoadedStaticModules(activeTrackId)
+  );
+  const [isLoadingTargetTrack, setIsLoadingTargetTrack] = useState(false);
   const [transferTargetModuleId, setTransferTargetModuleId] = useState<string>(
     initialTransferState.modId
   );
@@ -292,14 +319,56 @@ export function CoursesTeacherModals({
   );
   const [transferPosition, setTransferPosition] = useState<"start" | "end">("end");
 
+  const transferResourceKind = transferModalData?.video.resourceKind || "video";
+
+  // Charger dynamiquement les modules & chapitres de la filière de destination
+  useEffect(() => {
+    if (!transferModalData) return;
+    let cancelled = false;
+    const startTimer = setTimeout(() => {
+      if (!cancelled) setIsLoadingTargetTrack(true);
+    }, 0);
+    loadTrackModulesForEditor(transferTargetTrackId)
+      .then((mods) => {
+        if (cancelled) return;
+        setTransferTargetMods(mods);
+        const preferredModId =
+          mods.find((m) => m.id === transferModalData.sourceChapter.moduleId)?.id ||
+          mods[0]?.id ||
+          "";
+        setTransferTargetModuleId(preferredModId);
+        const chosenMod = mods.find((m) => m.id === preferredModId);
+        const sameChap = chosenMod?.chapitres.find(
+          (c) => c.id === transferModalData.sourceChapter.id
+        );
+        const fallbackChap =
+          transferTargetTrackId === activeTrackId
+            ? chosenMod?.chapitres.find((c) => c.id !== transferModalData.sourceChapter.id) ||
+              chosenMod?.chapitres[0]
+            : sameChap || chosenMod?.chapitres[0];
+        setTransferTargetChapterId(fallbackChap?.id || "");
+      })
+      .finally(() => {
+        clearTimeout(startTimer);
+        if (!cancelled) setIsLoadingTargetTrack(false);
+      });
+    return () => {
+      cancelled = true;
+      clearTimeout(startTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transferTargetTrackId, Boolean(transferModalData)]);
+
   const handleTransferModuleChange = (modId: string) => {
     setTransferTargetModuleId(modId);
-    const allMods = courses && courses.length > 0 ? courses : getLoadedStaticModules(activeTrackId);
-    const mod = allMods.find((m) => m.id === modId);
+    const mod = transferTargetMods.find((m) => m.id === modId);
     if (mod && mod.chapitres.length > 0) {
       const otherChap =
-        mod.chapitres.find((c) => c.id !== transferModalData?.sourceChapter.id) ||
-        mod.chapitres[0];
+        transferTargetTrackId === activeTrackId
+          ? mod.chapitres.find((c) => c.id !== transferModalData?.sourceChapter.id) ||
+            mod.chapitres[0]
+          : mod.chapitres.find((c) => c.id === transferModalData?.sourceChapter.id) ||
+            mod.chapitres[0];
       setTransferTargetChapterId(otherChap.id);
     } else {
       setTransferTargetChapterId("");
@@ -309,33 +378,84 @@ export function CoursesTeacherModals({
   const handleConfirmTransfer = () => {
     if (!transferModalData || !transferTargetChapterId) return;
     const { video, sourceChapter, isConcours } = transferModalData;
-    const allMods = courses && courses.length > 0 ? courses : getLoadedStaticModules(activeTrackId);
-    const success = transferVideo(
-      sourceChapter.moduleId || activeModule,
-      sourceChapter.id,
-      transferTargetModuleId,
-      transferTargetChapterId,
-      {
-        id: video.id,
-        titre: video.titre,
-        sous: video.sous,
-        video: video.video,
-        support: video.support,
-        thumbnail: video.thumbnail,
-        isCustom: video.isCustom,
-        badge: video.badge,
-      },
-      transferPosition,
-      transferTargetSection === "concours",
-      isConcours
-    );
+    const srcModId = sourceChapter.moduleId || activeModule;
+    let success = false;
+
+    if (transferResourceKind === "fiche") {
+      success = copyOrMoveFicheAcrossTracks({
+        sourceTrackId: activeTrackId,
+        sourceModuleId: srcModId,
+        sourceChapterId: sourceChapter.id,
+        targetTrackId: transferTargetTrackId,
+        targetModuleId: transferTargetModuleId,
+        targetChapterId: transferTargetChapterId,
+        mode: transferMode,
+        fiche: {
+          id: video.id,
+          titre: video.titre,
+          sous: video.sous,
+          url: video.support || video.video,
+        },
+      });
+    } else if (transferResourceKind === "exercise" && video.exercise) {
+      success = copyOrMoveExerciseAcrossTracks({
+        sourceTrackId: activeTrackId,
+        sourceModuleId: srcModId,
+        sourceChapterId: sourceChapter.id,
+        targetTrackId: transferTargetTrackId,
+        targetModuleId: transferTargetModuleId,
+        targetChapterId: transferTargetChapterId,
+        mode: transferMode,
+        exercise: video.exercise,
+      });
+    } else {
+      success = copyOrMoveSessionAcrossTracks({
+        sourceTrackId: activeTrackId,
+        sourceModuleId: srcModId,
+        sourceChapterId: sourceChapter.id,
+        targetTrackId: transferTargetTrackId,
+        targetModuleId: transferTargetModuleId,
+        targetChapterId: transferTargetChapterId,
+        mode: transferMode,
+        videoData: {
+          id: video.id,
+          titre: video.titre,
+          sous: video.sous,
+          video: transferResourceKind === "pdf" ? "" : video.video,
+          support: video.support,
+          supports: video.supports,
+          thumbnail: video.thumbnail,
+          isCustom: video.isCustom,
+          badge: video.badge,
+        },
+        insertAt: transferPosition,
+        targetIsConcours:
+          transferResourceKind === "pdf" ? false : transferTargetSection === "concours",
+        sourceIsConcours: isConcours,
+      });
+    }
+
     if (success) {
-      const targetMod = allMods.find((m) => m.id === transferTargetModuleId);
+      refreshCourses();
+      const targetMod = transferTargetMods.find((m) => m.id === transferTargetModuleId);
       const targetChap = targetMod?.chapitres.find((c) => c.id === transferTargetChapterId);
+      const kindLabel =
+        transferResourceKind === "fiche"
+          ? "Fiche"
+          : transferResourceKind === "exercise"
+          ? "TD"
+          : transferResourceKind === "pdf"
+          ? "PDF"
+          : "Vidéo";
+      const verb = transferMode === "copy" ? "copié(e)" : "déplacé(e)";
       onToast(
-        `✓ Vidéo transférée vers « ${targetChap?.titre || "le chapitre cible"} » avec succès !`
+        `✓ ${kindLabel} ${verb} vers ${transferTargetTrackId} — « ${targetChap?.titre || "chapitre cible"} ».`
       );
-      onChapterOpen(transferTargetChapterId);
+      if (transferTargetTrackId === activeTrackId) {
+        onChapterOpen(transferTargetChapterId);
+      }
+    } else {
+      onToast("Impossible d'effectuer l'opération vers ce chapitre.");
     }
     onClose();
   };
@@ -373,85 +493,331 @@ export function CoursesTeacherModals({
     onClose();
   };
 
-  const handleSaveSession = (e: React.FormEvent) => {
+  const handleSaveSession = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!targetChapter || !newSessTitle.trim()) return;
-    const cleanSupports = newSessSupports
-      .map((s) => ({ ...s, titre: s.titre.trim(), url: s.url.trim() }))
-      .filter((s) => s.url !== "");
-    const primarySupport =
-      cleanSupports.length > 0 ? cleanSupports[0].url : newSessSupport.trim() || undefined;
+    if (!targetChapter || !newSessTitle.trim() || isSavingMulti) return;
+    setIsSavingMulti(true);
+    try {
+      const cleanSupports = newSessSupports
+        .map((s) => ({ ...s, titre: s.titre.trim(), url: s.url.trim() }))
+        .filter((s) => s.url !== "");
+      const primarySupport =
+        cleanSupports.length > 0 ? cleanSupports[0].url : newSessSupport.trim() || undefined;
 
-    createSession(targetChapter.moduleId, targetChapter.chapterId, {
-      titre: newSessTitle.trim(),
-      sous: newSessSous.trim(),
-      videoUrl: newSessVideo.trim() || undefined,
-      supportUrl: primarySupport,
-      supports: cleanSupports.length > 0 ? cleanSupports : undefined,
-    });
-    onClose();
-  };
+      const srcMod = activeCoursesData.find((m) => m.id === targetChapter.moduleId);
+      const srcChap = srcMod?.chapitres.find((c) => c.id === targetChapter.chapterId);
+      const done: TrackId[] = [];
+      const targetConcours = intent.kind === "session" ? Boolean(intent.isConcours) : false;
 
-  const handleSaveExercise = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!targetChapter || !newTdTitle.trim()) return;
-    createExercise(targetChapter.moduleId, targetChapter.chapterId, {
-      titre: newTdTitle.trim(),
-      sous: newTdSous.trim(),
-      enonceUrl: newTdEnonce.trim() || undefined,
-      corriges: newTdCorriges
-        .filter((c) => c.url.trim() !== "")
-        .map((c) => ({ titre: c.titre.trim(), url: c.url.trim(), type: "pdf" })),
-      videoUrl: newTdVideo.trim() || undefined,
-    });
-    onClose();
-  };
-
-  const handleSaveFiche = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!targetChapter || !newFicheTitle.trim() || !newFicheUrl.trim()) return;
-    createFiche(targetChapter.moduleId, targetChapter.chapterId, {
-      titre: newFicheTitle.trim(),
-      sous: newFicheSous.trim(),
-      drivePdfUrl: newFicheUrl.trim(),
-    });
-    onClose();
-  };
-
-  const handleSaveChapter = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newChTitle.trim()) return;
-    const targetModuleId = newChModuleId || activeCoursesData[0]?.id || "em-spe";
-    const created = createChapter(targetModuleId, {
-      titre: newChTitle.trim(),
-      description: newChDesc.trim(),
-      badge: newChBadge.trim(),
-    });
-    if (created && typeof created === "object" && "id" in created) {
-      onChapterOpen(created.id);
-      if (activeModule !== "all" && activeModule !== targetModuleId) {
-        onSelectModule(targetModuleId);
+      for (const t of selectedTargetTracks) {
+        if (t === activeTrackId) {
+          createSession(targetChapter.moduleId, targetChapter.chapterId, {
+            titre: newSessTitle.trim(),
+            sous: newSessSous.trim(),
+            videoUrl: newSessVideo.trim() || undefined,
+            supportUrl: primarySupport,
+            supports: cleanSupports.length > 0 ? cleanSupports : undefined,
+            isConcours: targetConcours,
+          });
+          done.push(t);
+        } else {
+          await loadTrackModulesForEditor(t);
+          if (srcMod) {
+            ensureModuleExistsInTrack(t, {
+              id: srcMod.id,
+              titre: srcMod.titre,
+              icon: srcMod.icon,
+              description: srcMod.description,
+              niveau: srcMod.niveau,
+            });
+          }
+          const ok = addSessionToChapter(t, targetChapter.moduleId, targetChapter.chapterId, {
+            titre: newSessTitle.trim(),
+            sous: newSessSous.trim(),
+            videoUrl: newSessVideo.trim() || undefined,
+            supportUrl: primarySupport,
+            supports: cleanSupports.length > 0 ? cleanSupports : undefined,
+            isConcours: targetConcours,
+          });
+          if (ok) {
+            done.push(t);
+          } else if (srcChap) {
+            const newCh = addChapterToModule(t, targetChapter.moduleId, {
+              id: srcChap.id,
+              num: srcChap.num,
+              titre: srcChap.titre,
+              description: srcChap.description || "",
+              badge: `Spé ${t}`,
+            });
+            if (newCh) {
+              addSessionToChapter(t, targetChapter.moduleId, newCh.id, {
+                titre: newSessTitle.trim(),
+                sous: newSessSous.trim(),
+                videoUrl: newSessVideo.trim() || undefined,
+                supportUrl: primarySupport,
+                supports: cleanSupports.length > 0 ? cleanSupports : undefined,
+                isConcours: targetConcours,
+              });
+              done.push(t);
+            }
+          }
+        }
       }
-      onToast(`✓ Chapitre « ${created.titre} » créé avec succès et ajouté au syllabus !`);
-    } else {
-      onToast(`✓ Chapitre « ${newChTitle.trim()} » créé avec succès !`);
+      refreshCourses();
+      onToast(
+        done.length > 1
+          ? `✓ Séance ajoutée dans ${done.join(", ")}.`
+          : `✓ Séance ajoutée dans ${done[0] || activeTrackId}.`
+      );
+      onClose();
+    } finally {
+      setIsSavingMulti(false);
     }
-    onClose();
   };
 
-  const handleSaveModule = (e: React.FormEvent) => {
+  const handleSaveExercise = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newModTitle.trim()) return;
-    const created = createModule({
-      titre: newModTitle.trim(),
-      icon: newModIcon.trim() || "⚡",
-      description: newModDesc.trim() || "Module de cours CPGE",
-      niveau: selectedNiveau || "spe",
-    });
-    if (created) {
-      onSelectModule("all");
+    if (!targetChapter || !newTdTitle.trim() || isSavingMulti) return;
+    setIsSavingMulti(true);
+    try {
+      const corrigesPayload = newTdCorriges
+        .filter((c) => c.url.trim() !== "")
+        .map((c) => ({ titre: c.titre.trim(), url: c.url.trim(), type: "pdf" as const }));
+      const srcMod = activeCoursesData.find((m) => m.id === targetChapter.moduleId);
+      const srcChap = srcMod?.chapitres.find((c) => c.id === targetChapter.chapterId);
+      const done: TrackId[] = [];
+
+      for (const t of selectedTargetTracks) {
+        if (t === activeTrackId) {
+          createExercise(targetChapter.moduleId, targetChapter.chapterId, {
+            titre: newTdTitle.trim(),
+            sous: newTdSous.trim(),
+            enonceUrl: newTdEnonce.trim() || undefined,
+            corriges: corrigesPayload,
+            videoUrl: newTdVideo.trim() || undefined,
+          });
+          done.push(t);
+        } else {
+          await loadTrackModulesForEditor(t);
+          if (srcMod) {
+            ensureModuleExistsInTrack(t, {
+              id: srcMod.id,
+              titre: srcMod.titre,
+              icon: srcMod.icon,
+              description: srcMod.description,
+              niveau: srcMod.niveau,
+            });
+          }
+          const ok = addExerciseToChapter(t, targetChapter.moduleId, targetChapter.chapterId, {
+            titre: newTdTitle.trim(),
+            sous: newTdSous.trim(),
+            enonceUrl: newTdEnonce.trim() || undefined,
+            corriges: corrigesPayload,
+            videoUrl: newTdVideo.trim() || undefined,
+          });
+          if (ok) {
+            done.push(t);
+          } else if (srcChap) {
+            const newCh = addChapterToModule(t, targetChapter.moduleId, {
+              id: srcChap.id,
+              num: srcChap.num,
+              titre: srcChap.titre,
+              description: srcChap.description || "",
+              badge: `Spé ${t}`,
+            });
+            if (newCh) {
+              addExerciseToChapter(t, targetChapter.moduleId, newCh.id, {
+                titre: newTdTitle.trim(),
+                sous: newTdSous.trim(),
+                enonceUrl: newTdEnonce.trim() || undefined,
+                corriges: corrigesPayload,
+                videoUrl: newTdVideo.trim() || undefined,
+              });
+              done.push(t);
+            }
+          }
+        }
+      }
+      refreshCourses();
+      onToast(
+        done.length > 1
+          ? `✓ TD ajouté dans ${done.join(", ")}.`
+          : `✓ TD ajouté dans ${done[0] || activeTrackId}.`
+      );
+      onClose();
+    } finally {
+      setIsSavingMulti(false);
     }
-    onClose();
+  };
+
+  const handleSaveFiche = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!targetChapter || !newFicheTitle.trim() || !newFicheUrl.trim() || isSavingMulti) return;
+    setIsSavingMulti(true);
+    try {
+      const srcMod = activeCoursesData.find((m) => m.id === targetChapter.moduleId);
+      const srcChap = srcMod?.chapitres.find((c) => c.id === targetChapter.chapterId);
+      const done: TrackId[] = [];
+
+      for (const t of selectedTargetTracks) {
+        if (t === activeTrackId) {
+          createFiche(targetChapter.moduleId, targetChapter.chapterId, {
+            titre: newFicheTitle.trim(),
+            sous: newFicheSous.trim(),
+            drivePdfUrl: newFicheUrl.trim(),
+          });
+          done.push(t);
+        } else {
+          await loadTrackModulesForEditor(t);
+          if (srcMod) {
+            ensureModuleExistsInTrack(t, {
+              id: srcMod.id,
+              titre: srcMod.titre,
+              icon: srcMod.icon,
+              description: srcMod.description,
+              niveau: srcMod.niveau,
+            });
+          }
+          const ok = addFicheToChapter(t, targetChapter.moduleId, targetChapter.chapterId, {
+            titre: newFicheTitle.trim(),
+            sous: newFicheSous.trim(),
+            drivePdfUrl: newFicheUrl.trim(),
+          });
+          if (ok) {
+            done.push(t);
+          } else if (srcChap) {
+            const newCh = addChapterToModule(t, targetChapter.moduleId, {
+              id: srcChap.id,
+              num: srcChap.num,
+              titre: srcChap.titre,
+              description: srcChap.description || "",
+              badge: `Spé ${t}`,
+            });
+            if (newCh) {
+              addFicheToChapter(t, targetChapter.moduleId, newCh.id, {
+                titre: newFicheTitle.trim(),
+                sous: newFicheSous.trim(),
+                drivePdfUrl: newFicheUrl.trim(),
+              });
+              done.push(t);
+            }
+          }
+        }
+      }
+      refreshCourses();
+      onToast(
+        done.length > 1
+          ? `✓ Fiche ajoutée dans ${done.join(", ")}.`
+          : `✓ Fiche ajoutée dans ${done[0] || activeTrackId}.`
+      );
+      onClose();
+    } finally {
+      setIsSavingMulti(false);
+    }
+  };
+
+  const handleSaveChapter = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newChTitle.trim() || isSavingMulti) return;
+    setIsSavingMulti(true);
+    try {
+      const targetModuleId = newChModuleId || activeCoursesData[0]?.id || "em-spe";
+      const srcMod = activeCoursesData.find((m) => m.id === targetModuleId);
+      const sharedChapId = `${targetModuleId}-ch${Date.now()}`;
+      const done: TrackId[] = [];
+      let openedId: string | null = null;
+
+      for (const t of selectedTargetTracks) {
+        if (t === activeTrackId) {
+          const created = createChapter(targetModuleId, {
+            id: sharedChapId,
+            titre: newChTitle.trim(),
+            description: newChDesc.trim(),
+            badge: newChBadge.trim(),
+          });
+          if (created && typeof created === "object" && "id" in created) {
+            openedId = created.id;
+          }
+          done.push(t);
+        } else {
+          await loadTrackModulesForEditor(t);
+          if (srcMod) {
+            ensureModuleExistsInTrack(t, {
+              id: srcMod.id,
+              titre: srcMod.titre,
+              icon: srcMod.icon,
+              description: srcMod.description,
+              niveau: srcMod.niveau,
+            });
+          }
+          const created = addChapterToModule(t, targetModuleId, {
+            id: sharedChapId,
+            titre: newChTitle.trim(),
+            description: newChDesc.trim(),
+            badge: newChBadge.trim() || `Spé ${t}`,
+          });
+          if (created) done.push(t);
+        }
+      }
+
+      if (openedId) {
+        onChapterOpen(openedId);
+        if (activeModule !== "all" && activeModule !== targetModuleId) {
+          onSelectModule(targetModuleId);
+        }
+      }
+      refreshCourses();
+      onToast(
+        done.length > 1
+          ? `✓ Chapitre « ${newChTitle.trim()} » créé dans ${done.join(", ")} !`
+          : `✓ Chapitre « ${newChTitle.trim()} » créé avec succès !`
+      );
+      onClose();
+    } finally {
+      setIsSavingMulti(false);
+    }
+  };
+
+  const handleSaveModule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newModTitle.trim() || isSavingMulti) return;
+    setIsSavingMulti(true);
+    try {
+      const sharedModId = `mod-${Date.now()}`;
+      const done: TrackId[] = [];
+      for (const t of selectedTargetTracks) {
+        if (t === activeTrackId) {
+          createModule({
+            id: sharedModId,
+            titre: newModTitle.trim(),
+            icon: newModIcon.trim() || "⚡",
+            description: newModDesc.trim() || "Module de cours CPGE",
+            niveau: selectedNiveau || "spe",
+          });
+          done.push(t);
+        } else {
+          await loadTrackModulesForEditor(t);
+          addModule(t, {
+            id: sharedModId,
+            titre: newModTitle.trim(),
+            icon: newModIcon.trim() || "⚡",
+            description: newModDesc.trim() || "Module de cours CPGE",
+            niveau: selectedNiveau || "spe",
+          });
+          done.push(t);
+        }
+      }
+      refreshCourses();
+      onSelectModule("all");
+      onToast(
+        done.length > 1
+          ? `✓ Module « ${newModTitle.trim()} » créé dans ${done.join(", ")} !`
+          : `✓ Module « ${newModTitle.trim()} » créé avec succès !`
+      );
+      onClose();
+    } finally {
+      setIsSavingMulti(false);
+    }
   };
 
   const handleUpdateModuleInline = (e: React.FormEvent) => {
@@ -619,6 +985,14 @@ export function CoursesTeacherModals({
                 )}
               </div>
 
+              <TrackSelectorCheckboxes
+                selected={selectedTargetTracks}
+                onChange={setSelectedTargetTracks}
+                currentTrackId={activeTrackId}
+                label="Insérer dans les filières"
+                compact
+              />
+
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
@@ -629,9 +1003,10 @@ export function CoursesTeacherModals({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-700 text-white shadow-xs"
+                  disabled={isSavingMulti}
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-700 text-white shadow-xs disabled:opacity-60"
                 >
-                  Enregistrer la séance
+                  {isSavingMulti ? "Enregistrement..." : "Enregistrer la séance"}
                 </button>
               </div>
             </form>
@@ -995,6 +1370,14 @@ export function CoursesTeacherModals({
                 />
               </div>
 
+              <TrackSelectorCheckboxes
+                selected={selectedTargetTracks}
+                onChange={setSelectedTargetTracks}
+                currentTrackId={activeTrackId}
+                label="Insérer ce TD dans les filières"
+                compact
+              />
+
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
@@ -1005,9 +1388,10 @@ export function CoursesTeacherModals({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+                  disabled={isSavingMulti}
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs disabled:opacity-60"
                 >
-                  Enregistrer le TD
+                  {isSavingMulti ? "Enregistrement..." : "Enregistrer le TD"}
                 </button>
               </div>
             </form>
@@ -1077,6 +1461,14 @@ export function CoursesTeacherModals({
                 />
               </div>
 
+              <TrackSelectorCheckboxes
+                selected={selectedTargetTracks}
+                onChange={setSelectedTargetTracks}
+                currentTrackId={activeTrackId}
+                label="Insérer cette fiche dans les filières"
+                compact
+              />
+
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
@@ -1087,9 +1479,10 @@ export function CoursesTeacherModals({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-amber-700 hover:bg-amber-800 text-white shadow-xs"
+                  disabled={isSavingMulti}
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-amber-700 hover:bg-amber-800 text-white shadow-xs disabled:opacity-60"
                 >
-                  Enregistrer la fiche
+                  {isSavingMulti ? "Enregistrement..." : "Enregistrer la fiche"}
                 </button>
               </div>
             </form>
@@ -1273,6 +1666,14 @@ export function CoursesTeacherModals({
                 />
               </div>
 
+              <TrackSelectorCheckboxes
+                selected={selectedTargetTracks}
+                onChange={setSelectedTargetTracks}
+                currentTrackId={activeTrackId}
+                label="Insérer ce chapitre dans les filières"
+                helperText="Cochez MP, PC, PSI, TSI, PT… Le chapitre sera créé dans chaque branche cochée."
+              />
+
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
@@ -1283,9 +1684,10 @@ export function CoursesTeacherModals({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-700 text-white shadow-xs"
+                  disabled={isSavingMulti}
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-700 text-white shadow-xs disabled:opacity-60"
                 >
-                  Créer le chapitre
+                  {isSavingMulti ? "Création..." : "Créer le chapitre"}
                 </button>
               </div>
             </form>
@@ -1365,6 +1767,14 @@ export function CoursesTeacherModals({
                 />
               </div>
 
+              <TrackSelectorCheckboxes
+                selected={selectedTargetTracks}
+                onChange={setSelectedTargetTracks}
+                currentTrackId={activeTrackId}
+                label="Créer ce module dans les filières"
+                compact
+              />
+
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
@@ -1375,9 +1785,10 @@ export function CoursesTeacherModals({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-700 text-white shadow-xs"
+                  disabled={isSavingMulti}
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-700 text-white shadow-xs disabled:opacity-60"
                 >
-                  Créer le module
+                  {isSavingMulti ? "Création..." : "Créer le module"}
                 </button>
               </div>
             </form>
@@ -1490,7 +1901,7 @@ export function CoursesTeacherModals({
       )}
 
       {/* ════════════════════════════════════════════════════════════════════ */}
-      {/* MODAL : TRANSFÉRER UNE VIDÉO VERS UN AUTRE MODULE OU CHAPITRE     */}
+      {/* MODAL : COPIER OU DÉPLACER (VIDÉO, PDF, FICHE, TD, EXTRAIT)         */}
       {/* ════════════════════════════════════════════════════════════════════ */}
       {transferModalData && (
         <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
@@ -1498,15 +1909,28 @@ export function CoursesTeacherModals({
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                  <ArrowRightLeft className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500">
+                  {transferMode === "copy" ? (
+                    <Copy className="w-5 h-5" />
+                  ) : (
+                    <ArrowRightLeft className="w-5 h-5" />
+                  )}
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    Transférer la vidéo
+                    {transferMode === "copy" ? "Copier" : "Déplacer"}{" "}
+                    {transferResourceKind === "fiche"
+                      ? "la fiche PDF"
+                      : transferResourceKind === "exercise"
+                      ? "le TD / exercice"
+                      : transferResourceKind === "pdf"
+                      ? "le polycopié PDF"
+                      : transferModalData.isConcours
+                      ? "l'extrait de concours"
+                      : "la vidéo"}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Déplacer vers un autre module ou un autre chapitre
+                    Vers une autre filière, un autre module ou un autre chapitre
                   </p>
                 </div>
               </div>
@@ -1519,18 +1943,20 @@ export function CoursesTeacherModals({
               </button>
             </div>
 
-            {/* Aperçu de la vidéo à transférer */}
+            {/* Aperçu de l'élément */}
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center gap-3">
               <div className="w-14 h-10 rounded-lg bg-slate-900 overflow-hidden shrink-0 flex items-center justify-center">
-                {transferModalData.video.thumbnail ? (
+                {transferModalData.video.thumbnail && transferResourceKind === "video" ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={transferModalData.video.thumbnail}
                     alt=""
                     className="w-full h-full object-cover"
                   />
-                ) : (
+                ) : transferResourceKind === "video" ? (
                   <PlayCircle className="w-5 h-5 text-purple-400" />
+                ) : (
+                  <FileText className="w-5 h-5 text-amber-400" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
@@ -1538,14 +1964,15 @@ export function CoursesTeacherModals({
                   {transferModalData.video.titre}
                 </h4>
                 <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-                  <span>Source : {transferModalData.sourceChapter.moduleTitre || transferModalData.sourceChapter.badge}</span>
+                  <span className="font-bold text-purple-600 dark:text-purple-300">
+                    {activeTrackId}
+                  </span>
                   <span>·</span>
                   <span className="truncate">{transferModalData.sourceChapter.titre}</span>
                 </div>
               </div>
             </div>
 
-            {/* Formulaire de sélection de destination */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1553,38 +1980,108 @@ export function CoursesTeacherModals({
               }}
               className="space-y-4 pt-1"
             >
-              {/* 1. Sélection du Module */}
+              {/* Action : Copier ou Déplacer */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  1. Module de destination *
+                  Action
                 </label>
-                <select
-                  value={transferTargetModuleId}
-                  onChange={(e) => handleTransferModuleChange(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:border-emerald-500 cursor-pointer"
-                >
-                  {(courses && courses.length > 0 ? courses : getLoadedStaticModules(activeTrackId)).map((mod) => (
-                    <option key={mod.id} value={mod.id}>
-                      {mod.icon || "📚"} {mod.titre} ({mod.chapitres?.length || 0} chapitres)
-                    </option>
-                  ))}
-                </select>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTransferMode("copy")}
+                    className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-left flex items-center gap-2 cursor-pointer ${
+                      transferMode === "copy"
+                        ? "bg-emerald-600/15 border-emerald-500 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/25"
+                        : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400"
+                    }`}
+                  >
+                    <Copy className="w-4 h-4 shrink-0" />
+                    <div>
+                      <div className="leading-tight">Copier</div>
+                      <div className="text-[10px] font-normal opacity-80">Garder aussi dans {activeTrackId}</div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTransferMode("move")}
+                    className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-left flex items-center gap-2 cursor-pointer ${
+                      transferMode === "move"
+                        ? "bg-amber-600/15 border-amber-500 text-amber-700 dark:text-amber-300 ring-2 ring-amber-500/25"
+                        : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400"
+                    }`}
+                  >
+                    <ArrowRightLeft className="w-4 h-4 shrink-0" />
+                    <div>
+                      <div className="leading-tight">Déplacer</div>
+                      <div className="text-[10px] font-normal opacity-80">Retirer de {activeTrackId}</div>
+                    </div>
+                  </button>
+                </div>
               </div>
 
-              {/* 2. Sélection du Chapitre */}
+              {/* 1. Filière de destination */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  2. Chapitre de destination *
+                  1. Filière de destination *
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {activeTracks().map((t) => {
+                    const isSel = t.id === transferTargetTrackId;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setTransferTargetTrackId(t.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                          isSel
+                            ? "bg-purple-600 border-purple-600 text-white shadow-2xs"
+                            : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-purple-400"
+                        }`}
+                      >
+                        {t.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 2. Module de destination */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  2. Module de destination *
+                </label>
+                {isLoadingTargetTrack ? (
+                  <div className="p-2.5 text-xs text-slate-500 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                    Chargement des modules de {transferTargetTrackId}...
+                  </div>
+                ) : (
+                  <select
+                    value={transferTargetModuleId}
+                    onChange={(e) => handleTransferModuleChange(e.target.value)}
+                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:border-emerald-500 cursor-pointer"
+                  >
+                    {transferTargetMods.map((mod) => (
+                      <option key={mod.id} value={mod.id}>
+                        {mod.icon || "📚"} {mod.titre} ({mod.chapitres?.length || 0} chapitres)
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              {/* 3. Chapitre de destination */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  3. Chapitre de destination *
                 </label>
                 {(() => {
-                  const allMods = courses && courses.length > 0 ? courses : getLoadedStaticModules(activeTrackId);
-                  const currentMod = allMods.find((m) => m.id === transferTargetModuleId);
+                  const currentMod = transferTargetMods.find((m) => m.id === transferTargetModuleId);
                   const chaps = currentMod?.chapitres || [];
 
                   if (chaps.length === 0) {
                     return (
                       <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-700 dark:text-amber-300">
-                        Aucun chapitre disponible dans ce module.
+                        Aucun chapitre disponible dans ce module pour {transferTargetTrackId}.
                       </div>
                     );
                   }
@@ -1597,7 +2094,11 @@ export function CoursesTeacherModals({
                     >
                       {chaps.map((ch) => (
                         <option key={ch.id} value={ch.id}>
-                          Ch {ch.num} : {ch.titre} {ch.id === transferModalData.sourceChapter.id ? "(Chapitre actuel)" : ""}
+                          Ch {ch.num} : {ch.titre}{" "}
+                          {transferTargetTrackId === activeTrackId &&
+                          ch.id === transferModalData.sourceChapter.id
+                            ? "(Chapitre actuel)"
+                            : ""}
                         </option>
                       ))}
                     </select>
@@ -1605,70 +2106,74 @@ export function CoursesTeacherModals({
                 })()}
               </div>
 
-              {/* 3. Section de destination (Cours ou Concours) */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  3. Rubrique de destination
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setTransferTargetSection("cours")}
-                    className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-left flex items-center gap-2 cursor-pointer ${
-                      transferTargetSection === "cours"
-                        ? "bg-purple-600/15 border-purple-500 text-purple-700 dark:text-purple-300 ring-2 ring-purple-500/30"
-                        : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60"
-                    }`}
-                  >
-                    <span>🎬</span>
-                    <span>Séances de Cours</span>
-                  </button>
+              {/* 4. Rubrique (vidéos / extraits uniquement) */}
+              {transferResourceKind === "video" && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    4. Rubrique de destination
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTransferTargetSection("cours")}
+                      className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-left flex items-center gap-2 cursor-pointer ${
+                        transferTargetSection === "cours"
+                          ? "bg-purple-600/15 border-purple-500 text-purple-700 dark:text-purple-300 ring-2 ring-purple-500/30"
+                          : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60"
+                      }`}
+                    >
+                      <span>🎬</span>
+                      <span>Séances de Cours</span>
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setTransferTargetSection("concours")}
-                    className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-left flex items-center gap-2 cursor-pointer ${
-                      transferTargetSection === "concours"
-                        ? "bg-amber-600/15 border-amber-500 text-amber-700 dark:text-amber-300 ring-2 ring-amber-500/30"
-                        : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60"
-                    }`}
-                  >
-                    <span>🎯</span>
-                    <span>Extraits Concours</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setTransferTargetSection("concours")}
+                      className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-left flex items-center gap-2 cursor-pointer ${
+                        transferTargetSection === "concours"
+                          ? "bg-amber-600/15 border-amber-500 text-amber-700 dark:text-amber-300 ring-2 ring-amber-500/30"
+                          : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60"
+                      }`}
+                    >
+                      <span>🎯</span>
+                      <span>Extraits Concours</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
-              {/* 4. Position dans le chapitre cible */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  4. Position dans la liste
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setTransferPosition("end")}
-                    className={`p-2 rounded-xl border text-xs font-medium transition-all text-center cursor-pointer ${
-                      transferPosition === "end"
-                        ? "bg-emerald-600/15 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-bold ring-2 ring-emerald-500/30"
-                        : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400"
-                    }`}
-                  >
-                    En fin de liste (recommandé)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTransferPosition("start")}
-                    className={`p-2 rounded-xl border text-xs font-medium transition-all text-center cursor-pointer ${
-                      transferPosition === "start"
-                        ? "bg-emerald-600/15 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-bold ring-2 ring-emerald-500/30"
-                        : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400"
-                    }`}
-                  >
-                    En début de liste (prioritaire)
-                  </button>
+              {/* 5. Position (vidéos & PDF uniquement) */}
+              {(transferResourceKind === "video" || transferResourceKind === "pdf") && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    {transferResourceKind === "video" ? "5." : "4."} Position dans la liste
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTransferPosition("end")}
+                      className={`p-2 rounded-xl border text-xs font-medium transition-all text-center cursor-pointer ${
+                        transferPosition === "end"
+                          ? "bg-emerald-600/15 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-bold ring-2 ring-emerald-500/30"
+                          : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400"
+                      }`}
+                    >
+                      En fin de liste
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTransferPosition("start")}
+                      className={`p-2 rounded-xl border text-xs font-medium transition-all text-center cursor-pointer ${
+                        transferPosition === "start"
+                          ? "bg-emerald-600/15 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-bold ring-2 ring-emerald-500/30"
+                          : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400"
+                      }`}
+                    >
+                      En début de liste
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Boutons d'action */}
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
@@ -1681,11 +2186,23 @@ export function CoursesTeacherModals({
                 </button>
                 <button
                   type="submit"
-                  disabled={!transferTargetChapterId}
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                  disabled={!transferTargetChapterId || isLoadingTargetTrack}
+                  className={`px-4 py-2 text-xs font-bold rounded-xl text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 ${
+                    transferMode === "copy"
+                      ? "bg-emerald-600 hover:bg-emerald-700"
+                      : "bg-amber-600 hover:bg-amber-700"
+                  }`}
                 >
-                  <ArrowRightLeft className="w-3.5 h-3.5" />
-                  <span>Confirmer le transfert</span>
+                  {transferMode === "copy" ? (
+                    <Copy className="w-3.5 h-3.5" />
+                  ) : (
+                    <ArrowRightLeft className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {transferMode === "copy"
+                      ? `Copier vers ${transferTargetTrackId}`
+                      : `Déplacer vers ${transferTargetTrackId}`}
+                  </span>
                 </button>
               </div>
             </form>

@@ -2828,8 +2828,449 @@ export async function syncCoursesFromSupabase(
     console.error("Error syncing courses from Supabase:", err);
     emitSyncState({
       status: "error",
-      lastError: `Erreur de synchronisation Cloud : ${msg}`,
+      lastError: `Actualisation impossible pour le moment : ${msg}`,
     });
     return getCoursesDB(trackId);
   }
+}
+
+// ── 12. OPÉRATIONS MULTI-FILIÈRES (COPIER / DÉPLACER ENTRE BRANCHES) ──
+// Chaque opération lit et écrit STRICTEMENT dans la filière concernée :
+// aucune référence partagée entre filières, isolation garantie.
+
+/**
+ * Charge le catalogue complet (statique + ajouts enregistrés) d'une filière cible
+ * pour les sélecteurs multi-filières et la fenêtre « Copier / Déplacer ».
+ */
+export async function loadTrackModulesForEditor(
+  trackId: TrackId
+): Promise<ModuleCoursBlock[]> {
+  await ensureTrackCatalogLoaded(trackId);
+  if (supabase) {
+    try {
+      return await syncCoursesFromSupabase(trackId);
+    } catch {
+      return getCoursesDB(trackId);
+    }
+  }
+  return getCoursesDB(trackId);
+}
+
+/**
+ * S'assure qu'un module existe dans `targetTrackId` (ex: « Physique des ondes »)
+ * avant d'y copier un chapitre ou un document depuis une autre branche.
+ */
+export function ensureModuleExistsInTrack(
+  targetTrackId: TrackId,
+  moduleInfo: {
+    id: string;
+    titre: string;
+    icon?: string;
+    description?: string;
+    niveau?: "sup" | "spe";
+  }
+): ModuleCoursBlock {
+  const data = getCoursesDB(targetTrackId);
+  const existing = data.find((m) => m.id === moduleInfo.id);
+  if (existing) return existing;
+
+  const newMod: ModuleCoursBlock = {
+    id: moduleInfo.id,
+    titre: moduleInfo.titre.trim(),
+    icon: moduleInfo.icon || "📚",
+    description: moduleInfo.description || "Module de cours CPGE",
+    niveau: moduleInfo.niveau || "spe",
+    chapitres: [],
+  };
+  data.push(newMod);
+  clearLocalTombstone(targetTrackId, "modules", newMod.id);
+  saveCoursesDB(targetTrackId, data);
+
+  enqueueCloudWrite(targetTrackId, `Création module « ${newMod.titre} »`, async () => {
+    if (!supabase) return;
+    await mutateCloudMeta(targetTrackId, (meta) => {
+      meta.deletedModuleIds = meta.deletedModuleIds.filter((x) => x !== newMod.id);
+      meta.customModules[newMod.id] = {
+        id: newMod.id,
+        titre: newMod.titre,
+        icon: newMod.icon || "📚",
+        description: newMod.description || "",
+        niveau: newMod.niveau,
+      };
+    });
+  });
+
+  return newMod;
+}
+
+/**
+ * Copie ou déplace une vidéo, un extrait de concours (vidéo) ou un polycopié PDF
+ * vers n'importe quelle filière / module / chapitre.
+ */
+export function copyOrMoveSessionAcrossTracks(params: {
+  sourceTrackId: TrackId;
+  sourceModuleId: string;
+  sourceChapterId: string;
+  targetTrackId: TrackId;
+  targetModuleId: string;
+  targetChapterId: string;
+  mode: "copy" | "move";
+  videoData: {
+    id: string;
+    titre: string;
+    sous?: string;
+    video: string;
+    support?: string;
+    supports?: SessionSupportItem[];
+    thumbnail?: string;
+    isCustom?: boolean;
+    badge?: string;
+  };
+  insertAt?: "start" | "end" | number;
+  targetIsConcours?: boolean;
+  sourceIsConcours?: boolean;
+}): boolean {
+  const {
+    sourceTrackId,
+    sourceModuleId,
+    sourceChapterId,
+    targetTrackId,
+    targetModuleId,
+    targetChapterId,
+    mode,
+    videoData,
+    insertAt = "end",
+    targetIsConcours = false,
+    sourceIsConcours = false,
+  } = params;
+
+  // Même filière + déplacement : réutilise la logique native atomique
+  if (mode === "move" && sourceTrackId === targetTrackId) {
+    return transferVideoBetweenChapters(
+      sourceTrackId,
+      sourceModuleId,
+      sourceChapterId,
+      targetModuleId,
+      targetChapterId,
+      videoData,
+      insertAt,
+      targetIsConcours,
+      sourceIsConcours
+    );
+  }
+
+  // 1. Ajouter dans la filière / chapitre de destination
+  const targetData = getCoursesDB(targetTrackId);
+  const { moduleItem: targetMod, chapter: targetChap } = findModuleAndChapter(
+    targetData,
+    targetModuleId,
+    targetChapterId
+  );
+  if (!targetMod || !targetChap) return false;
+
+  const newSessionId = `${mode === "copy" ? "copied" : "transferred"}-${Date.now()}-${Math.random()
+    .toString(36)
+    .substring(2, 6)}`;
+
+  const newSession: CourseSession = {
+    id: newSessionId,
+    titre: videoData.titre.trim(),
+    sous:
+      videoData.sous?.trim() ||
+      (targetIsConcours
+        ? "Extrait de Concours CPGE"
+        : videoData.video?.trim()
+        ? "Séance de cours"
+        : "Support officiel rédigé par Pr. Hassan EDDAMS"),
+    video: (videoData.video || "").trim(),
+    support: videoData.support?.trim() || undefined,
+    supports: videoData.supports ? videoData.supports.map((s) => ({ ...s })) : undefined,
+    thumbnail: resolveSessionThumbnail(videoData.video, videoData.support, videoData.thumbnail),
+    isConcours: targetIsConcours,
+    badge:
+      videoData.badge ||
+      (targetIsConcours ? "Concours CPGE" : mode === "copy" ? "Séance copiée" : "Séance déplacée"),
+  };
+
+  if (!targetChap.cours) targetChap.cours = [];
+  if (insertAt === "start" || insertAt === 0) {
+    targetChap.cours = [newSession, ...targetChap.cours];
+  } else if (typeof insertAt === "number" && insertAt > 0 && insertAt < targetChap.cours.length) {
+    targetChap.cours.splice(insertAt, 0, newSession);
+  } else {
+    targetChap.cours.push(newSession);
+  }
+
+  if (targetIsConcours) {
+    if (targetChap.concoursVideoOrder) {
+      if (insertAt === "start" || insertAt === 0) targetChap.concoursVideoOrder.unshift(newSessionId);
+      else targetChap.concoursVideoOrder.push(newSessionId);
+    }
+  } else if (targetChap.videoOrder) {
+    if (insertAt === "start" || insertAt === 0) targetChap.videoOrder.unshift(newSessionId);
+    else targetChap.videoOrder.push(newSessionId);
+  }
+
+  saveCoursesDB(targetTrackId, targetData);
+  const targetChapterSnap = { ...targetChap };
+
+  enqueueCloudWrite(
+    targetTrackId,
+    `${mode === "copy" ? "Copie" : "Déplacement"} « ${newSession.titre} »`,
+    async () => {
+      if (!supabase) return;
+      await ensureChapterInSupabase(targetTrackId, targetMod.id, targetChapterSnap);
+      const { error } = await secureWrite(
+        targetTrackId,
+        "sessions",
+        [
+          {
+            id: newSession.id,
+            chapter_id: targetChapterSnap.id,
+            titre: newSession.titre,
+            sous: newSession.sous || null,
+            support_url: newSession.support || null,
+            video_url: newSession.video || null,
+          },
+        ],
+        { onConflict: "track_id,id" }
+      );
+      if (error) throw new Error(error.message);
+
+      await mutateCloudMeta(targetTrackId, (meta) => {
+        meta.sessionMeta[newSessionId] = {
+          supports: newSession.supports,
+          isConcours: newSession.isConcours,
+          badge: newSession.badge,
+          thumbnail: newSession.thumbnail,
+        };
+        meta.chapterMeta[targetChapterSnap.id] = {
+          ...meta.chapterMeta[targetChapterSnap.id],
+          videoOrder: targetChapterSnap.videoOrder,
+          concoursVideoOrder: targetChapterSnap.concoursVideoOrder,
+        };
+      });
+    }
+  );
+
+  // 2. Si déplacement inter-filières : retirer de la source uniquement
+  if (mode === "move") {
+    if (videoData.isCustom) {
+      deleteSessionFromChapter(sourceTrackId, sourceModuleId, sourceChapterId, videoData.id);
+    } else {
+      removeVideoFromChapter(
+        sourceTrackId,
+        sourceModuleId,
+        sourceChapterId,
+        videoData.id,
+        sourceIsConcours
+      );
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Copie ou déplace une fiche de résumé / synthèse PDF vers une autre filière / module / chapitre.
+ */
+export function copyOrMoveFicheAcrossTracks(params: {
+  sourceTrackId: TrackId;
+  sourceModuleId: string;
+  sourceChapterId: string;
+  targetTrackId: TrackId;
+  targetModuleId: string;
+  targetChapterId: string;
+  mode: "copy" | "move";
+  fiche: { id?: string; titre: string; sous?: string; url: string };
+}): boolean {
+  const {
+    sourceTrackId,
+    sourceModuleId,
+    sourceChapterId,
+    targetTrackId,
+    targetModuleId,
+    targetChapterId,
+    mode,
+    fiche,
+  } = params;
+
+  const created = addFicheToChapter(targetTrackId, targetModuleId, targetChapterId, {
+    titre: fiche.titre.trim(),
+    sous: fiche.sous?.trim(),
+    drivePdfUrl: fiche.url.trim(),
+  });
+  if (!created) return false;
+
+  if (mode === "move") {
+    deleteFicheFromChapter(
+      sourceTrackId,
+      sourceModuleId,
+      sourceChapterId,
+      fiche.id || fiche.titre
+    );
+  }
+  return true;
+}
+
+/**
+ * Copie ou déplace un TD / exercice (+ tous ses corrigés + vidéo) vers une autre filière / module / chapitre.
+ */
+export function copyOrMoveExerciseAcrossTracks(params: {
+  sourceTrackId: TrackId;
+  sourceModuleId: string;
+  sourceChapterId: string;
+  targetTrackId: TrackId;
+  targetModuleId: string;
+  targetChapterId: string;
+  mode: "copy" | "move";
+  exercise: CourseExercise;
+}): boolean {
+  const {
+    sourceTrackId,
+    sourceModuleId,
+    sourceChapterId,
+    targetTrackId,
+    targetModuleId,
+    targetChapterId,
+    mode,
+    exercise,
+  } = params;
+
+  const corriges: { titre: string; url: string; type?: "pdf" | "video" }[] = [];
+  if (Array.isArray(exercise.corriges) && exercise.corriges.length > 0) {
+    for (const c of exercise.corriges) {
+      if (c.url && c.url.trim()) {
+        corriges.push({
+          titre: c.titre || "Corrigé rédigé",
+          url: c.url.trim(),
+          type: c.type || "pdf",
+        });
+      }
+    }
+  } else if (exercise.correction && exercise.correction.trim()) {
+    corriges.push({
+      titre: "Corrigé officiel rédigé",
+      url: exercise.correction.trim(),
+      type: "pdf",
+    });
+  }
+
+  const created = addExerciseToChapter(targetTrackId, targetModuleId, targetChapterId, {
+    titre: exercise.titre.trim(),
+    sous: exercise.sous?.trim(),
+    enonceUrl: exercise.enonce?.trim() || undefined,
+    corriges,
+    videoUrl: exercise.video?.trim() || undefined,
+  });
+  if (!created) return false;
+
+  if (mode === "move" && exercise.id) {
+    deleteExerciseFromChapter(sourceTrackId, sourceModuleId, sourceChapterId, exercise.id);
+  }
+  return true;
+}
+
+/**
+ * Copie un chapitre entier (métadonnées + séances + TD + corrigés + fiches)
+ * vers une ou plusieurs autres filières, en créant automatiquement le module
+ * parent s'il n'existe pas encore dans la branche cible.
+ */
+export function copyChapterToTracks(
+  sourceTrackId: TrackId,
+  sourceModuleId: string,
+  sourceChapterId: string,
+  targetTrackIds: TrackId[]
+): { succeeded: TrackId[]; skipped: TrackId[] } {
+  const sourceData = getCoursesDB(sourceTrackId);
+  const { moduleItem: srcMod, chapter: srcChap } = findModuleAndChapter(
+    sourceData,
+    sourceModuleId,
+    sourceChapterId
+  );
+  const succeeded: TrackId[] = [];
+  const skipped: TrackId[] = [];
+  if (!srcMod || !srcChap) return { succeeded, skipped };
+
+  for (const targetTrackId of targetTrackIds) {
+    if (targetTrackId === sourceTrackId) {
+      skipped.push(targetTrackId);
+      continue;
+    }
+
+    ensureModuleExistsInTrack(targetTrackId, {
+      id: srcMod.id,
+      titre: srcMod.titre,
+      icon: srcMod.icon,
+      description: srcMod.description,
+      niveau: srcMod.niveau,
+    });
+
+    const targetData = getCoursesDB(targetTrackId);
+    const targetMod = targetData.find((m) => m.id === srcMod.id);
+    if (!targetMod) {
+      skipped.push(targetTrackId);
+      continue;
+    }
+
+    const exists = targetMod.chapitres.some((c) => c.id === srcChap.id);
+    const destChapId = exists ? `${srcChap.id}-${targetTrackId.toLowerCase()}` : srcChap.id;
+    const alreadyExact = targetMod.chapitres.some((c) => c.id === destChapId);
+    if (alreadyExact) {
+      skipped.push(targetTrackId);
+      continue;
+    }
+
+    const createdChap = addChapterToModule(targetTrackId, targetMod.id, {
+      id: destChapId,
+      num: srcChap.num,
+      titre: srcChap.titre,
+      description: srcChap.description || "",
+      badge: srcChap.badge || `Spé ${targetTrackId}`,
+    });
+    if (!createdChap) {
+      skipped.push(targetTrackId);
+      continue;
+    }
+
+    for (const s of srcChap.cours || []) {
+      addSessionToChapter(targetTrackId, targetMod.id, createdChap.id, {
+        titre: s.titre,
+        sous: s.sous,
+        videoUrl: s.video,
+        supportUrl: s.support,
+        supports: s.supports ? s.supports.map((x) => ({ ...x })) : undefined,
+        isConcours: s.isConcours,
+      });
+    }
+
+    for (const td of srcChap.tds || []) {
+      const corriges = Array.isArray(td.corriges)
+        ? td.corriges
+            .filter((c) => c.url && c.url.trim())
+            .map((c) => ({ titre: c.titre, url: c.url.trim(), type: c.type || "pdf" }))
+        : td.correction
+        ? [{ titre: "Corrigé officiel rédigé", url: td.correction.trim(), type: "pdf" as const }]
+        : [];
+      addExerciseToChapter(targetTrackId, targetMod.id, createdChap.id, {
+        titre: td.titre,
+        sous: td.sous,
+        enonceUrl: td.enonce,
+        corriges,
+        videoUrl: td.video,
+      });
+    }
+
+    for (const f of srcChap.fiches || []) {
+      addFicheToChapter(targetTrackId, targetMod.id, createdChap.id, {
+        titre: f.titre,
+        sous: f.sous,
+        drivePdfUrl: f.url,
+      });
+    }
+
+    succeeded.push(targetTrackId);
+  }
+
+  return { succeeded, skipped };
 }

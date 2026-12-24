@@ -67,7 +67,7 @@ export async function POST(req: Request) {
     const { client: supabase } = getServerSupabase();
     if (!supabase) {
       return NextResponse.json(
-        { success: false, message: "Base de données Supabase indisponible côté serveur." },
+        { success: false, message: "Service momentanément indisponible. Veuillez réessayer." },
         { status: 503 }
       );
     }
@@ -155,8 +155,8 @@ export async function POST(req: Request) {
           {
             success: false,
             message: isMissingTrialColumnError(error)
-              ? "Exécutez d'abord la migration SQL supabase_migration_trials.sql dans Supabase pour activer les périodes d'essai."
-              : `Erreur Cloud : ${error?.message || "mise à jour refusée"}`,
+              ? "Les périodes d'essai ne sont pas encore activées sur cet environnement."
+              : "Impossible d'effectuer la mise à jour pour le moment.",
           },
           { status: 500 }
         );
@@ -218,8 +218,8 @@ export async function POST(req: Request) {
         {
           success: false,
           message: isMissingTrialColumnError(error)
-            ? "Exécutez d'abord la migration SQL supabase_migration_trials.sql dans Supabase pour activer les périodes d'essai."
-            : `Erreur Cloud : ${error?.message || "insertion refusée"}`,
+            ? "Les périodes d'essai ne sont pas encore activées sur cet environnement."
+            : "Impossible d'ajouter ce compte pour le moment.",
         },
         { status: 500 }
       );

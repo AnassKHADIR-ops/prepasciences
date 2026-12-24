@@ -37,7 +37,7 @@ export async function GET() {
     return NextResponse.json(
       {
         success: false,
-        error: "Base de données Supabase non configurée côté serveur.",
+        error: "Service momentanément indisponible. Veuillez réessayer.",
         students: [],
         securityStatus,
       },
@@ -58,7 +58,7 @@ export async function GET() {
       return NextResponse.json(
         {
           success: false,
-          error: `Erreur Supabase : ${error.message}`,
+          error: "Impossible de charger la liste des étudiants pour le moment.",
           students: [],
           securityStatus,
         },
@@ -145,7 +145,7 @@ export async function POST(req: Request) {
     const { client: supabase } = getServerSupabase();
     if (!supabase) {
       return NextResponse.json(
-        { success: false, error: "Base de données Supabase non configurée côté serveur." },
+        { success: false, error: "Service momentanément indisponible. Veuillez réessayer." },
         { status: 503 }
       );
     }
@@ -251,8 +251,8 @@ export async function POST(req: Request) {
           {
             success: false,
             error: isMissingTrialColumnError(error)
-              ? "La migration SQL des périodes d'essai n'a pas encore été exécutée dans Supabase."
-              : `Erreur Supabase : ${error?.message || "mise à jour refusée"}`,
+              ? "Les périodes d'essai ne sont pas encore activées sur cet environnement."
+              : "Impossible de mettre à jour ce compte pour le moment.",
           },
           { status: 500 }
         );
@@ -301,8 +301,8 @@ export async function POST(req: Request) {
         {
           success: false,
           error: isMissingTrialColumnError(error)
-            ? "La migration SQL des périodes d'essai n'a pas encore été exécutée dans Supabase."
-            : `Erreur Supabase : ${error?.message || "insertion refusée"}`,
+            ? "Les périodes d'essai ne sont pas encore activées sur cet environnement."
+            : "Impossible d'enregistrer ce compte pour le moment.",
         },
         { status: 500 }
       );

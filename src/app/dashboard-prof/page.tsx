@@ -22,6 +22,18 @@ import { BatchDocumentEntry } from "@/types/courses";
 import { EddamsNavbar } from "@/components/eddams/EddamsNavbar";
 import { DEFAULT_TRACK, activeTracks, getTrack, type TrackId } from "@/lib/tracks";
 import {
+  addSessionToChapter,
+  addExerciseToChapter,
+  addFicheToChapter,
+  addBatchChapter,
+  addModule,
+  addChapterToModule,
+  ensureModuleExistsInTrack,
+  loadTrackModulesForEditor,
+  copyChapterToTracks,
+} from "@/lib/coursesStore";
+import { TrackSelectorCheckboxes } from "@/components/eddams/TrackSelectorCheckboxes";
+import {
   Users,
   PlusCircle,
   FolderPlus,
@@ -88,9 +100,18 @@ export default function DashboardProfPage() {
     createChapter,
     editChapter,
     removeChapter,
+    refreshCourses,
   } = useCourses();
 
   const activeTrack = getTrack(trackId);
+  const [selectedTargetTracks, setSelectedTargetTracks] = useState<TrackId[]>([trackId]);
+  const [copyChapterModal, setCopyChapterModal] = useState<{
+    moduleId: string;
+    chapterId: string;
+    chapterTitle: string;
+    targets: TrackId[];
+    isCopying: boolean;
+  } | null>(null);
 
   // Navigation par onglets
   const [activeTab, setActiveTab] = useState<
@@ -398,15 +419,15 @@ export default function DashboardProfPage() {
     }
   };
 
-  // ── Synchronisation Cloud Supabase Manuelle ──
+  // ── Actualisation manuelle de la liste des étudiants ──
   const [isSyncingCloud, setIsSyncingCloud] = useState(false);
   const handleCloudSync = async () => {
     setIsSyncingCloud(true);
     try {
       await refreshUsersFromCloud();
-      showToast("success", "Synchronisation avec Supabase réussie ! Tous les profils d'étudiants sont à jour.");
+      showToast("success", "Liste des étudiants actualisée.");
     } catch {
-      showToast("error", "Erreur lors de la synchronisation Supabase.");
+      showToast("error", "Impossible d'actualiser la liste pour le moment.");
     } finally {
       setIsSyncingCloud(false);
     }
@@ -546,6 +567,7 @@ export default function DashboardProfPage() {
     setSelectedModuleId(courses[0]?.id || "");
     setSelectedChapterId(courses[0]?.chapitres[0]?.id || "");
     setBatchModuleId(courses[0]?.id || "");
+    setSelectedTargetTracks([trackId]);
   }
 
   const handleModuleSelect = (modId: string) => {
@@ -583,21 +605,73 @@ export default function DashboardProfPage() {
     );
   };
 
-  const handleSubmitExercise = (e: React.FormEvent) => {
+  const handleSubmitExercise = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tdTitle.trim()) {
       showToast("error", "Veuillez renseigner le titre du TD.");
       return;
     }
-    const success = createExercise(selectedModuleId, selectedChapterId, {
-      titre: tdTitle.trim(),
-      sous: tdSous.trim(),
-      enonceUrl: tdEnonceUrl.trim() || undefined,
-      corriges: tdCorriges.filter((c) => c.url.trim() !== ""),
-      videoUrl: tdVideoUrl.trim() || undefined,
-    });
-    if (success) {
-      showToast("success", `TD "${tdTitle}" ajouté avec succès au chapitre !`);
+    const cleanCorriges = tdCorriges.filter((c) => c.url.trim() !== "");
+    const srcMod = courses.find((m) => m.id === selectedModuleId);
+    const srcChap = srcMod?.chapitres.find((c) => c.id === selectedChapterId);
+    const done: TrackId[] = [];
+
+    for (const t of selectedTargetTracks) {
+      if (t === trackId) {
+        if (
+          createExercise(selectedModuleId, selectedChapterId, {
+            titre: tdTitle.trim(),
+            sous: tdSous.trim(),
+            enonceUrl: tdEnonceUrl.trim() || undefined,
+            corriges: cleanCorriges,
+            videoUrl: tdVideoUrl.trim() || undefined,
+          })
+        ) {
+          done.push(t);
+        }
+      } else {
+        await loadTrackModulesForEditor(t);
+        if (srcMod) {
+          ensureModuleExistsInTrack(t, {
+            id: srcMod.id,
+            titre: srcMod.titre,
+            icon: srcMod.icon,
+            description: srcMod.description,
+            niveau: srcMod.niveau,
+          });
+        }
+        let ok = addExerciseToChapter(t, selectedModuleId, selectedChapterId, {
+          titre: tdTitle.trim(),
+          sous: tdSous.trim(),
+          enonceUrl: tdEnonceUrl.trim() || undefined,
+          corriges: cleanCorriges,
+          videoUrl: tdVideoUrl.trim() || undefined,
+        });
+        if (!ok && srcChap) {
+          const newCh = addChapterToModule(t, selectedModuleId, {
+            id: srcChap.id,
+            num: srcChap.num,
+            titre: srcChap.titre,
+            description: srcChap.description || "",
+            badge: `Spé ${t}`,
+          });
+          if (newCh) {
+            ok = addExerciseToChapter(t, selectedModuleId, newCh.id, {
+              titre: tdTitle.trim(),
+              sous: tdSous.trim(),
+              enonceUrl: tdEnonceUrl.trim() || undefined,
+              corriges: cleanCorriges,
+              videoUrl: tdVideoUrl.trim() || undefined,
+            });
+          }
+        }
+        if (ok) done.push(t);
+      }
+    }
+
+    if (done.length > 0) {
+      refreshCourses();
+      showToast("success", `TD "${tdTitle}" ajouté dans ${done.join(", ")} !`);
       setTdTitle("");
       setTdEnonceUrl("");
       setTdCorriges([{ titre: "Corrigé officiel rédigé", url: "", type: "pdf" }]);
@@ -613,20 +687,69 @@ export default function DashboardProfPage() {
   const [sessionSupportUrl, setSessionSupportUrl] = useState("");
   const [sessionVideoUrl, setSessionVideoUrl] = useState("");
 
-  const handleSubmitSession = (e: React.FormEvent) => {
+  const handleSubmitSession = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sessionTitle.trim()) {
       showToast("error", "Veuillez renseigner le titre de la séance.");
       return;
     }
-    const success = createSession(selectedModuleId, selectedChapterId, {
-      titre: sessionTitle.trim(),
-      sous: sessionSous.trim(),
-      supportUrl: sessionSupportUrl.trim() || undefined,
-      videoUrl: sessionVideoUrl.trim() || undefined,
-    });
-    if (success) {
-      showToast("success", `Séance "${sessionTitle}" ajoutée avec succès !`);
+    const srcMod = courses.find((m) => m.id === selectedModuleId);
+    const srcChap = srcMod?.chapitres.find((c) => c.id === selectedChapterId);
+    const done: TrackId[] = [];
+
+    for (const t of selectedTargetTracks) {
+      if (t === trackId) {
+        if (
+          createSession(selectedModuleId, selectedChapterId, {
+            titre: sessionTitle.trim(),
+            sous: sessionSous.trim(),
+            supportUrl: sessionSupportUrl.trim() || undefined,
+            videoUrl: sessionVideoUrl.trim() || undefined,
+          })
+        ) {
+          done.push(t);
+        }
+      } else {
+        await loadTrackModulesForEditor(t);
+        if (srcMod) {
+          ensureModuleExistsInTrack(t, {
+            id: srcMod.id,
+            titre: srcMod.titre,
+            icon: srcMod.icon,
+            description: srcMod.description,
+            niveau: srcMod.niveau,
+          });
+        }
+        let ok = addSessionToChapter(t, selectedModuleId, selectedChapterId, {
+          titre: sessionTitle.trim(),
+          sous: sessionSous.trim(),
+          supportUrl: sessionSupportUrl.trim() || undefined,
+          videoUrl: sessionVideoUrl.trim() || undefined,
+        });
+        if (!ok && srcChap) {
+          const newCh = addChapterToModule(t, selectedModuleId, {
+            id: srcChap.id,
+            num: srcChap.num,
+            titre: srcChap.titre,
+            description: srcChap.description || "",
+            badge: `Spé ${t}`,
+          });
+          if (newCh) {
+            ok = addSessionToChapter(t, selectedModuleId, newCh.id, {
+              titre: sessionTitle.trim(),
+              sous: sessionSous.trim(),
+              supportUrl: sessionSupportUrl.trim() || undefined,
+              videoUrl: sessionVideoUrl.trim() || undefined,
+            });
+          }
+        }
+        if (ok) done.push(t);
+      }
+    }
+
+    if (done.length > 0) {
+      refreshCourses();
+      showToast("success", `Séance "${sessionTitle}" ajoutée dans ${done.join(", ")} !`);
       setSessionTitle("");
       setSessionSupportUrl("");
       setSessionVideoUrl("");
@@ -640,19 +763,66 @@ export default function DashboardProfPage() {
   const [ficheSous, setFicheSous] = useState("Fiche formulaire & réflexes");
   const [ficheDriveUrl, setFicheDriveUrl] = useState("");
 
-  const handleSubmitFiche = (e: React.FormEvent) => {
+  const handleSubmitFiche = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ficheTitle.trim() || !ficheDriveUrl.trim()) {
       showToast("error", "Veuillez renseigner le titre et l'URL Drive de la fiche.");
       return;
     }
-    const success = createFiche(selectedModuleId, selectedChapterId, {
-      titre: ficheTitle.trim(),
-      sous: ficheSous.trim(),
-      drivePdfUrl: ficheDriveUrl.trim(),
-    });
-    if (success) {
-      showToast("success", `Fiche "${ficheTitle}" ajoutée avec succès !`);
+    const srcMod = courses.find((m) => m.id === selectedModuleId);
+    const srcChap = srcMod?.chapitres.find((c) => c.id === selectedChapterId);
+    const done: TrackId[] = [];
+
+    for (const t of selectedTargetTracks) {
+      if (t === trackId) {
+        if (
+          createFiche(selectedModuleId, selectedChapterId, {
+            titre: ficheTitle.trim(),
+            sous: ficheSous.trim(),
+            drivePdfUrl: ficheDriveUrl.trim(),
+          })
+        ) {
+          done.push(t);
+        }
+      } else {
+        await loadTrackModulesForEditor(t);
+        if (srcMod) {
+          ensureModuleExistsInTrack(t, {
+            id: srcMod.id,
+            titre: srcMod.titre,
+            icon: srcMod.icon,
+            description: srcMod.description,
+            niveau: srcMod.niveau,
+          });
+        }
+        let ok = addFicheToChapter(t, selectedModuleId, selectedChapterId, {
+          titre: ficheTitle.trim(),
+          sous: ficheSous.trim(),
+          drivePdfUrl: ficheDriveUrl.trim(),
+        });
+        if (!ok && srcChap) {
+          const newCh = addChapterToModule(t, selectedModuleId, {
+            id: srcChap.id,
+            num: srcChap.num,
+            titre: srcChap.titre,
+            description: srcChap.description || "",
+            badge: `Spé ${t}`,
+          });
+          if (newCh) {
+            ok = addFicheToChapter(t, selectedModuleId, newCh.id, {
+              titre: ficheTitle.trim(),
+              sous: ficheSous.trim(),
+              drivePdfUrl: ficheDriveUrl.trim(),
+            });
+          }
+        }
+        if (ok) done.push(t);
+      }
+    }
+
+    if (done.length > 0) {
+      refreshCourses();
+      showToast("success", `Fiche "${ficheTitle}" ajoutée dans ${done.join(", ")} !`);
       setFicheTitle("");
       setFicheDriveUrl("");
     } else {
@@ -756,24 +926,61 @@ export default function DashboardProfPage() {
     showToast("success", "Modèle complet de chapitre pré-rempli ! Vous pouvez ajuster les liens Drive.");
   };
 
-  const handleSubmitBatch = (e: React.FormEvent) => {
+  const handleSubmitBatch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!batchChapterTitle.trim()) {
       showToast("error", "Veuillez renseigner le titre du chapitre.");
       return;
     }
-    const success = createBatchChapter(
-      batchModuleId,
-      {
-        num: Number(batchChapterNum) || 1,
-        titre: batchChapterTitle.trim(),
-        description: batchChapterDesc.trim(),
-        badge: batchBadge.trim(),
-      },
-      batchDocs
-    );
-    if (success) {
-      showToast("success", `Chapitre "${batchChapterTitle}" et ses ${batchDocs.length} documents créés avec succès !`);
+    const srcMod = courses.find((m) => m.id === batchModuleId);
+    const done: TrackId[] = [];
+    for (const t of selectedTargetTracks) {
+      if (t === trackId) {
+        if (
+          createBatchChapter(
+            batchModuleId,
+            {
+              num: Number(batchChapterNum) || 1,
+              titre: batchChapterTitle.trim(),
+              description: batchChapterDesc.trim(),
+              badge: batchBadge.trim(),
+            },
+            batchDocs
+          )
+        ) {
+          done.push(t);
+        }
+      } else {
+        await loadTrackModulesForEditor(t);
+        if (srcMod) {
+          ensureModuleExistsInTrack(t, {
+            id: srcMod.id,
+            titre: srcMod.titre,
+            icon: srcMod.icon,
+            description: srcMod.description,
+            niveau: srcMod.niveau,
+          });
+        }
+        const ok = addBatchChapter(
+          t,
+          batchModuleId,
+          {
+            num: Number(batchChapterNum) || 1,
+            titre: batchChapterTitle.trim(),
+            description: batchChapterDesc.trim(),
+            badge: batchBadge.trim() || `Spé ${t}`,
+          },
+          batchDocs
+        );
+        if (ok) done.push(t);
+      }
+    }
+    if (done.length > 0) {
+      refreshCourses();
+      showToast(
+        "success",
+        `Chapitre "${batchChapterTitle}" et ses ${batchDocs.length} documents publiés dans ${done.join(", ")} !`
+      );
       setBatchChapterTitle("");
       setBatchChapterDesc("");
     } else {
@@ -806,18 +1013,36 @@ export default function DashboardProfPage() {
     badge: string;
   } | null>(null);
 
-  const handleCreateModule = (e: React.FormEvent) => {
+  const handleCreateModule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newModTitre.trim()) {
       showToast("error", "Le titre du module est requis.");
       return;
     }
-    createModule({
-      titre: newModTitre.trim(),
-      icon: newModIcon.trim() || "📚",
-      description: newModDesc.trim() || "Module de cours CPGE",
-    });
-    showToast("success", `Module "${newModTitre}" créé avec succès !`);
+    const sharedModId = `mod-${Date.now()}`;
+    const done: TrackId[] = [];
+    for (const t of selectedTargetTracks) {
+      if (t === trackId) {
+        createModule({
+          id: sharedModId,
+          titre: newModTitre.trim(),
+          icon: newModIcon.trim() || "📚",
+          description: newModDesc.trim() || "Module de cours CPGE",
+        });
+        done.push(t);
+      } else {
+        await loadTrackModulesForEditor(t);
+        addModule(t, {
+          id: sharedModId,
+          titre: newModTitre.trim(),
+          icon: newModIcon.trim() || "📚",
+          description: newModDesc.trim() || "Module de cours CPGE",
+        });
+        done.push(t);
+      }
+    }
+    refreshCourses();
+    showToast("success", `Module "${newModTitre}" créé dans ${done.join(", ")} !`);
     setShowCreateModModal(false);
     setNewModTitre("");
     setNewModDesc("");
@@ -842,22 +1067,78 @@ export default function DashboardProfPage() {
     }
   };
 
-  const handleCreateChapter = (e: React.FormEvent) => {
+  const handleCreateChapter = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!targetModForNewChap || !newChapTitle.trim()) {
       showToast("error", "Le titre du chapitre est requis.");
       return;
     }
-    createChapter(targetModForNewChap, {
-      num: Number(newChapNum) || 1,
-      titre: newChapTitle.trim(),
-      description: newChapDesc.trim(),
-      badge: newChapBadge.trim(),
-    });
-    showToast("success", `Sous-chapitre "${newChapTitle}" créé avec succès !`);
+    const srcMod = courses.find((m) => m.id === targetModForNewChap);
+    const sharedChapId = `${targetModForNewChap}-ch${Date.now()}`;
+    const done: TrackId[] = [];
+    for (const t of selectedTargetTracks) {
+      if (t === trackId) {
+        createChapter(targetModForNewChap, {
+          id: sharedChapId,
+          num: Number(newChapNum) || 1,
+          titre: newChapTitle.trim(),
+          description: newChapDesc.trim(),
+          badge: newChapBadge.trim(),
+        });
+        done.push(t);
+      } else {
+        await loadTrackModulesForEditor(t);
+        if (srcMod) {
+          ensureModuleExistsInTrack(t, {
+            id: srcMod.id,
+            titre: srcMod.titre,
+            icon: srcMod.icon,
+            description: srcMod.description,
+            niveau: srcMod.niveau,
+          });
+        }
+        const created = addChapterToModule(t, targetModForNewChap, {
+          id: sharedChapId,
+          num: Number(newChapNum) || 1,
+          titre: newChapTitle.trim(),
+          description: newChapDesc.trim(),
+          badge: newChapBadge.trim() || `Spé ${t}`,
+        });
+        if (created) done.push(t);
+      }
+    }
+    refreshCourses();
+    showToast("success", `Chapitre "${newChapTitle}" créé dans ${done.join(", ")} !`);
     setTargetModForNewChap("");
     setNewChapTitle("");
     setNewChapDesc("");
+  };
+
+  const handleConfirmCopyChapter = async () => {
+    if (!copyChapterModal || copyChapterModal.targets.length === 0) return;
+    setCopyChapterModal((prev) => (prev ? { ...prev, isCopying: true } : null));
+    try {
+      for (const t of copyChapterModal.targets) {
+        await loadTrackModulesForEditor(t);
+      }
+      const { succeeded, skipped } = copyChapterToTracks(
+        trackId,
+        copyChapterModal.moduleId,
+        copyChapterModal.chapterId,
+        copyChapterModal.targets
+      );
+      if (succeeded.length > 0) {
+        showToast(
+          "success",
+          `Chapitre « ${copyChapterModal.chapterTitle} » copié vers ${succeeded.join(", ")} !`
+        );
+      } else if (skipped.length > 0) {
+        showToast("error", `Ce chapitre existe déjà dans ${skipped.join(", ")}.`);
+      }
+      setCopyChapterModal(null);
+    } finally {
+      setCopyChapterModal((prev) => (prev ? { ...prev, isCopying: false } : null));
+    }
   };
 
   const handleUpdateChapter = (e: React.FormEvent) => {
@@ -1119,7 +1400,7 @@ export default function DashboardProfPage() {
             }`}
           >
             <FolderPlus className="w-4 h-4" />
-            <span>Importation Groupée de Chapitre (Batch)</span>
+            <span>Importation Groupée de Chapitre</span>
           </button>
 
           <button
@@ -1387,11 +1668,11 @@ export default function DashboardProfPage() {
                   type="button"
                   onClick={handleCloudSync}
                   disabled={isSyncingCloud}
-                  className="px-3.5 py-2 text-xs font-bold rounded-xl bg-cyan-600/15 hover:bg-cyan-600/25 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 shrink-0 transition-colors cursor-pointer flex items-center gap-1.5"
-                  title="Synchroniser avec la base de données Supabase"
+                  className="px-3.5 py-2 text-xs font-bold rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-white/10 shrink-0 transition-colors cursor-pointer flex items-center gap-1.5"
+                  title="Actualiser la liste des étudiants"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncingCloud ? "animate-spin text-cyan-500" : ""}`} />
-                  <span className="hidden md:inline">Sync Cloud</span>
+                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncingCloud ? "animate-spin" : ""}`} />
+                  <span className="hidden md:inline">Actualiser</span>
                 </button>
 
                 <button
@@ -1932,6 +2213,15 @@ export default function DashboardProfPage() {
                   </select>
                 </div>
               </div>
+
+              {/* Sélection multi-filières */}
+              <TrackSelectorCheckboxes
+                selected={selectedTargetTracks}
+                onChange={setSelectedTargetTracks}
+                currentTrackId={trackId}
+                label="Publier dans les filières"
+                helperText="Cochez MP, PC, PSI, TSI ou PT pour éviter de ressaisir la même ressource."
+              />
 
               {/* Choix du type de ressource */}
               <div>
@@ -2486,6 +2776,14 @@ export default function DashboardProfPage() {
                     <span>Créer et Publier Tout le Chapitre</span>
                   </button>
                 </div>
+
+                <TrackSelectorCheckboxes
+                  selected={selectedTargetTracks}
+                  onChange={setSelectedTargetTracks}
+                  currentTrackId={trackId}
+                  label="Insérer ce chapitre dans les filières"
+                  helperText="Cochez toutes les branches concernées : le chapitre et ses documents seront créés partout en une seule fois."
+                />
               </div>
             </form>
           </div>
@@ -2667,6 +2965,15 @@ export default function DashboardProfPage() {
                             Ajouter
                           </button>
                         </div>
+                        <div className="sm:col-span-12">
+                          <TrackSelectorCheckboxes
+                            selected={selectedTargetTracks}
+                            onChange={setSelectedTargetTracks}
+                            currentTrackId={trackId}
+                            label="Créer ce chapitre dans les filières"
+                            compact
+                          />
+                        </div>
                       </form>
                     </div>
                   )}
@@ -2709,6 +3016,27 @@ export default function DashboardProfPage() {
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const others = activeTracks()
+                                  .map((t) => t.id)
+                                  .filter((id) => id !== trackId);
+                                setCopyChapterModal({
+                                  moduleId: mod.id,
+                                  chapterId: ch.id,
+                                  chapterTitle: ch.titre,
+                                  targets: others.length > 0 ? [others[0]] : [],
+                                  isCopying: false,
+                                });
+                              }}
+                              className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 transition-colors flex items-center gap-1 cursor-pointer"
+                              title="Copier ce chapitre et tout son contenu vers d'autres filières"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>Copier vers…</span>
+                            </button>
+
                             <button
                               type="button"
                               onClick={() =>
@@ -2833,6 +3161,14 @@ export default function DashboardProfPage() {
                   className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white outline-hidden focus:border-purple-600"
                 />
               </div>
+
+              <TrackSelectorCheckboxes
+                selected={selectedTargetTracks}
+                onChange={setSelectedTargetTracks}
+                currentTrackId={trackId}
+                label="Créer ce module dans les filières"
+                compact
+              />
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-white/10">
                 <button
@@ -3120,7 +3456,7 @@ export default function DashboardProfPage() {
                   type="submit"
                   className="flex-1 py-2.5 px-3 rounded-xl bg-slate-900 dark:bg-white dark:text-slate-950 text-white font-bold text-xs hover:brightness-110 transition-all cursor-pointer text-center"
                 >
-                  Sauvegarder dans le Cloud
+                  Enregistrer
                 </button>
 
                 <button
@@ -3133,6 +3469,88 @@ export default function DashboardProfPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* MODAL COPIER UN CHAPITRE VERS D'AUTRES FILIÈRES */}
+      {copyChapterModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 rounded-3xl p-6 w-full max-w-md shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-white/10">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+                  <Copy className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Copier ce chapitre vers d&apos;autres filières
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {copyChapterModal.chapterTitle}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCopyChapterModal(null)}
+                className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              Le chapitre, son module parent (si absent), ainsi que ses polycopiés, séances, vidéos, TDs et fiches seront copiés indépendamment dans les branches sélectionnées.
+            </p>
+
+            <div className="flex flex-wrap gap-2">
+              {activeTracks()
+                .filter((t) => t.id !== trackId)
+                .map((t) => {
+                  const checked = copyChapterModal.targets.includes(t.id);
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() =>
+                        setCopyChapterModal((prev) => {
+                          if (!prev) return null;
+                          const next = checked
+                            ? prev.targets.filter((x) => x !== t.id)
+                            : [...prev.targets, t.id];
+                          return { ...prev, targets: next };
+                        })
+                      }
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                        checked
+                          ? "bg-emerald-600 border-emerald-600 text-white shadow-sm"
+                          : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300"
+                      }`}
+                    >
+                      {checked && <Check className="w-3.5 h-3.5" />}
+                      <span>{t.shortLabel}</span>
+                    </button>
+                  );
+                })}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-white/10">
+              <button
+                type="button"
+                onClick={() => setCopyChapterModal(null)}
+                className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                disabled={copyChapterModal.targets.length === 0 || copyChapterModal.isCopying}
+                onClick={handleConfirmCopyChapter}
+                className="px-5 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer shadow-xs disabled:opacity-50"
+              >
+                {copyChapterModal.isCopying ? "Copie en cours..." : "Copier le chapitre"}
+              </button>
+            </div>
           </div>
         </div>
       )}

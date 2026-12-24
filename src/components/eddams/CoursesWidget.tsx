@@ -28,9 +28,6 @@ import {
   RotateCcw,
   Eye,
   ArrowRightLeft,
-  Cloud,
-  RefreshCw,
-  AlertTriangle,
   LayoutGrid,
   List,
   Trophy,
@@ -236,6 +233,58 @@ export function extractYoutubeId(url?: string | null): string {
   return match ? match[1] : url.trim();
 }
 
+// ── Sélection stricte et vérifiée des vidéos pour les 4 chapitres OEM (aucun remplissage hors-sujet) ──
+interface StrictCuratedVideos {
+  courseIds: string[];
+  concoursIds: string[];
+}
+
+const STRICT_EM_CURATED_BY_ID: Record<string, StrictCuratedVideos> = {
+  // Les ondes électromagnétique dans le vide
+  "mod-1797936388918-ch1797936452390": {
+    courseIds: ["85FfuBHuJ18", "ZzBZAv5jpZU", "_q3GbvYRRyI", "abv9Di7t9RY"],
+    concoursIds: ["HB8P6Btl8iY"],
+  },
+  // Ondes électromagnétiques dans les conducteurs
+  "mod-1797936388918-ch1797937000847": {
+    courseIds: [],
+    concoursIds: ["I4uIaxBcTVw", "NOg1lIgxAro", "P2kOesxe73g"],
+  },
+  // Ondes électromagnétiques dans le Plasma
+  "mod-1797936388918-ch1797937191930": {
+    courseIds: ["ZzBZAv5jpZU", "R43hFqFa5jc"],
+    concoursIds: ["G6w5Akgl3qg", "v962yKSrR6A"],
+  },
+  // Rayonnement dipolaire électrique
+  "mod-1797936388918-ch1797937367053": {
+    courseIds: [],
+    concoursIds: ["YE-nbGPg6GM"],
+  },
+};
+
+function getStrictEmCuratedVideos(chapter: ChapitreItem): StrictCuratedVideos | null {
+  if (STRICT_EM_CURATED_BY_ID[chapter.id]) {
+    return STRICT_EM_CURATED_BY_ID[chapter.id];
+  }
+  const titleNorm = (chapter.titre || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (/ondes?\s+electromagnetiques?\s+dans\s+le\s+vide/.test(titleNorm)) {
+    return STRICT_EM_CURATED_BY_ID["mod-1797936388918-ch1797936452390"];
+  }
+  if (/ondes?\s+electromagnetiques?\s+dans\s+les\s+conducteurs?/.test(titleNorm)) {
+    return STRICT_EM_CURATED_BY_ID["mod-1797936388918-ch1797937000847"];
+  }
+  if (/ondes?\s+electromagnetiques?\s+dans\s+le\s+plasma/.test(titleNorm)) {
+    return STRICT_EM_CURATED_BY_ID["mod-1797936388918-ch1797937191930"];
+  }
+  if (/rayonnement\s+dipolaire\s+electrique/.test(titleNorm)) {
+    return STRICT_EM_CURATED_BY_ID["mod-1797936388918-ch1797937367053"];
+  }
+  return null;
+}
+
 // ── Extraction des Séances & Replays Théoriques de Cours du Chapitre ──
 export function getChapterCourseVideos(
   chapter: ChapitreItem & { moduleId?: string },
@@ -268,8 +317,13 @@ export function getChapterCourseVideos(
   const modId = (chapter.moduleId || "").toLowerCase();
   const chapNum = chapter.num;
   const chapNiveau = chapter.niveau;
+  const strictCurated = getStrictEmCuratedVideos(chapter);
 
-  const matchingElearningVideos = elearningVideos.filter((v) => {
+  const matchingElearningVideos = strictCurated
+    ? strictCurated.courseIds
+        .map((id) => elearningVideos.find((v) => v.id === id))
+        .filter((v): v is ElearningVideoItem => Boolean(v))
+    : elearningVideos.filter((v) => {
     if (selectedFiliere !== "ALL" && !v.filieres.includes(selectedFiliere)) return false;
     if (isConcoursVideo(v)) return false; // Exclus ici car réservés à la rubrique Extraits de Concours
 
@@ -457,7 +511,13 @@ export function getChapterConcoursVideos(
     });
   }
 
-  const matchingConcoursVideos = elearningVideos.filter((v) => {
+  const strictCurated = getStrictEmCuratedVideos(chapter);
+
+  const matchingConcoursVideos = strictCurated
+    ? strictCurated.concoursIds
+        .map((id) => elearningVideos.find((v) => v.id === id))
+        .filter((v): v is ElearningVideoItem => Boolean(v))
+    : elearningVideos.filter((v) => {
     if (!isConcoursVideo(v)) return false;
     if (selectedFiliere !== "ALL" && v.filieres && !v.filieres.includes(selectedFiliere)) {
       return false;
@@ -594,6 +654,7 @@ function ChapterDocumentPreviewCard({
   isLocked = false,
   isTeacherView,
   onEdit,
+  onTransfer,
   onDelete,
 }: {
   variant: "cours" | "resume";
@@ -608,6 +669,7 @@ function ChapterDocumentPreviewCard({
   isLocked?: boolean;
   isTeacherView?: boolean;
   onEdit?: () => void;
+  onTransfer?: () => void;
   onDelete?: () => void;
 }) {
   const isActif = Boolean(url && url.trim() !== "");
@@ -649,8 +711,8 @@ function ChapterDocumentPreviewCard({
           : "border-[#C6A15B]/35 dark:border-slate-800 hover:border-[#9A7828]/70 dark:hover:border-amber-400/50 shadow-[0_2px_10px_rgba(15,23,42,0.04)] hover:shadow-[0_14px_30px_rgba(154,120,40,0.11)]"
       }`}
     >
-      {/* Boutons d'édition & suppression enseignant */}
-      {isTeacherView && (onEdit || onDelete) && (
+      {/* Boutons d'édition, copie/déplacement & suppression enseignant */}
+      {isTeacherView && (onEdit || onTransfer || onDelete) && (
         <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1 bg-slate-950/85 backdrop-blur-md p-1 rounded-lg border border-white/10">
           {onEdit && (
             <button
@@ -663,6 +725,19 @@ function ChapterDocumentPreviewCard({
               title="Modifier ce document"
             >
               <Edit2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {onTransfer && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onTransfer();
+              }}
+              className="p-1 rounded-md text-emerald-400 hover:text-white hover:bg-emerald-600 transition-colors cursor-pointer"
+              title="Copier ou déplacer vers une autre filière / chapitre"
+            >
+              <ArrowRightLeft className="w-3.5 h-3.5" />
             </button>
           )}
           {onDelete && (
@@ -2046,6 +2121,7 @@ function CourseFicheCard({
   onRequireAccess,
   isTeacherView,
   onEdit,
+  onTransfer,
   onDelete,
 }: {
   fiche: CourseFiche;
@@ -2057,6 +2133,7 @@ function CourseFicheCard({
   onRequireAccess?: (resourceTitle: string, category?: LockCategory) => void;
   isTeacherView?: boolean;
   onEdit?: () => void;
+  onTransfer?: () => void;
   onDelete?: () => void;
 }) {
   return (
@@ -2083,6 +2160,7 @@ function CourseFicheCard({
       }}
       isTeacherView={isTeacherView}
       onEdit={onEdit}
+      onTransfer={onTransfer}
       onDelete={onDelete}
     />
   );
@@ -2098,6 +2176,7 @@ function CourseExerciseLine({
   onOpenPdf,
   onOpenVideo,
   isTeacherView,
+  onTransfer,
   onDelete,
   domId,
   isHighlighted = false,
@@ -2110,6 +2189,7 @@ function CourseExerciseLine({
   onOpenPdf: (url: string, title: string, docs?: PdfDocOption[], initialIndex?: number) => void;
   onOpenVideo: (url: string, title: string) => void;
   isTeacherView?: boolean;
+  onTransfer?: () => void;
   onDelete?: () => void;
   domId?: string;
   isHighlighted?: boolean;
@@ -2276,6 +2356,20 @@ function CourseExerciseLine({
             </button>
           )}
 
+          {isTeacherView && onTransfer && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onTransfer();
+              }}
+              className="p-1.5 rounded-lg text-emerald-600 dark:text-emerald-400 hover:text-white hover:bg-emerald-600 transition-colors cursor-pointer ml-1"
+              title="Copier ou déplacer ce TD vers une autre filière / chapitre"
+            >
+              <ArrowRightLeft className="w-4 h-4" />
+            </button>
+          )}
+
           {isTeacherView && onDelete && (
             <button
               type="button"
@@ -2342,8 +2436,6 @@ export function CoursesWidget({
   const {
     courses,
     chapterOrderByLevel,
-    cloudSync,
-    syncWithCloud,
     updateSession,
     deleteSession,
     removeVideo,
@@ -2423,11 +2515,11 @@ export function CoursesWidget({
     () => true,
     () => false
   );
-  const { currentUser, isTeacher, isAdmin, teacherViewMode, toggleTeacherViewMode } = useAuth();
+  const { currentUser, isTeacher, isAdmin } = useAuth();
   const activeCurrentUser = isMounted ? currentUser : null;
   const activeIsTeacher = isMounted && isTeacher;
   const activeIsAdmin = isMounted && isAdmin;
-  const isTeacherView = (activeIsTeacher || activeIsAdmin) && teacherViewMode === "teacher";
+  const isTeacherView = activeIsTeacher || activeIsAdmin;
 
   const {
     workspaces: studentWorkspaces,
@@ -3263,56 +3355,21 @@ export function CoursesWidget({
 
   return (
     <div className="w-full font-sans">
-      {/* Bandeau Mode Édition Enseignant & Administrateur */}
+      {/* Bandeau Mode Édition Enseignant & Administrateur (épuré, sans détails techniques) */}
       {(activeIsTeacher || activeIsAdmin) && (
         <div className="max-w-[1460px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
-          <div className="p-4 rounded-2xl bg-[#162A4A] dark:bg-purple-950/60 border border-slate-700/60 dark:border-purple-500/40 backdrop-blur-md space-y-2.5 animate-fadeIn">
+          <div className="px-4 py-3 rounded-2xl bg-[#162A4A] dark:bg-purple-950/60 border border-slate-700/60 dark:border-purple-500/40 backdrop-blur-md animate-fadeIn">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className={`w-2.5 h-2.5 rounded-full ${isTeacherView ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`} />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-black text-purple-200 uppercase tracking-wider">
-                    {isTeacherView ? "Mode Édition Administrateur Actif" : "Aperçu : Vue Étudiant"}
-                  </span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-900/80 text-purple-200 border border-purple-400/30">
-                    Pleins Droits de Modification
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border ${
-                      cloudSync.status === "synced"
-                        ? "bg-emerald-950/80 text-emerald-300 border-emerald-500/40"
-                        : cloudSync.status === "syncing"
-                        ? "bg-amber-950/80 text-amber-200 border-amber-500/40"
-                        : cloudSync.status === "error" || cloudSync.status === "offline"
-                        ? "bg-red-950/90 text-red-200 border-red-500/50"
-                        : "bg-slate-900/80 text-slate-300 border-slate-600/40"
-                    }`}
-                  >
-                    {cloudSync.status === "syncing" ? (
-                      <RefreshCw className="w-3 h-3 animate-spin" />
-                    ) : cloudSync.status === "error" || cloudSync.status === "offline" ? (
-                      <AlertTriangle className="w-3 h-3" />
-                    ) : (
-                      <Cloud className="w-3 h-3" />
-                    )}
-                    <span>
-                      {cloudSync.status === "synced"
-                        ? "Cloud Synchronisé"
-                        : cloudSync.status === "syncing"
-                        ? "Synchronisation Cloud..."
-                        : cloudSync.status === "offline"
-                        ? "Cloud Hors-Ligne"
-                        : cloudSync.status === "error"
-                        ? "Erreur Sync Cloud"
-                        : "Prêt Cloud"}
-                    </span>
+                  <span className="text-xs font-black text-purple-100 uppercase tracking-wider">
+                    Gestion des cours · {activeTrackId}
                   </span>
                 </div>
-                <p className="text-[11px] text-purple-300/80">
-                  {isTeacherView
-                    ? "Toute création, modification ou réordonnancement est synchronisé en temps réel pour tous les étudiants et professeurs."
-                    : "Vous visualisez l'espace exactement tel que le voient vos étudiants"}
+                <p className="text-[11px] text-slate-300/85">
+                  Ajoutez, modifiez, copiez ou déplacez vos chapitres, PDF, vidéos et extraits de concours.
                 </p>
               </div>
             </div>
@@ -3320,106 +3377,55 @@ export function CoursesWidget({
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
-                disabled={cloudSync.status === "syncing"}
-                onClick={async () => {
-                  const res = await syncWithCloud({ pushLocal: true });
-                  if (res.error) {
-                    setToastMessage(`⚠️ Erreur de synchronisation Cloud : ${res.error}`);
-                  } else {
-                    const total =
-                      res.pushedChapters +
-                      res.pushedSessions +
-                      res.pushedExercises +
-                      res.pushedFiches;
-                    if (total > 0) {
-                      setToastMessage(
-                        `☁️ Publié dans le Cloud (${res.pushedChapters} chap., ${res.pushedSessions} séances, ${res.pushedExercises} TDs, ${res.pushedFiches} fiches) — visible par tous !`
-                      );
-                    } else {
-                      setToastMessage(
-                        "☁️ Synchronisation Cloud terminée — vos cours sont à jour pour tous les étudiants et professeurs."
-                      );
-                    }
-                  }
+                onClick={() => {
+                  openTeacherModal({
+                    kind: "create_module",
+                    niveau: selectedNiveau || "spe",
+                  });
                 }}
-                className="px-3 py-1.5 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white border border-emerald-400/50 flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
-                title="Publier les ajouts locaux et synchroniser avec Supabase Cloud"
+                className="px-3 py-1.5 text-xs font-bold rounded-xl bg-purple-700 hover:bg-purple-600 text-white flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
               >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${cloudSync.status === "syncing" ? "animate-spin" : ""}`}
-                />
-                <span>Synchroniser Cloud</span>
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>+ Nouveau Module</span>
               </button>
+
+              {activeModule !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const currentMod = activeCoursesData.find((m) => m.id === activeModule);
+                    if (currentMod) {
+                      openTeacherModal({
+                        kind: "edit_module",
+                        id: currentMod.id,
+                        titre: currentMod.titre,
+                        icon: currentMod.icon || "📚",
+                        description: currentMod.description || "",
+                      });
+                    }
+                  }}
+                  className="px-3 py-1.5 text-xs font-bold rounded-xl bg-slate-800 hover:bg-slate-700 text-purple-300 border border-purple-500/40 flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
+                  title="Modifier le titre et l'émoticône de ce module"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                  <span>Modifier ce Module</span>
+                </button>
+              )}
 
               <button
                 type="button"
-                onClick={toggleTeacherViewMode}
-                className={`px-3 py-1.5 text-xs font-bold rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer shadow-xs ${
-                  isTeacherView
-                    ? "bg-slate-800 hover:bg-slate-700 text-purple-200 border-purple-500/40"
-                    : "bg-purple-600 hover:bg-purple-500 text-white border-purple-400 shadow-purple-600/30"
-                }`}
-                title={isTeacherView ? "Passer en vue étudiant" : "Activer les outils de modification"}
+                onClick={() => {
+                  const defaultModuleId =
+                    activeModule && activeModule !== "all"
+                      ? activeModule
+                      : activeCoursesData[0]?.id || "em";
+                  openTeacherModal({ kind: "chapter", defaultModuleId });
+                }}
+                className="px-3 py-1.5 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-500 text-white flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
               >
-                <Eye className="w-3.5 h-3.5" />
-                <span>{isTeacherView ? "Aperçu Étudiant" : "Activer Mode Éditeur"}</span>
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>+ Chapitre</span>
               </button>
-
-              {isTeacherView && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      openTeacherModal({
-                        kind: "create_module",
-                        niveau: selectedNiveau || "spe",
-                      });
-                    }}
-                    className="px-3 py-1.5 text-xs font-bold rounded-xl bg-purple-700 hover:bg-purple-600 text-white flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
-                  >
-                    <PlusCircle className="w-3.5 h-3.5" />
-                    <span>+ Nouveau Module</span>
-                  </button>
-
-                  {activeModule !== "all" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const currentMod = activeCoursesData.find((m) => m.id === activeModule);
-                        if (currentMod) {
-                          openTeacherModal({
-                            kind: "edit_module",
-                            id: currentMod.id,
-                            titre: currentMod.titre,
-                            icon: currentMod.icon || "📚",
-                            description: currentMod.description || "",
-                          });
-                        }
-                      }}
-                      className="px-3 py-1.5 text-xs font-bold rounded-xl bg-slate-800 hover:bg-slate-700 text-purple-300 border border-purple-500/40 flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
-                      title="Modifier le titre et l'émoticône de ce module"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                      <span>✏️ Modifier ce Module</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const defaultModuleId =
-                        activeModule && activeModule !== "all"
-                          ? activeModule
-                          : activeCoursesData[0]?.id || "em";
-                      openTeacherModal({ kind: "chapter", defaultModuleId });
-                    }}
-                    className="px-3 py-1.5 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-500 text-white flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
-                  >
-                    <PlusCircle className="w-3.5 h-3.5" />
-                    <span>+ Chapitre</span>
-                  </button>
-                </>
-              )}
 
               <Link
                 href="/dashboard-prof"
@@ -3430,22 +3436,6 @@ export function CoursesWidget({
               </Link>
             </div>
           </div>
-
-          {cloudSync.lastError && (
-            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-red-950/80 border border-red-500/40 text-red-200 text-xs">
-              <div className="flex items-center gap-2 min-w-0">
-                <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-                <span className="truncate">{cloudSync.lastError}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => syncWithCloud({ pushLocal: true })}
-                className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-[11px] shrink-0 cursor-pointer"
-              >
-                Réessayer
-              </button>
-            </div>
-          )}
           </div>
         </div>
       )}
@@ -4540,6 +4530,34 @@ export function CoursesWidget({
                                               ? () => handleEditOfficialPdf(chapter, chapterPdf)
                                               : undefined
                                           }
+                                          onTransfer={
+                                            isTeacherView
+                                              ? () =>
+                                                  openTeacherModal({
+                                                    kind: "transfer",
+                                                    video: {
+                                                      id:
+                                                        chapterPdf.sessionId ||
+                                                        chapterPdf.ficheId ||
+                                                        chapterPdf.url,
+                                                      titre: chapterPdf.titre,
+                                                      sous: chapterPdf.sous,
+                                                      video: "",
+                                                      support: chapterPdf.url,
+                                                      supports: chapterPdf.rawSession?.supports,
+                                                      isCustom: Boolean(
+                                                        chapterPdf.sessionId || chapterPdf.ficheId
+                                                      ),
+                                                      resourceKind:
+                                                        chapterPdf.sourceKind === "fiche"
+                                                          ? "fiche"
+                                                          : "pdf",
+                                                    },
+                                                    sourceChapter: chapter,
+                                                    isConcours: false,
+                                                  })
+                                              : undefined
+                                          }
                                           onDelete={
                                             isTeacherView
                                               ? () => handleDeleteOfficialPdf(chapter, chapterPdf)
@@ -4633,6 +4651,25 @@ export function CoursesWidget({
                                                 onEdit={
                                                   isTeacherView
                                                     ? () => openEditFiche(chapter, f)
+                                                    : undefined
+                                                }
+                                                onTransfer={
+                                                  isTeacherView
+                                                    ? () =>
+                                                        openTeacherModal({
+                                                          kind: "transfer",
+                                                          video: {
+                                                            id: f.id || f.titre,
+                                                            titre: f.titre,
+                                                            sous: f.sous,
+                                                            video: "",
+                                                            support: f.url,
+                                                            isCustom: Boolean(f.id),
+                                                            resourceKind: "fiche",
+                                                          },
+                                                          sourceChapter: chapter,
+                                                          isConcours: false,
+                                                        })
                                                     : undefined
                                                 }
                                                 onDelete={
@@ -5245,6 +5282,26 @@ export function CoursesWidget({
                                             onOpenPdf={onOpenPdf}
                                             onOpenVideo={onOpenVideo}
                                             isTeacherView={isTeacherView}
+                                            onTransfer={
+                                              isTeacherView
+                                                ? () =>
+                                                    openTeacherModal({
+                                                      kind: "transfer",
+                                                      video: {
+                                                        id: td.id || td.titre,
+                                                        titre: td.titre,
+                                                        sous: td.sous,
+                                                        video: td.video || "",
+                                                        support: td.enonce,
+                                                        isCustom: Boolean(td.id),
+                                                        resourceKind: "exercise",
+                                                        exercise: td,
+                                                      },
+                                                      sourceChapter: chapter,
+                                                      isConcours: false,
+                                                    })
+                                                : undefined
+                                            }
                                             onDelete={
                                               isTeacherView && td.id
                                                 ? () => deleteExercise(chapter.moduleId, chapter.id, td.id!)

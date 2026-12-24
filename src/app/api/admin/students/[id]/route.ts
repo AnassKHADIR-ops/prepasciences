@@ -35,7 +35,7 @@ export async function PATCH(
   const { client: supabase } = getServerSupabase();
   if (!supabase) {
     return NextResponse.json(
-      { success: false, error: "Base de données Supabase non configurée côté serveur." },
+      { success: false, error: "Service momentanément indisponible. Veuillez réessayer." },
       { status: 503 }
     );
   }
@@ -57,7 +57,7 @@ export async function PATCH(
     const target = (targetData as SupabaseProfileRow | null) || null;
     if (findErr || !target) {
       return NextResponse.json(
-        { success: false, error: "Étudiant introuvable dans Supabase." },
+        { success: false, error: "Étudiant introuvable." },
         { status: 404 }
       );
     }
@@ -117,8 +117,8 @@ export async function PATCH(
           {
             success: false,
             error: error
-              ? `Erreur Cloud : ${error.message}`
-              : "Aucune ligne mise à jour dans Supabase (vérifiez SUPABASE_SERVICE_ROLE_KEY ou les règles RLS).",
+              ? "Impossible de mettre à jour ce compte pour le moment."
+              : "Aucune modification n'a pu être enregistrée.",
           },
           { status: 500 }
         );
@@ -164,10 +164,8 @@ export async function PATCH(
           {
             success: false,
             error: isMissingTrialColumnError(error)
-              ? "Exécutez d'abord la migration SQL supabase_migration_trials.sql dans Supabase."
-              : error
-              ? `Erreur Cloud : ${error.message}`
-              : "Impossible d'appliquer la période d'essai.",
+              ? "Les périodes d'essai ne sont pas encore activées sur cet environnement."
+              : "Impossible d'appliquer la période d'essai pour le moment.",
           },
           { status: 500 }
         );
@@ -205,8 +203,8 @@ export async function PATCH(
           {
             success: false,
             error: error
-              ? `Erreur Cloud : ${error.message}`
-              : "Impossible de mettre à jour le mot de passe dans Supabase.",
+              ? "Impossible de mettre à jour le mot de passe pour le moment."
+              : "Impossible de mettre à jour le mot de passe.",
           },
           { status: 500 }
         );
@@ -240,7 +238,7 @@ export async function DELETE(
   const { client: supabase } = getServerSupabase();
   if (!supabase) {
     return NextResponse.json(
-      { success: false, error: "Base de données Supabase non configurée côté serveur." },
+      { success: false, error: "Service momentanément indisponible. Veuillez réessayer." },
       { status: 503 }
     );
   }
@@ -291,7 +289,7 @@ export async function DELETE(
       return NextResponse.json(
         {
           success: false,
-          error: "La suppression n'a pas pu être confirmée dans Supabase. Vérifiez votre connexion.",
+          error: "La suppression n'a pas pu être confirmée. Veuillez réessayer.",
         },
         { status: 500 }
       );

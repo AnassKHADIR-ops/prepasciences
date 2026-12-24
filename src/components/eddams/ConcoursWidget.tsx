@@ -31,7 +31,6 @@ import {
   Edit2,
   Trash2,
   PlusCircle,
-  Eye,
   SlidersHorizontal,
   RotateCcw,
   Compass,
@@ -101,7 +100,7 @@ export function ConcoursWidget({
   focusToken = "",
   onSelectFiliere,
 }: ConcoursWidgetProps) {
-  const { currentUser, isTeacher, isAdmin, teacherViewMode, toggleTeacherViewMode } = useAuth();
+  const { currentUser, isTeacher, isAdmin } = useAuth();
   const { trackId } = useCourses();
 
   const isMounted = useSyncExternalStore(
@@ -111,7 +110,7 @@ export function ConcoursWidget({
   );
   const activeIsTeacher = isMounted && isTeacher;
   const activeIsAdmin = isMounted && isAdmin;
-  const isTeacherView = (activeIsTeacher || activeIsAdmin) && teacherViewMode === "teacher";
+  const isTeacherView = activeIsTeacher || activeIsAdmin;
 
   // Annales de LA filière active uniquement (aucun mélange entre filières)
   const activeTrack: TrackId = trackId || DEFAULT_TRACK;
@@ -747,9 +746,7 @@ export function ConcoursWidget({
                 </span>
               </div>
               <p className="text-xs text-purple-200/80 mt-0.5">
-                {isTeacherView
-                  ? "Mode édition actif : gérez les énoncés, corrigés multi-parties et vidéos par filière"
-                  : "Aperçu étudiant actif : cliquez sur « Activer Mode Éditeur » pour modifier"}
+                Gérez les énoncés, corrigés multi-parties et vidéos pour {activeFiliereInfo.shortLabel}
               </p>
             </div>
           </div>
@@ -757,42 +754,25 @@ export function ConcoursWidget({
           <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
-              onClick={toggleTeacherViewMode}
-              className={`px-3.5 py-1.5 text-xs font-bold rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer shadow-xs ${
-                isTeacherView
-                  ? "bg-slate-800 hover:bg-slate-700 text-purple-200 border-purple-500/40"
-                  : "bg-purple-600 hover:bg-purple-500 text-white border-purple-400 shadow-purple-600/30"
-              }`}
+              onClick={openAddConcours}
+              className="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-500 text-white border border-purple-400 flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
             >
-              <Eye className="w-3.5 h-3.5" />
-              <span>{isTeacherView ? "Aperçu Étudiant" : "Activer Mode Éditeur"}</span>
+              <PlusCircle className="w-3.5 h-3.5" />
+              <span>+ Nouveau Concours</span>
             </button>
-
-            {isTeacherView && (
-              <>
-                <button
-                  type="button"
-                  onClick={openAddConcours}
-                  className="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-500 text-white border border-purple-400 flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
-                >
-                  <PlusCircle className="w-3.5 h-3.5" />
-                  <span>+ Nouveau Concours</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (confirm("Réinitialiser la base locale vers le catalogue officiel purgé ?")) {
-                      void resetConcoursDBAsync(selectedFiliere).then((fresh) => setConcoursData(fresh));
-                    }
-                  }}
-                  className="px-3 py-1.5 text-xs font-bold rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-white/15 flex items-center gap-1.5 transition-colors cursor-pointer"
-                  title="Restaurer le catalogue officiel purgé"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Réinitialiser</span>
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (confirm("Restaurer le catalogue officiel des concours pour cette filière ?")) {
+                  void resetConcoursDBAsync(selectedFiliere).then((fresh) => setConcoursData(fresh));
+                }
+              }}
+              className="px-3 py-1.5 text-xs font-bold rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-white/15 flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Restaurer le catalogue officiel"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Réinitialiser</span>
+            </button>
           </div>
         </div>
       )}
