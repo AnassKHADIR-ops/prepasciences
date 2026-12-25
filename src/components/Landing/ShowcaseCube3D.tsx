@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getImageProps, type StaticImageData } from "next/image";
 
 export type CubeScreen = { img: StaticImageData; title: string };
@@ -140,7 +140,7 @@ function mulMatVec(m: Mat3, v: readonly [number, number, number]): Vec3 {
   ];
 }
 
-function bestCapAlign(face: 4 | 5, yaw: number, pitch: number): number {
+function bestCapAlign(face: 4 | 5, yaw: number, pitch: number, lightSide: 1 | -1): number {
   let best = 0;
   let bestY = Infinity;
   const vecs = CAP_UP_VECS[face];
@@ -148,7 +148,7 @@ function bestCapAlign(face: 4 | 5, yaw: number, pitch: number): number {
     let v: Vec3 = [vecs[a][0], vecs[a][1], vecs[a][2]];
     v = rotVecDeg("y", yaw, v);
     v = rotVecDeg("x", pitch, v);
-    v = rotVecDeg("y", TILT_Y, v);
+    v = rotVecDeg("y", TILT_Y * lightSide, v);
     v = rotVecDeg("x", TILT_X, v);
     if (v[1] < bestY) {
       bestY = v[1];
@@ -183,7 +183,7 @@ function capBorderRadius(col: number, row: number) {
 function computeLighting(normal: Vec3, yaw: number, pitch: number, lightSide: 1 | -1) {
   let v: Vec3 = rotVecDeg("y", yaw, normal);
   v = rotVecDeg("x", pitch, v);
-  v = rotVecDeg("y", TILT_Y, v);
+  v = rotVecDeg("y", TILT_Y * lightSide, v);
   v = rotVecDeg("x", TILT_X, v);
   const lx = lightSide * -0.42;
   const ly = -0.5;
@@ -354,7 +354,6 @@ export function ShowcaseCube3D({
   });
   const [frontFace, setFrontFace] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [dragging, setDragging] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   const screenIndex = cube.faces[frontFace] % N;
@@ -381,6 +380,9 @@ export function ShowcaseCube3D({
   const cubieRefs = useRef<(HTMLDivElement | null)[]>([]);
   const shadeRefs = useRef<Map<string, HTMLSpanElement>>(new Map());
   const sheenRefs = useRef<Map<string, HTMLSpanElement>>(new Map());
+  const lastLitRef = useRef<Map<string, string>>(new Map());
+  const lastFloatRef = useRef("");
+  const lastHoverRef = useRef("");
   const capOuterRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const capBgRefs = useRef<Map<string, HTMLSpanElement>>(new Map());
   const capDecoRefs = useRef<Map<string, HTMLSpanElement[]>>(new Map());
@@ -426,6 +428,7 @@ export function ShowcaseCube3D({
   });
 
   const dragRef = useRef<{
+    pointerId: number;
     x: number;
     y: number;
     lastX: number;
@@ -437,6 +440,7 @@ export function ShowcaseCube3D({
     vy: number;
     moved: boolean;
   } | null>(null);
+  const draggingRef = useRef(false);
 
   const pausedRef = useRef(paused);
   useEffect(() => {
@@ -514,18 +518,26 @@ export function ShowcaseCube3D({
 
     const floatWave = reduced ? 0 : Math.sin((2 * Math.PI * p.floatClock) / 6.4);
     const floatY = -7 * floatWave;
-    if (floatRef.current) {
-      floatRef.current.style.transform = `translate3d(0, ${floatY.toFixed(2)}px, 0)`;
-    }
-    if (shadowRef.current) {
-      const s = 1 - 0.08 * floatWave;
-      const o = 0.78 - 0.16 * floatWave;
-      shadowRef.current.style.transform = `scale3d(${s.toFixed(3)}, ${s.toFixed(3)}, 1)`;
-      shadowRef.current.style.opacity = o.toFixed(3);
+    const floatStr = floatY.toFixed(2);
+    if (floatStr !== lastFloatRef.current) {
+      lastFloatRef.current = floatStr;
+      if (floatRef.current) {
+        floatRef.current.style.transform = `translate3d(0, ${floatStr}px, 0)`;
+      }
+      if (shadowRef.current) {
+        const s = 1 - 0.08 * floatWave;
+        const o = 0.78 - 0.16 * floatWave;
+        shadowRef.current.style.transform = `scale3d(${s.toFixed(3)}, ${s.toFixed(3)}, 1)`;
+        shadowRef.current.style.opacity = o.toFixed(3);
+      }
     }
 
-    if (tiltRef.current) {
-      tiltRef.current.style.transform = `translateZ(calc(var(--s) / -2)) rotateX(${p.hoverX.toFixed(2)}deg) rotateY(${p.hoverY.toFixed(2)}deg)`;
+    const hoverStr = `${p.hoverX.toFixed(2)},${p.hoverY.toFixed(2)}`;
+    if (hoverStr !== lastHoverRef.current) {
+      lastHoverRef.current = hoverStr;
+      if (tiltRef.current) {
+        tiltRef.current.style.transform = `translateZ(calc(var(--s) / -2)) rotateX(${p.hoverX.toFixed(2)}deg) rotateY(${p.hoverY.toFixed(2)}deg)`;
+      }
     }
 
     const enterEase = reduced ? 1 : smootherstep(p.entrance);
@@ -541,6 +553,27 @@ export function ShowcaseCube3D({
     const mvIdx: 0 | 1 | 2 | null = mv ? layerIndex(mv.axis) : null;
     const spins = p.spins;
     const movingCubies = mv !== null || spins.length > 0;
+    const litCache = lastLitRef.current;
+
+    const applyStickerLight = (key: string, shade: number, sheen: number, shift: number) => {
+      const shadeStr = shade.toFixed(3);
+      const sheenZero = sheen < 0.01;
+      const sheenStr = sheenZero ? "0" : sheen.toFixed(3);
+      const shiftStr = sheenZero ? "" : shift.toFixed(1);
+      const sig = `${shadeStr}|${sheenStr}|${shiftStr}`;
+      if (litCache.get(key) === sig) return;
+      litCache.set(key, sig);
+
+      const shadeEl = shadeRefs.current.get(key);
+      if (shadeEl) shadeEl.style.opacity = shadeStr;
+      const sheenEl = sheenRefs.current.get(key);
+      if (sheenEl) {
+        sheenEl.style.opacity = sheenStr;
+        if (!sheenZero) {
+          sheenEl.style.transform = `translate3d(${shiftStr}%, 0, 0)`;
+        }
+      }
+    };
 
     if (movingCubies || p.cubiesDirty) {
       for (let i = 0; i < CUBIES.length; i++) {
@@ -576,50 +609,26 @@ export function ShowcaseCube3D({
           let normal = mulMatVec(st.mat, NORMALS[sticker.face]);
           if (activeAxis) normal = rotVecDeg(activeAxis, activeAngle, normal);
           const lit = computeLighting(normal, totalYaw, p.pitch, lightSide);
-          const key = `${def.id}:${sticker.face}`;
-          const shadeEl = shadeRefs.current.get(key);
-          if (shadeEl) shadeEl.style.opacity = lit.shade.toFixed(3);
-          const sheenEl = sheenRefs.current.get(key);
-          if (sheenEl) {
-            if (lit.sheen < 0.01) {
-              sheenEl.style.opacity = "0";
-            } else {
-              sheenEl.style.opacity = lit.sheen.toFixed(3);
-              sheenEl.style.transform = `translate3d(${lit.shift.toFixed(1)}%, 0, 0)`;
-            }
-          }
+          applyStickerLight(`${def.id}:${sticker.face}`, lit.shade, lit.sheen, lit.shift);
         }
       }
       p.cubiesDirty = movingCubies;
     } else {
-      // Cube résolu : ne met à jour que la lumière des vignettes (aucune réécriture inutile des 26 matrix3d !)
+      // Cube résolu : calcule la lumière 6 fois (1 par face au lieu de 54) et saute les écritures DOM inchangées !
+      const faceLit = NORMALS.map((n) =>
+        computeLighting([n[0], n[1], n[2]], totalYaw, p.pitch, lightSide)
+      );
       for (let i = 0; i < CUBIES.length; i++) {
         const def = CUBIES[i];
         for (const sticker of def.stickers) {
-          const lit = computeLighting(
-            [NORMALS[sticker.face][0], NORMALS[sticker.face][1], NORMALS[sticker.face][2]],
-            totalYaw,
-            p.pitch,
-            lightSide
-          );
-          const key = `${def.id}:${sticker.face}`;
-          const shadeEl = shadeRefs.current.get(key);
-          if (shadeEl) shadeEl.style.opacity = lit.shade.toFixed(3);
-          const sheenEl = sheenRefs.current.get(key);
-          if (sheenEl) {
-            if (lit.sheen < 0.01) {
-              sheenEl.style.opacity = "0";
-            } else {
-              sheenEl.style.opacity = lit.sheen.toFixed(3);
-              sheenEl.style.transform = `translate3d(${lit.shift.toFixed(1)}%, 0, 0)`;
-            }
-          }
+          const lit = faceLit[sticker.face];
+          applyStickerLight(`${def.id}:${sticker.face}`, lit.shade, lit.sheen, lit.shift);
         }
       }
     }
 
-    const alignTop = bestCapAlign(4, totalYaw, p.pitch);
-    const alignBot = bestCapAlign(5, totalYaw, p.pitch);
+    const alignTop = bestCapAlign(4, totalYaw, p.pitch, lightSide);
+    const alignBot = bestCapAlign(5, totalYaw, p.pitch, lightSide);
     if (alignTop !== p.lastCapAlignTop || alignBot !== p.lastCapAlignBot) {
       p.lastCapAlignTop = alignTop;
       p.lastCapAlignBot = alignBot;
@@ -854,8 +863,9 @@ export function ShowcaseCube3D({
   }, []);
 
   useEffect(() => {
-    if (dragging) return;
+    if (draggingRef.current) return;
     const timer = window.setTimeout(() => {
+      if (draggingRef.current) return;
       setCube((c) => {
         const curScreen = c.faces[frontFace];
         const seen = c.seen.includes(curScreen) ? c.seen : [...c.seen, curScreen];
@@ -877,9 +887,14 @@ export function ShowcaseCube3D({
         faces[hidden] = nextScreen;
         return { faces, seen, cursor: nextCursor + 1 };
       });
-    }, 650);
+    }, 850);
     return () => window.clearTimeout(timer);
-  }, [frontFace, dragging, N]);
+  }, [frontFace, N]);
+
+  // Peinture synchrone avant le premier affichage (zéro flash / zéro saut de transform)
+  useLayoutEffect(() => {
+    paint();
+  }, [paint]);
 
   useEffect(() => {
     paint();
@@ -900,9 +915,12 @@ export function ShowcaseCube3D({
         p.hoverX += (p.hoverTargetX - p.hoverX) * hoverK;
         p.hoverY += (p.hoverTargetY - p.hoverY) * hoverK;
 
-        if (!reducedRef.current) p.floatClock += dt;
+        if (!reducedRef.current && p.mode !== "drag") p.floatClock += dt;
 
-        if (p.mode === "auto") {
+        if (p.mode === "drag") {
+          // Déroule en douceur toute tranche encore ouverte pendant que le doigt tient le cube
+          stepCubeMoves(dt, false);
+        } else if (p.mode === "auto") {
           if (!pausedRef.current && !reducedRef.current && p.hasEntered) {
             p.autoClock += dt;
             const turns = p.turnsOffset + p.autoClock / PER_FACE;
@@ -968,13 +986,31 @@ export function ShowcaseCube3D({
   }, [lightSide, paint, stepCubeMoves, syncAutoFromCurrent]);
 
   const onPointerDown = (e: React.PointerEvent) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
+    // Ignore un second doigt si une interaction est déjà en cours
+    if (dragRef.current !== null) return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* ignore sur Safari iOS si le pointeur vient d'être annulé */
+    }
     const p = phys.current;
+    // Transfère l'angle résiduel d'entrée dans p.yaw pour zéro saut visuel si saisi dès l'arrivée
+    if (p.entrance < 1) {
+      const enterEase = reducedRef.current ? 1 : smootherstep(p.entrance);
+      p.yaw += (lightSide === 1 ? -20 : 20) * (1 - enterEase);
+      p.entrance = 1;
+    }
     p.mode = "drag";
+    p.hasEntered = true;
+    p.visible = true; // garantit la boucle rAF active même en bord d'écran mobile
     p.velYaw = 0;
     p.velPitch = 0;
     p.resumeTimer = RESUME_DELAY;
+    draggingRef.current = true;
+    e.currentTarget.classList.remove("cursor-grab");
+    e.currentTarget.classList.add("cursor-grabbing");
     dragRef.current = {
+      pointerId: e.pointerId,
       x: e.clientX,
       y: e.clientY,
       lastX: e.clientX,
@@ -986,7 +1022,6 @@ export function ShowcaseCube3D({
       vy: 0,
       moved: false,
     };
-    setDragging(true);
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -1001,11 +1036,14 @@ export function ShowcaseCube3D({
       return;
     }
 
+    if (e.pointerId !== d.pointerId) return;
+
     const now = performance.now();
     const dt = Math.max((now - d.lastTime) / 1000, 0.008);
-    // Sensibilité réactive et fluide sur les deux cubes (souris & tactile)
-    const instVx = ((e.clientX - d.lastX) * 0.54) / dt;
-    const instVy = (-(e.clientY - d.lastY) * 0.54) / dt;
+    // 100 % naturel : glisser gauche → droite tourne la face avant vers la droite avec le doigt.
+    const gain = e.pointerType === "touch" ? 0.68 : 0.54;
+    const instVx = ((e.clientX - d.lastX) * gain) / dt;
+    const instVy = (-(e.clientY - d.lastY) * gain) / dt;
     d.vx = d.vx * 0.5 + instVx * 0.5;
     d.vy = d.vy * 0.5 + instVy * 0.5;
     d.lastX = e.clientX;
@@ -1016,19 +1054,24 @@ export function ShowcaseCube3D({
     const totalDy = e.clientY - d.y;
     d.moved ||= Math.abs(totalDx) + Math.abs(totalDy) > 5;
 
-    p.yaw = d.fromYaw + totalDx * 0.54;
-    p.pitch = clamp(d.fromPitch - totalDy * 0.54, -90, 90);
-    stepCubeMoves(dt, false);
-    paint();
+    // Mise à jour instantanée des refs UNIQUEMENT : le rAF unique peint une seule fois par image (0 lag mobile !)
+    p.yaw = d.fromYaw + totalDx * gain;
+    p.pitch = clamp(d.fromPitch - totalDy * gain, -89, 89);
   };
 
-  const onPointerUp = () => {
+  const finishDrag = (e: React.PointerEvent, cancelled: boolean) => {
     const d = dragRef.current;
+    if (!d || e.pointerId !== d.pointerId) return;
     dragRef.current = null;
-    setDragging(false);
-    if (!d) return;
+    draggingRef.current = false;
+    e.currentTarget.classList.remove("cursor-grabbing");
+    e.currentTarget.classList.add("cursor-grab");
 
     const p = phys.current;
+    if (cancelled) {
+      glideTo(nearest(p.yaw, 90), clamp(nearest(p.pitch, 90), -90, 90));
+      return;
+    }
     if (!d.moved) {
       stepFace(1);
       return;
@@ -1036,13 +1079,17 @@ export function ShowcaseCube3D({
 
     unwindToSolved(true);
     const idleMs = performance.now() - d.lastTime;
-    const decay = idleMs > 90 ? 0 : 1;
+    const decay = idleMs > 110 ? 0 : 1;
     p.dragStartYaw = d.fromYaw;
     p.dragStartPitch = d.fromPitch;
-    p.velYaw = clamp(d.vx * decay, -520, 520);
+    p.velYaw = clamp(d.vx * decay, -540, 540);
     p.velPitch = clamp(d.vy * decay, -420, 420);
     p.mode = "inertia";
   };
+
+  const onPointerUp = (e: React.PointerEvent) => finishDrag(e, false);
+  const onPointerCancel = (e: React.PointerEvent) => finishDrag(e, true);
+  const onLostPointerCapture = (e: React.PointerEvent) => finishDrag(e, true);
 
   const onPointerLeave = () => {
     phys.current.hoverTargetX = 0;
@@ -1100,7 +1147,7 @@ export function ShowcaseCube3D({
       <div className="relative z-10 mb-8 sm:mb-10 min-h-11 flex items-center justify-center" aria-live="polite">
         <span
           key={screenIndex}
-          className={`inline-flex items-center rounded-full px-5 py-1.5 sm:py-2 backdrop-blur-xs ${styles.pillBorder} motion-safe:animate-[apercu-in_0.45s_cubic-bezier(0.22,1,0.36,1)]`}
+          className={`inline-flex items-center rounded-full px-5 py-1.5 sm:py-2 ${styles.pillBorder} motion-safe:animate-[apercu-in_0.45s_cubic-bezier(0.22,1,0.36,1)]`}
         >
           <span
             className={`font-display text-base sm:text-xl font-bold tracking-[-0.02em] bg-linear-to-r ${styles.pillText} bg-clip-text text-transparent`}
@@ -1119,27 +1166,23 @@ export function ShowcaseCube3D({
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerCancel={onPointerCancel}
+        onLostPointerCapture={onLostPointerCapture}
         onPointerLeave={onPointerLeave}
         onKeyDown={onKeyDown}
-        className={`relative z-10 w-fit select-none touch-none rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#5B21B6] ${
-          dragging ? "cursor-grabbing" : "cursor-grab"
-        } [--s:clamp(256px,min(74vw,56vh),480px)] lg:[--s:clamp(400px,38vw,520px)] [--u:calc(var(--s)/3)]`}
-        style={{ perspective: "2000px" }}
+        className="relative z-10 w-fit select-none touch-none cursor-grab rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#5B21B6] [--s:clamp(220px,min(64vw,48vh),480px)] sm:[--s:clamp(280px,min(70vw,54vh),480px)] lg:[--s:clamp(400px,38vw,520px)] [--u:calc(var(--s)/3)]"
+        style={{ perspective: "2000px", touchAction: "none", WebkitUserSelect: "none" }}
       >
-        <div ref={floatRef} className="transform-3d will-change-transform">
-          <div
-            ref={tiltRef}
-            className="transform-3d"
-            style={{ transform: "translateZ(calc(var(--s) / -2))" }}
-          >
+        <div ref={floatRef} className="transform-3d">
+          <div ref={tiltRef} className="transform-3d">
+            {/* IMPORTANT : ne pas mettre `transform` en prop React sur les éléments pilotés par paint()
+                sinon chaque re-rendu (setFrontFace / setCube) réinitialise brutalement l'angle sous le doigt ! */}
             <div
               ref={cubeRef}
               className="relative grid place-items-center transform-3d will-change-transform"
               style={{
                 width: "var(--s)",
                 height: "var(--s)",
-                transform: `rotateX(${TILT_X}deg) rotateY(${TILT_Y * lightSide}deg)`,
               }}
             >
               <div
@@ -1158,7 +1201,6 @@ export function ShowcaseCube3D({
                   style={{
                     width: "var(--u)",
                     height: "var(--u)",
-                    transform: `translate3d(calc(var(--u) * ${def.home[0]}), calc(var(--u) * ${def.home[1]}), calc(var(--u) * ${def.home[2]}))`,
                   }}
                 >
                   {SHELL_FACES.map((sf) => (
@@ -1191,10 +1233,14 @@ export function ShowcaseCube3D({
                         }
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-0 overflow-hidden bg-[#080F24] backface-hidden"
-                        style={{
-                          transform: isCap ? `${st.transform} rotate(${map.rot}deg)` : st.transform,
-                          borderRadius: radius,
-                        }}
+                        style={
+                          isCap
+                            ? undefined
+                            : {
+                                transform: st.transform,
+                                borderRadius: radius,
+                              }
+                        }
                       >
                         <span
                           ref={
@@ -1206,11 +1252,18 @@ export function ShowcaseCube3D({
                               : undefined
                           }
                           className="block h-full w-full bg-no-repeat"
-                          style={{
-                            backgroundImage: `url("${faceUrls[st.face]}")`,
-                            backgroundSize: "300% 300%",
-                            backgroundPosition: bgPos,
-                          }}
+                          style={
+                            isCap
+                              ? {
+                                  backgroundImage: `url("${faceUrls[st.face]}")`,
+                                  backgroundSize: "300% 300%",
+                                }
+                              : {
+                                  backgroundImage: `url("${faceUrls[st.face]}")`,
+                                  backgroundSize: "300% 300%",
+                                  backgroundPosition: bgPos,
+                                }
+                          }
                         />
 
                         <span
@@ -1224,7 +1277,7 @@ export function ShowcaseCube3D({
                               : undefined
                           }
                           className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/[0.06]"
-                          style={{ borderRadius: radius }}
+                          style={isCap ? undefined : { borderRadius: radius }}
                         />
 
                         <span
@@ -1238,13 +1291,22 @@ export function ShowcaseCube3D({
                             }
                           }}
                           className="pointer-events-none absolute inset-0 bg-[#04060F]"
-                          style={{ opacity: st.face === 0 ? 0 : 0.3, borderRadius: radius }}
+                          style={isCap ? undefined : { borderRadius: radius }}
                         />
 
                         {/* Reflet spéculaire brillant balayé par la lumière du projecteur */}
                         <span
+                          ref={
+                            isCap
+                              ? (el) => {
+                                  const arr = capDecoRefs.current.get(key) ?? [];
+                                  if (el) arr[2] = el;
+                                  capDecoRefs.current.set(key, arr);
+                                }
+                              : undefined
+                          }
                           className="pointer-events-none absolute inset-0 overflow-hidden"
-                          style={{ borderRadius: radius }}
+                          style={isCap ? undefined : { borderRadius: radius }}
                         >
                           <span
                             ref={(el) => {
@@ -1252,7 +1314,6 @@ export function ShowcaseCube3D({
                               else sheenRefs.current.delete(key);
                             }}
                             className={`absolute -inset-y-1/4 left-0 w-3/4 -skew-x-12 bg-linear-to-r from-transparent ${styles.glint} to-transparent`}
-                            style={{ opacity: 0 }}
                           />
                         </span>
                       </div>
