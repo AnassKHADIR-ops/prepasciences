@@ -18,8 +18,8 @@ import {
   BookOpen,
   Radio
 } from "lucide-react";
-import { SessionCountdown } from "@/components/ui/SessionCountdown";
 import LogoMarquee from "@/components/LogoMarquee";
+import { PlatformShowcase } from "@/components/Landing/PlatformShowcase";
 
 export function CleanLightLanding() {
   const [activeTeacherMobile, setActiveTeacherMobile] = useState<"pc" | "maths">("pc");
@@ -360,32 +360,6 @@ export function CleanLightLanding() {
                   </span>
                 </div>
 
-                {/* Contour de Séance Professionnel */}
-                <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
-                  <div className="flex items-center justify-between mb-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="relative flex h-2.5 w-2.5">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 ring-2 ring-emerald-300" />
-                      </span>
-                      <span className="text-xs font-mono font-bold tracking-wide text-slate-800">
-                        Prochaine séance Live
-                      </span>
-                    </div>
-                    <span className="text-[11px] font-mono font-bold text-purple-700 bg-white border border-purple-200 px-2.5 py-0.5 rounded-full shadow-2xs">
-                      Lundi &amp; Samedi 20h
-                    </span>
-                  </div>
-
-                  <SessionCountdown 
-                    targetDays={[1, 6]} 
-                    targetHour={20} 
-                    colorClass="text-purple-700" 
-                    variant="light"
-                  />
-                </div>
-
-
                 {/* Version Mobile des Réseaux Sociaux (Mauve) */}
                 <div className="flex lg:hidden items-center justify-center gap-3 pt-3">
                   <span className="text-xs font-mono text-purple-700 font-bold">Réseaux &amp; Contact :</span>
@@ -530,32 +504,6 @@ export function CleanLightLanding() {
                     Toutes les filières CPGE
                   </span>
                 </div>
-
-                {/* Contour de Séance Professionnel */}
-                <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
-                  <div className="flex items-center justify-between mb-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="relative flex h-2.5 w-2.5">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 ring-2 ring-emerald-300" />
-                      </span>
-                      <span className="text-xs font-mono font-bold tracking-wide text-slate-800">
-                        Prochaine séance Live
-                      </span>
-                    </div>
-                    <span className="text-[11px] font-mono font-bold text-amber-950 bg-white border border-amber-200 px-2.5 py-0.5 rounded-full shadow-2xs">
-                      Mardi &amp; Jeudi 20h
-                    </span>
-                  </div>
-
-                  <SessionCountdown 
-                    targetDays={[2, 4]} 
-                    targetHour={20} 
-                    colorClass="text-amber-900" 
-                    variant="light"
-                  />
-                </div>
-
 
                 {/* Version Mobile des Réseaux Sociaux (Ambre & Orange) */}
                 <div className="flex lg:hidden items-center justify-center gap-3 pt-3">
@@ -712,6 +660,9 @@ export function CleanLightLanding() {
 
       {/* Carrousel Continu du Syllabus en Direct */}
       <LogoMarquee variant="light" />
+
+      {/* Aperçu de la plateforme : 8 captures en 4 onglets */}
+      <PlatformShowcase />
 
       {/* ========================================================================= */}
       {/* 3. TARIFS & INSCRIPTIONS (STAGE 3 ÉPURÉ)                                  */}
