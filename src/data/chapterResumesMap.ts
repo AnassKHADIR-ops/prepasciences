@@ -1,6 +1,6 @@
 /**
  * Correspondance entre les chapitres de la plateforme et les 33 résumés PDF
- * individuels découpés depuis le mémento de 224 pages (`public/resumes/*.pdf`).
+ * individuels découpés depuis le mémento de 224 pages (`private/resumes/*.pdf`).
  *
  * Chaque étudiant ouvre ainsi uniquement les 4 à 10 pages de SON chapitre
  * (et le professeur peut librement modifier ou supprimer chaque fiche par filière).

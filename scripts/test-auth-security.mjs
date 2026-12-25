@@ -213,6 +213,19 @@ signIn({ ...student, email: "eddams@prepasciences.ma" });
 row = null;
 check("Admin principal : accès sans ligne en base", (await sec.getServerSession())?.role === "admin");
 
+// Fiches résumé : réservées aux comptes actifs
+const fiches = await import(toModule(path.join(root, "src/app/resumes/[file]/route.ts")));
+const getFiche = (file) => fiches.GET(new Request("http://localhost/resumes/x"), { params: Promise.resolve({ file }) });
+globalThis.__cookie = undefined;
+check("Fiche PDF refusée sans compte", (await getFiche("chimie-01-molecules-solvants.pdf")).status === 401);
+signIn(student);
+row = { ...student, status: "suspended" };
+check("Fiche PDF refusée à un élève suspendu", (await getFiche("chimie-01-molecules-solvants.pdf")).status === 401);
+row = student;
+const pdf = await getFiche("chimie-01-molecules-solvants.pdf");
+check("Fiche PDF servie à un élève actif", pdf.status === 200 && (await pdf.text()).startsWith("%PDF-"));
+check("Fiche PDF : chemin hors dossier refusé", (await getFiche("../../.env.local")).status === 404);
+
 Object.assign(process.env, savedEnv);
 fs.rmSync(tmpDir, { recursive: true, force: true });
 

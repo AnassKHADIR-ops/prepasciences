@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   // pdf.js (extraction de texte serveur pour la recherche de pages de l'agent
   // IA) doit rester externe au bundle : imports dynamiques Node uniquement.
   serverExternalPackages: ["pdfjs-dist"],
+  // Les fiches protégées sont lues sur disque par la route /resumes/[file].
+  outputFileTracingIncludes: { "/resumes/*": ["./private/resumes/**/*"] },
   compress: true,
   poweredByHeader: false,
   reactStrictMode: true,
