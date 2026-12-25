@@ -7,7 +7,6 @@ import {
   getClientIp,
   isRowDeleted,
   isServerAdminEmail,
-  mapRowToSafeProfile,
   parseServerNotes,
   SupabaseProfileRow,
 } from "@/lib/server/authSecurity";
@@ -95,11 +94,8 @@ export async function POST(req: Request) {
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      code,
-      student: mapRowToSafeProfile(row),
-    });
+    // Le code ne sort que par le tableau de bord professeur, jamais vers le demandeur.
+    return NextResponse.json({ success: true });
   } catch (err) {
     console.error("[API /api/auth/reset-request] error:", err);
     return NextResponse.json(

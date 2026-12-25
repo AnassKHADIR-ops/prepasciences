@@ -27,6 +27,9 @@ fs.writeFileSync(
   "export class NextResponse { static json(body, init) { return { body, status: init?.status ?? 200 }; } }\n"
 );
 
+const supabaseStub = path.join(tmpDir, "supabase-admin.mjs");
+fs.writeFileSync(supabaseStub, "export function getServerSupabase() { return { client: globalThis.__fakeSupabase }; }\n");
+
 const cache = new Map();
 function hash(v) {
   let h = 0;
@@ -46,6 +49,7 @@ function toModule(absPath) {
   const mapSpec = (spec) => {
     if (spec === "next/headers") return pathToFileURL(nextHeadersStub).href;
     if (spec === "next/server") return pathToFileURL(nextServerStub).href;
+    if (spec === "@/lib/server/supabaseAdmin") return pathToFileURL(supabaseStub).href;
     if (!spec.startsWith("@/") && !spec.startsWith(".")) return spec;
     let target = spec.startsWith("@/") ? path.join(root, "src", spec.slice(2)) : path.resolve(path.dirname(absPath), spec);
     for (const ext of ["", ".ts", ".tsx", "/index.ts"]) {
@@ -163,6 +167,22 @@ for (let i = 1; i <= 5; i++) {
   if (!res.allowed && !blockedAt) blockedAt = i;
 }
 check("checkRateLimit bloque après le seuil (3)", blockedAt === 4, `bloqué à la tentative ${blockedAt}`);
+
+// Mot de passe oublié : le code ne doit jamais revenir à celui qui le demande
+let saved = "";
+globalThis.__fakeSupabase = {
+  from: () => ({
+    select: () => ({ ilike: () => ({ limit: async () => ({ data: [{ id: "1", email: "eleve@test.ma", full_name: "Eleve Test", phone: "+212600000001", notes: "{}" }] }) }) }),
+    update: (patch) => ({ eq: async () => { saved = patch.notes; return {}; } }),
+  }),
+};
+const resetRoute = await import(toModule(path.join(root, "src/app/api/auth/reset-request/route.ts")));
+const resetRes = await resetRoute.POST(
+  new Request("http://localhost/api/auth/reset-request", { method: "POST", body: JSON.stringify({ email: "eleve@test.ma" }) })
+);
+const savedCode = JSON.parse(saved || "{}").resetCode;
+check("reset-request enregistre un code à 6 chiffres", /^\d{6}$/.test(savedCode || ""));
+check("reset-request ne renvoie ni le code ni le profil", JSON.stringify(resetRes.body) === '{"success":true}', JSON.stringify(Object.keys(resetRes.body)));
 
 Object.assign(process.env, savedEnv);
 fs.rmSync(tmpDir, { recursive: true, force: true });

@@ -55,7 +55,6 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
 
   // États spécifiques pour la réinitialisation de mot de passe par validation WhatsApp
   const [resetCode, setResetCode] = useState("");
-  const [generatedCode, setGeneratedCode] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -88,7 +87,6 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
     }
     if (newMode === "forgot") {
       setResetStep(1);
-      setGeneratedCode(null);
     }
   };
 
@@ -213,12 +211,9 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
     try {
       const res = await requestPasswordResetCode(email.trim());
       setIsLoading(false);
-      if (res.success && res.code) {
-        setGeneratedCode(res.code);
+      if (res.success) {
         setResetStep(2);
-        setSuccessMessage(
-          `Code de sécurité généré avec succès (${res.code}). Envoyez-le à votre professeur via WhatsApp pour validation rapide.`
-        );
+        setSuccessMessage("Demande enregistrée. Demandez votre code à votre professeur via WhatsApp.");
       } else {
         setErrorMessage(res.error || "Impossible de générer le code pour cette adresse.");
       }
@@ -235,7 +230,7 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
     setSuccessMessage(null);
 
     if (!resetCode.trim()) {
-      setErrorMessage("Veuillez renseigner le code de sécurité reçu ou affiché.");
+      setErrorMessage("Veuillez renseigner le code de sécurité reçu de votre professeur.");
       return;
     }
 
@@ -825,30 +820,27 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
                           <span>Génération du code...</span>
                         </span>
                       ) : (
-                        "Générer le code de sécurité WhatsApp"
+                        "Demander un code de sécurité"
                       )}
                     </button>
                   </form>
                 ) : (
-                  /* Étape 2 : Affichage du code, boutons WhatsApp directs et saisie du nouveau mot de passe */
+                  /* Étape 2 : boutons WhatsApp directs et saisie du nouveau mot de passe */
                   <form onSubmit={handleConfirmResetPassword} className="space-y-4 animate-fadeIn">
-                    {/* Bloc Code généré */}
+                    {/* Demande du code au professeur */}
                     <div className="p-4 rounded-2xl bg-cyan-950/40 border border-cyan-400/40 text-center space-y-2">
                       <span className="text-[10px] font-mono uppercase tracking-widest text-cyan-300 font-bold">
-                        Votre code de validation
+                        Demandez votre code
                       </span>
-                      <div className="text-2xl sm:text-3xl font-black font-mono tracking-widest text-white selection:bg-cyan-400 selection:text-slate-950">
-                        {generatedCode}
-                      </div>
                       <p className="text-[11px] text-slate-300">
-                        Code valable pendant 15 minutes. Envoyez-le à votre professeur pour validation :
+                        Code valable pendant 15 minutes. Votre professeur vous l&apos;envoie sur le numéro de votre compte :
                       </p>
 
                       {/* Boutons WhatsApp Directs avec le message pré-rempli */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                         <a
                           href={`https://wa.me/212659041407?text=${encodeURIComponent(
-                            `Bonjour Pr. Anass Khadir,\n\nJ'ai oublié mon mot de passe sur la plateforme Prépasciences CPGE.\nEmail : ${email.trim()}\nCode de validation : ${generatedCode}\n\nPourriez-vous s'il vous plaît valider ma réinitialisation ?\nMerci !`
+                            `Bonjour Pr. Anass Khadir,\n\nJ'ai oublié mon mot de passe sur la plateforme Prépasciences CPGE.\nEmail : ${email.trim()}\n\nPouvez-vous m'envoyer mon code de validation ?\nMerci !`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -860,7 +852,7 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
 
                         <a
                           href={`https://wa.me/212721729799?text=${encodeURIComponent(
-                            `Bonjour Pr. Hassan Eddams,\n\nJ'ai oublié mon mot de passe sur la plateforme Prépasciences CPGE.\nEmail : ${email.trim()}\nCode de validation : ${generatedCode}\n\nPourriez-vous s'il vous plaît valider ma réinitialisation ?\nMerci !`
+                            `Bonjour Pr. Hassan Eddams,\n\nJ'ai oublié mon mot de passe sur la plateforme Prépasciences CPGE.\nEmail : ${email.trim()}\n\nPouvez-vous m'envoyer mon code de validation ?\nMerci !`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -883,7 +875,7 @@ export function AuthSplitScreen({ initialMode = "login" }: AuthSplitScreenProps)
                           type="text"
                           required
                           maxLength={6}
-                          placeholder={generatedCode || "123456"}
+                          placeholder="123456"
                           value={resetCode}
                           onChange={(e) => setResetCode(e.target.value)}
                           className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-900/90 border border-white/10 rounded-xl text-white font-mono tracking-widest placeholder:text-slate-600 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 outline-hidden transition-all"

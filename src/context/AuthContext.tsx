@@ -89,8 +89,6 @@ interface AuthContextType {
   refreshUsersFromCloud: () => Promise<UserProfile[]>;
   requestPasswordResetCode: (email: string) => Promise<{
     success: boolean;
-    code?: string;
-    student?: UserProfile;
     error?: string;
   }>;
   confirmPasswordReset: (

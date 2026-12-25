@@ -513,8 +513,6 @@ export async function deleteStudent(
 // ── Récupération de mot de passe étudiant (côté serveur) ──
 export async function requestPasswordReset(email: string): Promise<{
   success: boolean;
-  code?: string;
-  student?: UserProfile;
   error?: string;
 }> {
   try {
@@ -524,19 +522,10 @@ export async function requestPasswordReset(email: string): Promise<{
       credentials: "same-origin",
       body: JSON.stringify({ email }),
     });
-    const payload = await parseJsonSafe<{
-      success?: boolean;
-      code?: string;
-      student?: UserProfile;
-      error?: string;
-    }>(res);
+    const payload = await parseJsonSafe<{ success?: boolean; error?: string }>(res);
 
     if (res.ok && payload?.success) {
-      return {
-        success: true,
-        code: payload.code,
-        student: payload.student ? sanitizeClientProfile(payload.student) : undefined,
-      };
+      return { success: true };
     }
     return {
       success: false,
