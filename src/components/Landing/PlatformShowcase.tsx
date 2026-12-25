@@ -1,205 +1,257 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import Image, { type StaticImageData } from "next/image";
+import React from "react";
 import Link from "next/link";
-import { ArrowRight, RefreshCw } from "lucide-react";
-import cours from "@/assets/apercu/cours.png";
-import bibliotheque from "@/assets/apercu/bibliotheque.png";
-import videos from "@/assets/apercu/videos.png";
-import td from "@/assets/apercu/td.png";
-import concours from "@/assets/apercu/concours.png";
-import suivi from "@/assets/apercu/suivi.png";
-import assistant from "@/assets/apercu/assistant.png";
-import contact from "@/assets/apercu/contact.png";
+import { ArrowRight, Check, MessageCircle, ShieldCheck } from "lucide-react";
+import { ShowcaseCube3D, type CubeScreen } from "@/components/Landing/ShowcaseCube3D";
 
-type Screen = { img: StaticImageData; title: string; text: string };
-type Pair = [Screen, Screen];
+// Captures Physique-Chimie (Pr. Hassan Eddams)
+import pcPortail from "@/assets/apercu/portail.png";
+import pcCours from "@/assets/apercu/cours.png";
+import pcBibliotheque from "@/assets/apercu/bibliotheque.png";
+import pcVideos from "@/assets/apercu/videos.png";
+import pcTd from "@/assets/apercu/td.png";
+import pcConcours from "@/assets/apercu/concours.png";
+import pcProgramme from "@/assets/apercu/programme.png";
+import pcSuivi from "@/assets/apercu/suivi.png";
+import pcAssistant from "@/assets/apercu/assistant.png";
+import pcContact from "@/assets/apercu/contact.png";
 
-const GROUPS: { label: string; screens: Pair }[] = [
-  {
-    label: "Comprendre",
-    screens: [
-      { img: cours, title: "Cours & fiches", text: "Le cours complet. La fiche pour la veille du DS." },
-      { img: bibliotheque, title: "Bibliothèque de références", text: "Les références de la prépa, à portée de clic." },
-    ],
-  },
-  {
-    label: "S'entraîner",
-    screens: [
-      { img: videos, title: "Vidéos & annales", text: "Revoyez la séance, attaquez le sujet." },
-      { img: td, title: "TD & corrigés", text: "Cherchez d'abord. Comparez ensuite." },
-    ],
-  },
-  {
-    label: "Concours",
-    screens: [
-      { img: concours, title: "Concours CPGE", text: "CNC, Mines, Centrale, CCINP : triés par thème." },
-      { img: suivi, title: "Mon suivi", text: "Sachez quoi retravailler avant le jour J." },
-    ],
-  },
-  {
-    label: "Entraide",
-    screens: [
-      { img: assistant, title: "Assistant IA", text: "Une photo de l'exercice, une piste tout de suite." },
-      { img: contact, title: "Contact direct profs", text: "Votre essai, lu par votre professeur." },
-    ],
-  },
+// Captures Mathématiques (Pr. Anass Khadir)
+import mPortail from "@/assets/apercu-maths/portail.png";
+import mParcours from "@/assets/apercu-maths/parcours.png";
+import mProgramme from "@/assets/apercu-maths/programme.png";
+import mFiches from "@/assets/apercu-maths/fiches.png";
+import mVideos from "@/assets/apercu-maths/videos.png";
+import mTd from "@/assets/apercu-maths/td.png";
+import mBanque from "@/assets/apercu-maths/banque.png";
+import mQcm from "@/assets/apercu-maths/qcm.png";
+import mSuivi from "@/assets/apercu-maths/suivi.png";
+import mMentor from "@/assets/apercu-maths/mentor.png";
+import mContact from "@/assets/apercu-maths/contact.png";
+
+const PC_SCREENS: CubeScreen[] = [
+  { img: pcPortail, title: "Votre portail" },
+  { img: pcCours, title: "Cours & fiches" },
+  { img: pcBibliotheque, title: "Bibliothèque" },
+  { img: pcVideos, title: "Vidéos & annales" },
+  { img: pcTd, title: "TD & corrigés" },
+  { img: pcConcours, title: "Concours CPGE" },
+  { img: pcProgramme, title: "Programme officiel" },
+  { img: pcSuivi, title: "Mon suivi" },
+  { img: pcAssistant, title: "Assistant IA" },
+  { img: pcContact, title: "Contact direct prof" },
 ];
 
-/** Deux écrans recto verso : un clic retourne la carte. */
-function FlipCard({ screens, hint, onHinted }: { screens: Pair; hint: boolean; onHinted: () => void }) {
-  const [flipped, setFlipped] = useState(false);
-  const shown = flipped ? 1 : 0;
-  const card = useRef<HTMLDivElement>(null);
+const MATHS_SCREENS: CubeScreen[] = [
+  { img: mPortail, title: "Portail Maths" },
+  { img: mParcours, title: "Parcours CPGE" },
+  { img: mProgramme, title: "Programme interactif" },
+  { img: mFiches, title: "Cours & fiches PDF" },
+  { img: mVideos, title: "Replays HD" },
+  { img: mTd, title: "TD & DL corrigés" },
+  { img: mBanque, title: "Banque d'annales" },
+  { img: mQcm, title: "Mode concours QCM" },
+  { img: mSuivi, title: "Suivi & maîtrise" },
+  { img: mMentor, title: "Mentor IA Maths" },
+  { img: mContact, title: "Contact Pr. Khadir" },
+];
 
-  // Une seule fois : 3 s après que la carte est à l'écran, elle se retourne d'elle-même
-  // pour montrer qu'il y a un verso. Un clic avant annule.
-  useEffect(() => {
-    const el = card.current;
-    if (!hint || !el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let timer: number | undefined;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        window.clearTimeout(timer);
-        if (!entry.isIntersecting) return;
-        timer = window.setTimeout(() => {
-          setFlipped(true);
-          onHinted();
-        }, 3000);
-      },
-      { threshold: 0.5 }
-    );
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      window.clearTimeout(timer);
-    };
-  }, [hint, onHinted]);
+const PC_WHATSAPP =
+  "https://wa.me/212721729799?text=Bonjour%20Professeur%20Hassan%20Eddams,%20je%20souhaite%20m'inscrire%20%C3%A0%20l'offre%20Ressources%20Physique%20sans%20Live%20(400%20DH%2Fan)";
+const MATHS_WHATSAPP =
+  "https://wa.me/212659041407?text=Bonjour%20Professeur%20Anass%20Khadir,%20je%20souhaite%20m'inscrire%20%C3%A0%20l'offre%20Ressources%20Maths%20sans%20Live%20(400%20DH%2Fan)";
+const MATHS_PLATFORM_URL = "https://quiz.anasskhadir.com/";
 
-  const flip = () => {
-    setFlipped((f) => !f);
-    onHinted(); // l'élève a la main : plus aucun retournement automatique
-  };
+const PC_FEATURES = [
+  "Cours & polycopiés Pr. Eddams",
+  "Replays vidéo & résumés PDF",
+  "Annales CNC, Mines, Centrale, CCINP",
+  "Suivi, IA & contact direct prof",
+];
 
-  return (
-    <>
-      <div ref={card} className="perspective-distant">
-        <div
-          onClick={flip}
-          className={`grid cursor-pointer transform-3d motion-safe:transition-transform motion-safe:duration-700 ${flipped ? "rotate-y-180" : ""}`}
-        >
-          {screens.map((s, i) => (
-            <figure
-              key={s.title}
-              inert={shown !== i}
-              className={`[grid-area:1/1] backface-hidden rounded-3xl border border-slate-200 bg-white p-3 shadow-sm ${i === 1 ? "rotate-y-180" : ""}`}
-            >
-              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#F6F7FA]">
-                <Image
-                  src={s.img}
-                  alt={`Écran « ${s.title} » de la plateforme PrépaSciences`}
-                  fill
-                  sizes="(min-width: 768px) 650px, 100vw"
-                  className="object-contain"
-                />
-              </div>
-              <figcaption className="px-2 pt-4 pb-2">
-                <h3 className="font-display text-lg font-bold text-[#162A4A]">{s.title}</h3>
-                <p className="mt-1 text-sm sm:text-base text-slate-600">{s.text}</p>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      </div>
-      <div className="mt-4 text-center">
-        <button
-          type="button"
-          onClick={flip}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-[#5B21B6] cursor-pointer hover:border-[#5B21B6]"
-        >
-          <RefreshCw className="h-4 w-4" aria-hidden="true" />
-          Retourner : {screens[1 - shown].title}
-        </button>
-      </div>
-    </>
-  );
-}
+const MATHS_FEATURES = [
+  "Cours, fiches & TD/DL corrigés",
+  "Replays HD & programme interactif",
+  "QCM chronométrés & annales concours",
+  "Suivi, Mentor IA & Pr. Khadir",
+];
 
 export function PlatformShowcase() {
-  const [active, setActive] = useState(0);
-  const [hint, setHint] = useState(true);
-  const stopHint = useCallback(() => setHint(false), []);
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    const next = (active + step + GROUPS.length) % GROUPS.length;
-    setActive(next);
-    document.getElementById(`apercu-tab-${next}`)?.focus();
-  };
-
   return (
     <section
       id="apercu"
       aria-labelledby="apercu-titre"
-      className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-[1120px] mx-auto"
+      className="relative overflow-x-clip py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-[1380px] mx-auto scroll-mt-16"
     >
-      <h2
-        id="apercu-titre"
-        className="font-display text-center text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0F172A] text-balance"
-      >
-        Tout ce qu&apos;il faut entre le cours et le concours
-      </h2>
-
-      <div
-        role="tablist"
-        aria-label="Aperçu de la plateforme"
-        onKeyDown={onKeyDown}
-        className="relative mt-8 mx-auto grid max-w-xl grid-cols-4 rounded-full border border-slate-200 bg-white p-1"
-      >
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/4)] rounded-full bg-[#5B21B6] motion-safe:transition-transform motion-safe:duration-300"
-          style={{ transform: `translateX(${active * 100}%)` }}
-        />
-        {GROUPS.map((g, i) => (
-          <button
-            key={g.label}
-            id={`apercu-tab-${i}`}
-            type="button"
-            role="tab"
-            aria-selected={active === i}
-            aria-controls="apercu-panneau"
-            tabIndex={active === i ? 0 : -1}
-            onClick={() => setActive(i)}
-            className="relative z-10 min-h-11 rounded-full px-1 text-xs sm:text-sm font-semibold text-slate-600 cursor-pointer transition-colors aria-selected:text-white"
-          >
-            {g.label}
-          </button>
-        ))}
-      </div>
-
-      {/* key : la carte revient sur sa face avant à chaque changement d'onglet */}
-      <div
-        key={active}
-        id="apercu-panneau"
-        role="tabpanel"
-        aria-labelledby={`apercu-tab-${active}`}
-        className="mt-8 mx-auto max-w-2xl motion-safe:animate-[apercu-in_0.4s_ease-out]"
-      >
-        <FlipCard screens={GROUPS[active].screens} hint={hint} onHinted={stopHint} />
-      </div>
-
-      <div className="mt-10 text-center">
-        <Link
-          href="/inscription"
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#162A4A] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#5B21B6]"
+      {/* En-tête épuré */}
+      <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
+        <h2
+          id="apercu-titre"
+          className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-[-0.03em] text-[#0F172A] text-balance"
         >
-          Demander mon accès
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
+          Deux plateformes, un seul objectif
+        </h2>
+      </div>
+
+      {/* ================================================================= */}
+      {/* 1. PHYSIQUE-CHIMIE : CUBE À GAUCHE · TARIF À DROITE               */}
+      {/* ================================================================= */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <div className="lg:col-span-7">
+          <ShowcaseCube3D
+            screens={PC_SCREENS}
+            accent="violet"
+            lightFrom="left"
+            initialBagOffset={0}
+            label="Aperçu interactif de la plateforme Physique-Chimie du Pr. Hassan Eddams"
+          />
+        </div>
+
+        <article className="lg:col-span-5 rounded-[2rem] border border-purple-200/70 bg-white p-7 sm:p-9 shadow-[0_20px_60px_-24px_rgba(91,33,182,0.18)] flex flex-col justify-between gap-7">
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center rounded-full bg-purple-50 border border-purple-200/80 px-3 py-1 text-[11px] font-mono font-bold uppercase tracking-wide text-purple-800">
+                Physique-Chimie · Pr. Eddams
+              </span>
+              <span className="text-[11px] font-mono font-semibold text-slate-500">
+                Sans Live
+              </span>
+            </div>
+
+            <div>
+              <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
+                Ressources PC
+              </h3>
+              <p className="mt-1 text-sm text-slate-500">
+                MP · PSI · PC · TSI · PT
+              </p>
+            </div>
+
+            <div className="flex items-baseline gap-2">
+              <span className="font-mono text-5xl sm:text-[3.4rem] font-black tracking-tight text-[#0F172A]">
+                400
+              </span>
+              <span className="font-mono text-xl font-bold text-[#5B21B6]">DH</span>
+              <span className="font-mono text-sm font-semibold text-slate-400">/ an</span>
+            </div>
+
+            <ul className="space-y-3 pt-5 border-t border-slate-100 text-sm text-slate-700">
+              {PC_FEATURES.map((feat) => (
+                <li key={feat} className="flex items-center gap-3">
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-purple-100 text-purple-700">
+                    <Check className="h-3.5 w-3.5 stroke-[2.8]" aria-hidden="true" />
+                  </span>
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            <a
+              href={PC_WHATSAPP}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#162A4A] px-4 py-3.5 text-sm font-bold text-white whitespace-nowrap shadow-sm transition-colors hover:bg-[#5B21B6]"
+            >
+              <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Accéder en PC · 400 DH/an
+            </a>
+            <Link
+              href="/inscription"
+              className="group inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-purple-50/70 px-4 py-3 text-sm font-semibold text-purple-900 whitespace-nowrap ring-1 ring-purple-200/80 transition-colors hover:bg-purple-100/80"
+            >
+              <span>Demander 3 jours d&apos;essai</span>
+              <ArrowRight className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+            </Link>
+            <p className="mt-1 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-emerald-700">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Satisfait ou remboursé (remboursement complet)
+            </p>
+          </div>
+        </article>
+      </div>
+
+      {/* ================================================================= */}
+      {/* 2. MATHÉMATIQUES : TARIF À GAUCHE · CUBE À DROITE (MIROIR)        */}
+      {/* ================================================================= */}
+      <div className="mt-14 sm:mt-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <article className="order-2 lg:order-1 lg:col-span-5 rounded-[2rem] border border-amber-200/80 bg-white p-7 sm:p-9 shadow-[0_20px_60px_-24px_rgba(22,42,74,0.16)] flex flex-col justify-between gap-7">
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200/80 px-3 py-1 text-[11px] font-mono font-bold uppercase tracking-wide text-amber-900">
+                Maths · Pr. Khadir
+              </span>
+              <span className="text-[11px] font-mono font-semibold text-slate-500">
+                Sans Live
+              </span>
+            </div>
+
+            <div>
+              <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
+                Ressources Maths
+              </h3>
+              <p className="mt-1 text-sm text-slate-500">
+                MPSI · MP · PCSI · PSI · TSI · ECS · ECT
+              </p>
+            </div>
+
+            <div className="flex items-baseline gap-2">
+              <span className="font-mono text-5xl sm:text-[3.4rem] font-black tracking-tight text-[#0F172A]">
+                400
+              </span>
+              <span className="font-mono text-xl font-bold text-amber-600">DH</span>
+              <span className="font-mono text-sm font-semibold text-slate-400">/ an</span>
+            </div>
+
+            <ul className="space-y-3 pt-5 border-t border-slate-100 text-sm text-slate-700">
+              {MATHS_FEATURES.map((feat) => (
+                <li key={feat} className="flex items-center gap-3">
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-700">
+                    <Check className="h-3.5 w-3.5 stroke-[2.8]" aria-hidden="true" />
+                  </span>
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            <a
+              href={MATHS_WHATSAPP}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3.5 text-sm font-bold text-amber-950 whitespace-nowrap shadow-2xs transition-colors hover:bg-amber-100"
+            >
+              <MessageCircle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+              Accéder en Maths · 400 DH/an
+            </a>
+            <a
+              href={MATHS_PLATFORM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-50/70 px-4 py-3 text-sm font-semibold text-[#162A4A] whitespace-nowrap ring-1 ring-blue-200/80 transition-colors hover:bg-blue-100/80"
+            >
+              <span>Demander 3 jours d&apos;essai</span>
+              <ArrowRight className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+            </a>
+            <p className="mt-1 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-emerald-700">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Satisfait ou remboursé (remboursement complet)
+            </p>
+          </div>
+        </article>
+
+        <div className="order-1 lg:order-2 lg:col-span-7">
+          <ShowcaseCube3D
+            screens={MATHS_SCREENS}
+            accent="sapphire"
+            lightFrom="right"
+            initialBagOffset={0}
+            label="Aperçu interactif de la plateforme Mathématiques du Pr. Anass Khadir"
+          />
+        </div>
       </div>
     </section>
   );

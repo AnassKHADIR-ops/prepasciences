@@ -2719,5 +2719,30 @@ progress.ps-linear-progress::-moz-progress-bar {
 }
 
 @keyframes apercu-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+@keyframes apercu-beam {
+  0%, 100% {
+    opacity: 0.72;
+    transform: rotate(-18deg) translate3d(-3%, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: rotate(-13deg) translate3d(4%, 2%, 0) scale(1.05);
+  }
+}
+
+@keyframes apercu-beam-right {
+  0%, 100% {
+    opacity: 0.72;
+    transform: rotate(18deg) translate3d(3%, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: rotate(13deg) translate3d(-4%, 2%, 0) scale(1.05);
+  }
 }

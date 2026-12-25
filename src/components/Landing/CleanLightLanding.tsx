@@ -688,7 +688,7 @@ export function CleanLightLanding() {
       {/* Carrousel Continu du Syllabus en Direct */}
       <LogoMarquee variant="light" />
 
-      {/* Aperçu de la plateforme : 8 captures en 4 onglets */}
+      {/* Aperçu interactif des deux plateformes : PC (cube gauche + tarif) & Maths (tarif + cube droite) + Pack Double */}
       <PlatformShowcase />
 
       {/* ========================================================================= */}
@@ -1143,25 +1143,6 @@ export function CleanLightLanding() {
 
         </div>
 
-        {/* Passerelle retour vers les Séances Live */}
-        <div className="mt-7 max-w-4xl mx-auto rounded-2xl border border-slate-200 bg-white px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left shadow-2xs">
-          <div className="space-y-0.5">
-            <p className="text-sm font-bold text-[#162A4A]">
-              Envie d&apos;assister aux séances Live interactives + suivi WhatsApp 7j/7 ?
-            </p>
-            <p className="text-xs text-slate-600">
-              Notre formule Live hebdomadaire en Maths est disponible à <strong className="text-[#162A4A]">300 DH / mois</strong>.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setPricingMode("live")}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#162A4A] hover:bg-purple-800 text-white text-xs font-bold whitespace-nowrap transition-colors shadow-xs cursor-pointer"
-          >
-            <span>Voir la formule Live Maths</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
         </div>
         </div>
       </section>
