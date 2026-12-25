@@ -21,7 +21,7 @@ const tmpDir = fs.mkdtempSync(path.join(root, "node_modules", ".ps-sec-"));
 // Stubs minimaux pour next/headers & next/server (non appelés par les fonctions pures testées)
 const nextHeadersStub = path.join(tmpDir, "next-headers.mjs");
 const nextServerStub = path.join(tmpDir, "next-server.mjs");
-fs.writeFileSync(nextHeadersStub, "export async function cookies() { return { get() { return undefined; } }; }\n");
+fs.writeFileSync(nextHeadersStub, "export async function cookies() { return { get() { return globalThis.__cookie ? { value: globalThis.__cookie } : undefined; } }; }\n");
 fs.writeFileSync(
   nextServerStub,
   "export class NextResponse { static json(body, init) { return { body, status: init?.status ?? 200 }; } }\n"
@@ -183,6 +183,35 @@ const resetRes = await resetRoute.POST(
 const savedCode = JSON.parse(saved || "{}").resetCode;
 check("reset-request enregistre un code à 6 chiffres", /^\d{6}$/.test(savedCode || ""));
 check("reset-request ne renvoie ni le code ni le profil", JSON.stringify(resetRes.body) === '{"success":true}', JSON.stringify(Object.keys(resetRes.body)));
+
+// Un compte suspendu, expiré ou supprimé perd l'accès tout de suite, même avec un cookie encore valide
+process.env.AUTH_SESSION_SECRET = "secret-de-test-1234567890";
+let row;
+globalThis.__fakeSupabase = {
+  rpc: async () => ({ error: null }),
+  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: row, error: null }) }) }) }),
+};
+const student = { id: "1", email: "eleve@test.ma", full_name: "Eleve Test", role: "student", status: "active", notes: "{}" };
+const signIn = (r) => { globalThis.__cookie = sec.createSessionToken(sec.mapRowToSafeProfile(r)); };
+signIn(student);
+for (const [label, current, allowed] of [
+  ["élève actif", student, true],
+  ["élève suspendu", { ...student, status: "suspended" }, false],
+  ["essai expiré", { ...student, trial_expires_at: "2020-01-01T00:00:00Z" }, false],
+  ["compte supprimé", { ...student, notes: '{"deleted":true}' }, false],
+  ["compte effacé de la base", null, false],
+]) {
+  row = current;
+  const session = await sec.getServerSession();
+  check(`Session ${label} : ${allowed ? "acceptée" : "refusée"}`, Boolean(session) === allowed);
+}
+const teacher = { ...student, id: "2", email: "prof@test.ma", role: "teacher" };
+signIn(teacher);
+row = { ...teacher, role: "student" };
+check("Professeur rétrogradé : rôle relu en base", (await sec.getServerSession())?.role === "student");
+signIn({ ...student, email: "eddams@prepasciences.ma" });
+row = null;
+check("Admin principal : accès sans ligne en base", (await sec.getServerSession())?.role === "admin");
 
 Object.assign(process.env, savedEnv);
 fs.rmSync(tmpDir, { recursive: true, force: true });

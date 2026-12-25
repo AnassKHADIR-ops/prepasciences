@@ -12,6 +12,7 @@ import {
 import { DEFAULT_TRACK, type TrackId } from "@/lib/tracks";
 import { isMissingTrialColumnError, isTrialExpired } from "@/lib/trials";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getServerSupabase } from "@/lib/server/supabaseAdmin";
 
 export type { ServerSecurityStatus };
 
@@ -558,10 +559,33 @@ export function clearSessionCookie(res: NextResponse, req?: Request): void {
   });
 }
 
-export async function getServerSession(): Promise<UserProfile | null> {
+/** Contenu du cookie signé, sans relecture de la base. Préférer `getServerSession`. */
+export async function getCookieSession(): Promise<UserProfile | null> {
   const cookieStore = await cookies();
   const raw = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   return verifySessionToken(raw);
+}
+
+/**
+ * Session revérifiée en base : un compte suspendu, expiré ou supprimé perd
+ * l'accès immédiatement, sans attendre la fin du cookie (7 jours).
+ */
+export async function getServerSession(): Promise<UserProfile | null> {
+  const session = await getCookieSession();
+  // Les comptes professeurs principaux vivent dans l'environnement, pas en base.
+  if (!session || isServerAdminEmail(session.email)) return session;
+
+  const { client } = getServerSupabase();
+  if (!client) return session;
+  const { data, error } = await client.from("profiles").select("*").eq("id", session.id).maybeSingle();
+  // Base injoignable : on garde le cookie, comme /api/auth/me.
+  if (error) return session;
+
+  const row = data as SupabaseProfileRow | null;
+  if (!row || isRowDeleted(row)) return null;
+  const user = mapRowToSafeProfile(row);
+  if (user.status === "suspended" || (user.role === "student" && user.status !== "active")) return null;
+  return user;
 }
 
 export async function requireAdminSession(): Promise<

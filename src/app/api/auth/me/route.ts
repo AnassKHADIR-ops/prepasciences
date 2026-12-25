@@ -3,7 +3,7 @@ import { getServerSupabase } from "@/lib/server/supabaseAdmin";
 import {
   clearSessionCookie,
   getSecurityStatus,
-  getServerSession,
+  getCookieSession,
   isRowDeleted,
   isServerAdminEmail,
   mapRowToSafeProfile,
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    const session = await getServerSession();
+    const session = await getCookieSession();
     if (!session) {
       return NextResponse.json({ user: null });
     }
