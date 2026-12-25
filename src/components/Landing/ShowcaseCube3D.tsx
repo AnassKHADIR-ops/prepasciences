@@ -307,19 +307,19 @@ const ACCENT_STYLES: Record<
   }
 > = {
   violet: {
-    beamPrimary: "from-violet-400/22 via-purple-300/10 to-transparent",
-    beamSecondary: "from-indigo-300/16 via-violet-200/8 to-transparent",
-    halo: "bg-[radial-gradient(circle,rgba(124,58,237,0.16)_0%,rgba(91,33,182,0.06)_45%,transparent_72%)]",
-    floorGlow: "bg-[#162A4A]/42",
+    beamPrimary: "bg-[radial-gradient(ellipse_50%_55%_at_50%_20%,rgba(139,92,246,0.22),rgba(192,132,252,0.08)_45%,transparent_75%)]",
+    beamSecondary: "bg-[radial-gradient(ellipse_45%_50%_at_50%_25%,rgba(129,140,248,0.16),transparent_72%)]",
+    halo: "bg-[radial-gradient(circle,rgba(124,58,237,0.16)_0%,rgba(91,33,182,0.05)_46%,transparent_72%)]",
+    floorGlow: "bg-[radial-gradient(ellipse_at_center,rgba(22,42,74,0.34)_0%,rgba(22,42,74,0.12)_45%,transparent_72%)]",
     pillBorder: "ring-1 ring-[#5B21B6]/15 bg-white/95 shadow-[0_8px_24px_-10px_rgba(91,33,182,0.22)]",
     pillText: "from-[#162A4A] via-[#5B21B6] to-[#162A4A]",
     glint: "via-violet-100/80",
   },
   sapphire: {
-    beamPrimary: "from-sky-400/22 via-blue-300/10 to-transparent",
-    beamSecondary: "from-amber-200/18 via-sky-200/8 to-transparent",
-    halo: "bg-[radial-gradient(circle,rgba(37,99,235,0.15)_0%,rgba(56,189,248,0.06)_45%,transparent_72%)]",
-    floorGlow: "bg-[#162A4A]/42",
+    beamPrimary: "bg-[radial-gradient(ellipse_50%_55%_at_50%_20%,rgba(56,189,248,0.22),rgba(96,165,250,0.08)_45%,transparent_75%)]",
+    beamSecondary: "bg-[radial-gradient(ellipse_45%_50%_at_50%_25%,rgba(251,191,36,0.15),transparent_72%)]",
+    halo: "bg-[radial-gradient(circle,rgba(37,99,235,0.15)_0%,rgba(56,189,248,0.05)_46%,transparent_72%)]",
+    floorGlow: "bg-[radial-gradient(ellipse_at_center,rgba(22,42,74,0.34)_0%,rgba(22,42,74,0.12)_45%,transparent_72%)]",
     pillBorder: "ring-1 ring-blue-600/15 bg-white/95 shadow-[0_8px_24px_-10px_rgba(29,78,216,0.2)]",
     pillText: "from-[#162A4A] via-[#1D4ED8] to-[#162A4A]",
     glint: "via-sky-100/80",
@@ -365,9 +365,9 @@ export function ShowcaseCube3D({
       const { props } = getImageProps({
         src: screens[sIdx % N].img,
         alt: "",
-        width: 640,
-        height: 640,
-        quality: 82,
+        width: 512,
+        height: 512,
+        quality: 75,
       });
       return props.src;
     });
@@ -1078,17 +1078,17 @@ export function ShowcaseCube3D({
 
   return (
     <div className="relative flex flex-col items-center justify-center py-6 sm:py-8">
-      {/* Lumière de studio douce projetée directement sur le fond clair du site (aucun cadre sombre) */}
+      {/* Lumière de studio douce en pur dégradé radial (zéro filter: blur coûteux pour le GPU) */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute -top-10 h-[115%] w-64 sm:w-80 rounded-full bg-linear-to-b ${styles.beamPrimary} blur-3xl will-change-transform ${
-          lightFrom === "left" ? "left-2 sm:left-8 origin-top-left" : "right-2 sm:right-8 origin-top-right"
+        className={`pointer-events-none absolute -top-10 h-[115%] w-72 sm:w-96 ${styles.beamPrimary} ${
+          lightFrom === "left" ? "left-0 sm:left-4 origin-top-left" : "right-0 sm:right-4 origin-top-right"
         } ${beamAnim}`}
       />
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute top-0 h-[100%] w-48 sm:w-64 rounded-full bg-linear-to-b ${styles.beamSecondary} blur-2xl ${
-          lightFrom === "left" ? "left-16 -rotate-6" : "right-16 rotate-6"
+        className={`pointer-events-none absolute top-0 h-[100%] w-60 sm:w-72 ${styles.beamSecondary} ${
+          lightFrom === "left" ? "left-12 -rotate-6" : "right-12 rotate-6"
         }`}
       />
       <div
@@ -1154,7 +1154,7 @@ export function ShowcaseCube3D({
                   ref={(el) => {
                     cubieRefs.current[i] = el;
                   }}
-                  className="absolute transform-3d will-change-transform"
+                  className="absolute transform-3d"
                   style={{
                     width: "var(--u)",
                     height: "var(--u)",
@@ -1268,7 +1268,7 @@ export function ShowcaseCube3D({
         <div
           ref={shadowRef}
           aria-hidden="true"
-          className={`pointer-events-none mx-auto mt-10 h-6 w-4/5 rounded-[50%] ${styles.floorGlow} blur-xl will-change-transform`}
+          className={`pointer-events-none mx-auto mt-10 h-10 w-4/5 ${styles.floorGlow}`}
         />
       </div>
     </div>
