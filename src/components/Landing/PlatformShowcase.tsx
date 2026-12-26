@@ -43,16 +43,18 @@ const PC_SCREENS: CubeScreen[] = [
   { img: pcContact, title: "Contact direct prof" },
 ];
 
+// Le cube Maths montre les 4 premières dans l'ordre 1re, 4e, 3e, 2e, puis les suivantes dans l'ordre de la liste.
+// Ce qu'on voit donc : Portail, QCM, Suivi, Replays, TD, Fiches, Annales, Programme, Parcours, Mentor, Contact.
 const MATHS_SCREENS: CubeScreen[] = [
   { img: mPortail, title: "Portail Maths" },
-  { img: mParcours, title: "Parcours CPGE" },
-  { img: mProgramme, title: "Programme interactif" },
-  { img: mFiches, title: "Cours & fiches PDF" },
   { img: mVideos, title: "Replays HD" },
-  { img: mTd, title: "TD & DL corrigés" },
-  { img: mBanque, title: "Banque d'annales" },
-  { img: mQcm, title: "Mode concours QCM" },
   { img: mSuivi, title: "Suivi & maîtrise" },
+  { img: mQcm, title: "Mode concours QCM" },
+  { img: mTd, title: "TD & DL corrigés" },
+  { img: mFiches, title: "Cours & fiches PDF" },
+  { img: mBanque, title: "Banque d'annales" },
+  { img: mProgramme, title: "Programme interactif" },
+  { img: mParcours, title: "Parcours CPGE" },
   { img: mMentor, title: "Mentor IA Maths" },
   { img: mContact, title: "Contact Pr. Khadir" },
 ];

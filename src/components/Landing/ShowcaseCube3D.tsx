@@ -171,6 +171,13 @@ function capMapping(face: 4 | 5, ix: number, iy: number, iz: number, alignSide: 
   return { col: ix + 1, row: 1 - iz, rot: 0 };
 }
 
+// Au repos, le cube est dessiné en 6 faces pleines : même aspect que les 26 petits cubes, pour beaucoup moins de travail.
+const CAP_ROT: Record<4 | 5, readonly number[]> = { 4: [0, -90, 180, 90], 5: [0, 90, 180, -90] };
+// Les rainures : un liseré d'un pixel autour de chacune des 9 cases.
+const GROOVES = ["to right", "to bottom"]
+  .map((dir) => `linear-gradient(${dir}, rgba(255,255,255,0.06) 1px, transparent 1px, transparent calc(100% - 1px), rgba(255,255,255,0.06) calc(100% - 1px))`)
+  .join(", ");
+
 function capBorderRadius(col: number, row: number) {
   const tl = col === 0 && row === 0 ? "10px" : "0px";
   const tr = col === 2 && row === 0 ? "10px" : "0px";
@@ -304,6 +311,7 @@ const ACCENT_STYLES: Record<
     pillBorder: string;
     pillText: string;
     glint: string;
+    glintColor: string;
   }
 > = {
   violet: {
@@ -314,6 +322,7 @@ const ACCENT_STYLES: Record<
     pillBorder: "ring-1 ring-[#5B21B6]/15 bg-white/95 shadow-[0_8px_24px_-10px_rgba(91,33,182,0.22)]",
     pillText: "from-[#162A4A] via-[#5B21B6] to-[#162A4A]",
     glint: "via-violet-100/80",
+    glintColor: "rgba(237,233,254,0.8)",
   },
   sapphire: {
     beamPrimary: "bg-[radial-gradient(ellipse_50%_55%_at_50%_20%,rgba(56,189,248,0.22),rgba(96,165,250,0.08)_45%,transparent_75%)]",
@@ -323,6 +332,7 @@ const ACCENT_STYLES: Record<
     pillBorder: "ring-1 ring-blue-600/15 bg-white/95 shadow-[0_8px_24px_-10px_rgba(29,78,216,0.2)]",
     pillText: "from-[#162A4A] via-[#1D4ED8] to-[#162A4A]",
     glint: "via-sky-100/80",
+    glintColor: "rgba(224,242,254,0.8)",
   },
 };
 
@@ -350,7 +360,8 @@ export function ShowcaseCube3D({
   const [cube, setCube] = useState<CubeFaces>({
     faces: [0, 1, 2, 3, 4, 5],
     seen: [],
-    cursor: 6,
+    // 4 et non 6 : les images du dessus et du dessous sont les premières à rejoindre les côtés
+    cursor: 4,
   });
   const [frontFace, setFrontFace] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -378,6 +389,9 @@ export function ShowcaseCube3D({
   const cubeRef = useRef<HTMLDivElement>(null);
   const shadowRef = useRef<HTMLDivElement>(null);
   const cubieRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const hullRef = useRef<HTMLDivElement>(null);
+  const cubiesRef = useRef<HTMLDivElement>(null);
+  const hullCapRefs = useRef<(HTMLDivElement | null)[]>([]);
   const shadeRefs = useRef<Map<string, HTMLSpanElement>>(new Map());
   const sheenRefs = useRef<Map<string, HTMLSpanElement>>(new Map());
   const lastLitRef = useRef<Map<string, string>>(new Map());
@@ -419,6 +433,7 @@ export function ShowcaseCube3D({
     lastCapAlignTop: -1,
     lastCapAlignBot: -1,
     cubiesDirty: true,
+    solidShown: true,
     cubies: initialCubieStates(),
     spins: [] as SpinSlice[],
     spinSpeedBoost: 1,
@@ -439,6 +454,7 @@ export function ShowcaseCube3D({
     vx: number;
     vy: number;
     moved: boolean;
+    gain: number;
   } | null>(null);
   const draggingRef = useRef(false);
 
@@ -561,6 +577,7 @@ export function ShowcaseCube3D({
       const sheenStr = sheenZero ? "0" : sheen.toFixed(3);
       const shiftStr = sheenZero ? "" : shift.toFixed(1);
       const sig = `${shadeStr}|${sheenStr}|${shiftStr}`;
+      const solid = key.startsWith("hull:");
       if (litCache.get(key) === sig) return;
       litCache.set(key, sig);
 
@@ -570,12 +587,26 @@ export function ShowcaseCube3D({
       if (sheenEl) {
         sheenEl.style.opacity = sheenStr;
         if (!sheenZero) {
-          sheenEl.style.transform = `translate3d(${shiftStr}%, 0, 0)`;
+          // le reflet de la coque est 6,7 fois plus large que celui d'une petite case
+          sheenEl.style.transform = `translate3d(${solid ? (shift * 0.15).toFixed(2) : shiftStr}%, 0, 0)`;
         }
       }
     };
 
-    if (movingCubies || p.cubiesDirty) {
+    const solid = !movingCubies && p.queue.length === 0 && isSolved(p.cubies);
+    if (solid !== p.solidShown) {
+      p.solidShown = solid;
+      if (hullRef.current) hullRef.current.style.visibility = solid ? "visible" : "hidden";
+      if (cubiesRef.current) cubiesRef.current.style.visibility = solid ? "hidden" : "visible";
+      p.cubiesDirty = true;
+    }
+
+    if (solid) {
+      NORMALS.forEach((n, face) => {
+        const lit = computeLighting([n[0], n[1], n[2]], totalYaw, p.pitch, lightSide);
+        applyStickerLight(`hull:${face}`, lit.shade, lit.sheen, lit.shift);
+      });
+    } else if (movingCubies || p.cubiesDirty) {
       for (let i = 0; i < CUBIES.length; i++) {
         const def = CUBIES[i];
         const st = p.cubies[i];
@@ -614,14 +645,15 @@ export function ShowcaseCube3D({
       }
       p.cubiesDirty = movingCubies;
     } else {
-      // Cube résolu : calcule la lumière 6 fois (1 par face au lieu de 54) et saute les écritures DOM inchangées !
-      const faceLit = NORMALS.map((n) =>
-        computeLighting([n[0], n[1], n[2]], totalYaw, p.pitch, lightSide)
-      );
+      // Entre deux mouvements d'une même séquence : les petits cubes restent, seule la lumière bouge.
+      const faceLit = NORMALS.map((n) => computeLighting([n[0], n[1], n[2]], totalYaw, p.pitch, lightSide));
       for (let i = 0; i < CUBIES.length; i++) {
         const def = CUBIES[i];
         for (const sticker of def.stickers) {
-          const lit = faceLit[sticker.face];
+          const mat = p.cubies[i].mat;
+          const lit = isSolved(p.cubies)
+            ? faceLit[sticker.face]
+            : computeLighting(mulMatVec(mat, NORMALS[sticker.face]), totalYaw, p.pitch, lightSide);
           applyStickerLight(`${def.id}:${sticker.face}`, lit.shade, lit.sheen, lit.shift);
         }
       }
@@ -632,6 +664,11 @@ export function ShowcaseCube3D({
     if (alignTop !== p.lastCapAlignTop || alignBot !== p.lastCapAlignBot) {
       p.lastCapAlignTop = alignTop;
       p.lastCapAlignBot = alignBot;
+      ([4, 5] as const).forEach((face) => {
+        const el = hullCapRefs.current[face];
+        const rot = CAP_ROT[face][face === 4 ? alignTop : alignBot];
+        if (el) el.style.transform = `${SHELL_FACES[face].transform.replace(/var\(--u\) \/ 2 - 0.5px/, "var(--s) / 2")} rotate(${rot}deg)`;
+      });
       for (let i = 0; i < CUBIES.length; i++) {
         const def = CUBIES[i];
         for (const st of def.stickers) {
@@ -875,7 +912,9 @@ export function ShowcaseCube3D({
         }
         let nextCursor = c.cursor;
         let guard = 0;
-        while (c.faces.includes(mod(nextCursor, N)) && guard < N) {
+        // seuls les 4 côtés comptent : le dessus et le dessous ne viennent jamais devant d'eux-mêmes
+        const sides = c.faces.slice(0, 4);
+        while (sides.includes(mod(nextCursor, N)) && guard < N) {
           nextCursor++;
           guard++;
         }
@@ -1021,6 +1060,8 @@ export function ShowcaseCube3D({
       vx: 0,
       vy: 0,
       moved: false,
+      // Un point de la face avant (à s/2 du centre) se déplace alors comme le doigt.
+      gain: 115 / (cubeRef.current?.offsetWidth || 240),
     };
   };
 
@@ -1041,7 +1082,7 @@ export function ShowcaseCube3D({
     const now = performance.now();
     const dt = Math.max((now - d.lastTime) / 1000, 0.008);
     // 100 % naturel : glisser gauche → droite tourne la face avant vers la droite avec le doigt.
-    const gain = e.pointerType === "touch" ? 0.68 : 0.54;
+    const gain = d.gain;
     const instVx = ((e.clientX - d.lastX) * gain) / dt;
     const instVy = (-(e.clientY - d.lastY) * gain) / dt;
     d.vx = d.vx * 0.5 + instVx * 0.5;
@@ -1185,6 +1226,44 @@ export function ShowcaseCube3D({
                 height: "var(--s)",
               }}
             >
+              <div ref={hullRef} className="absolute inset-0 transform-3d">
+                {SHELL_FACES.map((sf, face) => (
+                  <div
+                    key={sf.key}
+                    ref={(el) => {
+                      hullCapRefs.current[face] = el;
+                    }}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 overflow-hidden rounded-[10px] bg-[#080F24] backface-hidden"
+                    style={{ transform: sf.transform.replace("var(--u) / 2 - 0.5px", "var(--s) / 2") }}
+                  >
+                    <span className="block h-full w-full bg-cover" style={{ backgroundImage: `url("${faceUrls[face]}")` }} />
+                    <span className="absolute inset-0" style={{ backgroundImage: GROOVES, backgroundSize: "calc(100% / 3) calc(100% / 3)" }} />
+                    <span
+                      ref={(el) => {
+                        if (el) shadeRefs.current.set(`hull:${face}`, el);
+                        else shadeRefs.current.delete(`hull:${face}`);
+                      }}
+                      className="absolute inset-0 bg-[#04060F]"
+                    />
+                    <span className="absolute inset-0 overflow-hidden">
+                      <span
+                        ref={(el) => {
+                          if (el) sheenRefs.current.set(`hull:${face}`, el);
+                          else sheenRefs.current.delete(`hull:${face}`);
+                        }}
+                        className="absolute inset-y-0 -left-1/3 w-[166.667%]"
+                        style={{
+                          backgroundImage: `linear-gradient(90deg, transparent, ${styles.glintColor} 37.5%, transparent 75%)`,
+                          backgroundSize: "20% 100%",
+                        }}
+                      />
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div ref={cubiesRef} className="absolute inset-0 grid place-items-center transform-3d" style={{ visibility: "hidden" }}>
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute rounded-full bg-[#050711]"
@@ -1203,7 +1282,8 @@ export function ShowcaseCube3D({
                     height: "var(--u)",
                   }}
                 >
-                  {SHELL_FACES.map((sf) => (
+                  {/* seulement les côtés intérieurs : les extérieurs sont cachés sous les images */}
+                  {SHELL_FACES.filter((_, face) => !def.stickers.some((st) => st.face === face)).map((sf) => (
                     <span
                       key={sf.key}
                       aria-hidden="true"
@@ -1321,6 +1401,7 @@ export function ShowcaseCube3D({
                   })}
                 </div>
               ))}
+              </div>
             </div>
           </div>
         </div>
