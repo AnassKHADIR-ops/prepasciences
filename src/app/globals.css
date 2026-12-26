@@ -2746,3 +2746,63 @@ progress.ps-linear-progress::-moz-progress-bar {
     transform: rotate(13deg) translate3d(-4%, 2%, 0) scale(1.05);
   }
 }
+
+/* Lecteur PDF maison : pages, barre de défilement discrète, avancement */
+.ps-pdf-reader {
+  position: relative;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+.ps-pdf-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  outline: none;
+  padding-inline: 8px 28px;
+}
+.ps-pdf-page {
+  inline-size: 100%;
+  max-inline-size: 1100px;
+  margin: 0 auto 8px;
+  background: #fff;
+}
+.ps-pdf-page canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.ps-pdf-bar {
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-end: 0;
+  inline-size: 28px;
+  cursor: grab;
+  touch-action: none;
+  z-index: 5;
+}
+.ps-pdf-bar span {
+  position: absolute;
+  inset-inline-end: 6px;
+  inline-size: 8px;
+  block-size: 48px;
+  border-radius: 99px;
+  background: rgb(100 116 139 / 0.55);
+}
+.ps-pdf-bar:hover span,
+.ps-pdf-bar:active span {
+  background: rgb(124 58 237 / 0.85);
+}
+.ps-pdf-progress {
+  position: absolute;
+  inset-block-end: 8px;
+  inset-inline-start: 8px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgb(15 23 42 / 0.6);
+  color: #fff;
+  font-size: 11px;
+  pointer-events: none;
+}

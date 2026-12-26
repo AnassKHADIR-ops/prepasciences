@@ -1,8 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { X, Loader2, AlertCircle, Lock, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
 import { getEmbedUrl } from "@/lib/driveUtils";
+import { pdfSource } from "@/lib/pdfSource";
+
+// Navigateur uniquement : pdf.js ne doit pas entrer dans le rendu serveur.
+const PdfReader = dynamic(() => import("./PdfReader"), { ssr: false });
 
 export interface PdfDocOption {
   label: string;
@@ -102,7 +107,14 @@ export function PdfViewerModal({
   const embedUrlRaw = activeUrl ? withDriveZoom(getEmbedUrl(activeUrl), DEFAULT_ZOOM) : "";
   const embedUrl =
     safeIndex === clampedInitial ? withPdfPage(embedUrlRaw, initialPage) : embedUrlRaw;
-  const isLoading = Boolean(embedUrl && loadedUrl !== embedUrl);
+  // Notre lecteur (clavier, barre, avancement) ; l'aperçu intégré reste le repli.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const source = pdfSource(activeUrl);
+  const reader = source && source.src !== failedSrc ? source : null;
+  const shownUrl = reader ? reader.src : embedUrl;
+  const isLoading = Boolean(shownUrl && loadedUrl !== shownUrl);
+  const hashPage = Number(/#page=(\d+)/.exec(activeUrl)?.[1]) || undefined;
+  const readerPage = (safeIndex === clampedInitial && initialPage) || hashPage;
 
   // Ouverture / fermeture via l'API native <dialog>.showModal()
   useEffect(() => {
@@ -307,6 +319,16 @@ export function PdfViewerModal({
                   Signale-le à ton professeur depuis le tuteur PrepaSciences.
                 </p>
               </div>
+            ) : reader ? (
+              <PdfReader
+                key={reader.src}
+                src={reader.src}
+                docKey={reader.key}
+                title={displayTitle}
+                initialPage={readerPage}
+                onReady={() => setLoadedUrl(reader.src)}
+                onFail={() => setFailedSrc(reader.src)}
+              />
             ) : (
               <>
                 <iframe
