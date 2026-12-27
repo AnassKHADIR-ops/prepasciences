@@ -133,6 +133,8 @@ export async function POST(req: Request) {
 
     const cleanId = identifier.toLowerCase();
     let row: SupabaseProfileRow | null = null;
+    // Base injoignable : ne pas faire croire à l'étudiant que son compte n'existe pas.
+    let lookupFailed = false;
 
     if (cleanId.includes("@")) {
       const { data, error } = await supabase
@@ -141,6 +143,7 @@ export async function POST(req: Request) {
         .ilike("email", escapeLikePattern(cleanId))
         .limit(1);
       if (error) {
+        lookupFailed = true;
         console.error("[API /api/auth/login] lookup error:", {
           code: error.code,
           message: error.message,
@@ -159,13 +162,26 @@ export async function POST(req: Request) {
           .select("*")
           .ilike("phone", `%${suffix}%`)
           .limit(5);
-        if (!error && Array.isArray(data)) {
+        if (error) {
+          lookupFailed = true;
+          console.error("[API /api/auth/login] lookup error:", error.message);
+        } else if (Array.isArray(data)) {
           row =
             (data as SupabaseProfileRow[]).find(
               (r) => r.phone && r.phone.replace(/[\s-]/g, "") === normalized
             ) || null;
         }
       }
+    }
+
+    if (lookupFailed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Connexion impossible pour le moment (base de données injoignable). Réessayez dans quelques minutes.",
+        },
+        { status: 503 }
+      );
     }
 
     if (!row || isRowDeleted(row)) {
